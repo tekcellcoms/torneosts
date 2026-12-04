@@ -24,9 +24,9 @@ import AdAndPopupEngine from "./AdAndPopupEngine";
 
 const DEMO_TOURNAMENT_DATA = {
   identidad: {
-    nombreTorneo: "Copa Navidad · Arborizadora Baja",
-    organizador: "Torneos WJ / TorneosTS",
-    frase: "Banquitas Veteranos · Cancha Arborizadora Baja",
+    nombreTorneo: "Copa Demo · TorneosTS",
+    organizador: "Demo Oficial TorneosTS",
+    frase: "Torneo de Prueba en Vivo · Banquitas / Fútbol 5",
     celularContacto: "3000000000",
     colorPrimario: "#10b981",
     logoUrl: "",
@@ -73,7 +73,7 @@ const DEMO_TOURNAMENT_DATA = {
     }
   },
   suscripcion: {
-    modo: "activo_plan",
+    modo: "prueba_concepto",
     estado: "activo",
     fechaInicio: "2026-12-01T00:00:00Z",
     fechaVencimiento: "2027-12-01T00:00:00Z",
@@ -142,13 +142,14 @@ const getEmbedUrl = (url) => {
 };
 
 export default function TorneosTS({
-  initialSlug = "copa-navidad-arborizadora",
+  initialSlug = "torneo-demo",
   initialEquipoId = null,
   isMasterAdmin = false,
   onBackToPortal
 }) {
   const [torneo, setTorneo] = useState(null);
   const [todosTorneos, setTodosTorneos] = useState([]);
+  const [organizadores, setOrganizadores] = useState([]);
   const [tab, setTab] = useState("jornadas");
   const [isAdmin, setIsAdmin] = useState(false);
   const [pinInput, setPinInput] = useState("");
@@ -209,7 +210,7 @@ export default function TorneosTS({
     const unsub = onSnapshot(ref, async (snap) => {
       if (snap.exists()) {
         setTorneo({ slug: snap.id, ...snap.data() });
-      } else if (initialSlug === "copa-navidad-arborizadora") {
+      } else if (initialSlug === "torneo-demo") {
         await setDoc(ref, DEMO_TOURNAMENT_DATA);
         setTorneo({ slug: initialSlug, ...DEMO_TOURNAMENT_DATA });
       } else {
@@ -222,17 +223,24 @@ export default function TorneosTS({
     });
 
     let unsubAll = () => {};
+    let unsubOrgs = () => {};
     if (isMasterAdmin) {
       unsubAll = onSnapshot(collection(db, "tournaments"), (snap) => {
         const list = [];
         snap.forEach((d) => list.push({ slug: d.id, ...d.data() }));
         setTodosTorneos(list);
       });
+      unsubOrgs = onSnapshot(collection(db, "organizers"), (snap) => {
+        const orgs = [];
+        snap.forEach((d) => orgs.push({ id: d.id, ...d.data() }));
+        setOrganizadores(orgs);
+      });
     }
 
     return () => {
       unsub();
       unsubAll();
+      unsubOrgs();
     };
   }, [initialSlug, isMasterAdmin]);
 
@@ -370,7 +378,7 @@ export default function TorneosTS({
         rama: t.configuracionDeportiva?.rama || "Masculino",
         penaltisEnEmpate: Boolean(t.reglasJuego?.penaltisEnEmpate),
         inscripcionesAbiertas: Boolean(t.inscripcionesAbiertas),
-        modo: t.suscripcion?.modo || "prueba_concepto",
+        modo: t.suscripcion?.modo === "activo_plan" ? "plan_pago" : (t.suscripcion?.modo || "prueba_concepto"),
         estado: t.suscripcion?.estado || "activo",
         maxEquiposPorTorneo: t.suscripcion?.maxEquiposPorTorneo || 16,
         fechaVencimiento:
@@ -533,6 +541,98 @@ export default function TorneosTS({
             >
               ← Volver a torneo.live
             </button>
+          </div>
+        </div>
+
+        <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 className="text-lg font-extrabold text-white">
+                Organizadores y Planes por Número de Torneos (1 · 3 · 6 · 6+)
+              </h2>
+              <p className="text-xs text-slate-400">
+                Asigna cuántos torneos puede crear y gestionar cada organizador desde su pantalla <span className="font-mono text-emerald-400">?panel=organizador</span>
+              </p>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="text-slate-400 border-b border-slate-800">
+                <tr>
+                  <th className="py-2 pr-3">Organizador / Celular</th>
+                  <th className="py-2 pr-3">PIN Panel</th>
+                  <th className="py-2 pr-3">Torneos Activos / Cupo</th>
+                  <th className="py-2">Asignar Plan Comercial</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800">
+                {(() => {
+                  const mapa = {};
+                  organizadores.forEach((o) => {
+                    mapa[o.id] = { ...o, count: 0 };
+                  });
+                  todosTorneos.forEach((t) => {
+                    const cel = (t.organizadorId || t.identidad?.celularContacto || "").replace(/\D/g, "");
+                    if (!cel) return;
+                    if (!mapa[cel]) {
+                      mapa[cel] = {
+                        id: cel,
+                        celular: cel,
+                        nombre: t.identidad?.organizador || "Organizador",
+                        pinAcceso: t.pinAdmin || "2026",
+                        maxTorneos: 1,
+                        count: 0
+                      };
+                    }
+                    mapa[cel].count += 1;
+                  });
+                  return Object.values(mapa).map((org) => (
+                    <tr key={org.id}>
+                      <td className="py-3 pr-3 font-bold text-white">
+                        {org.nombre}
+                        <span className="block text-[11px] text-slate-400 font-mono">{org.celular}</span>
+                      </td>
+                      <td className="py-3 pr-3 font-mono text-amber-400 font-bold">{org.pinAcceso || "2026"}</td>
+                      <td className="py-3 pr-3 font-mono text-white">
+                        {org.count} / {Number(org.maxTorneos) >= 99 ? "∞" : org.maxTorneos || 1} torneos
+                      </td>
+                      <td className="py-3 flex flex-wrap gap-1.5">
+                        {[
+                          { n: 1, label: "1 Torneo" },
+                          { n: 3, label: "3 Torneos" },
+                          { n: 6, label: "6 Torneos" },
+                          { n: 99, label: "6+ (Ilimitado)" }
+                        ].map((plan) => (
+                          <button
+                            key={plan.n}
+                            onClick={async () => {
+                              await setDoc(
+                                doc(db, "organizers", org.id),
+                                {
+                                  nombre: org.nombre,
+                                  celular: org.celular,
+                                  pinAcceso: org.pinAcceso || "2026",
+                                  maxTorneos: plan.n,
+                                  estado: "activo"
+                                },
+                                { merge: true }
+                              );
+                            }}
+                            className={`px-2.5 py-1 rounded-lg font-bold transition ${
+                              Number(org.maxTorneos || 1) === plan.n
+                                ? "bg-emerald-500 text-slate-950"
+                                : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                            }`}
+                          >
+                            {plan.label}
+                          </button>
+                        ))}
+                      </td>
+                    </tr>
+                  ));
+                })()}
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -1035,7 +1135,7 @@ export default function TorneosTS({
               {copiedMsg ? "¡Copiado!" : "Resumen WhatsApp"}
             </button>
 
-            {isAdmin ? (
+            {isAdmin && (<a href="/?panel=organizador" className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">Mis Torneos</a>)} {isAdmin ? (
               <button
                 onClick={() => {
                   setIsAdmin(false);
