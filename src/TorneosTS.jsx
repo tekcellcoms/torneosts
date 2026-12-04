@@ -70,6 +70,14 @@ const DEMO_TOURNAMENT_DATA = {
     puntosEmpate: 1,
     penaltisEnEmpate: true,
     puntosExtraPenaltis: 1,
+    cobroTarjetasHabilitado: true,
+    tarifasTesoreria: {
+      valorInscripcion: 350000,
+      valorArbitraje: 35000,
+      multaAmarilla: 5000,
+      multaAzul: 10000,
+      multaRoja: 15000
+    },
     modulosActivos: {
       tesoreria: true,
       estadisticasPro: true,
@@ -187,6 +195,13 @@ export default function TorneosTS({
   });
 
   const [nuevoEquipo, setNuevoEquipo] = useState({ nombre: "", grupo: "A", delegado: "", telefono: "" });
+  const [movimientoTesoreriaForm, setMovimientoTesoreriaForm] = useState({
+    equipoId: "",
+    concepto: "anticipo_inscripcion",
+    monto: "",
+    medioPago: "Efectivo",
+    nota: ""
+  });
   const [nuevoPartido, setNuevoPartido] = useState({
     jornada: "Fecha 3",
     grupo: "A",
@@ -2252,25 +2267,422 @@ export default function TorneosTS({
               </div>
             )}
 
-            {/* PESTAÑA 5: TESORERÍA */}
-            {tab === "tesoreria" && isAdmin && (
-              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5">
-                <h3 className="font-black text-white text-base mb-4">Control Financiero de Equipos</h3>
-                <div className="space-y-2">
-                  {(torneo.equipos || []).map((eq) => (
-                    <div key={eq.id} className="flex items-center justify-between py-2 border-b border-slate-800 text-xs">
-                      <span className="font-bold text-white">{eq.nombre}</span>
-                      <div className="flex items-center gap-4">
-                        <span className="text-emerald-400">Abonado: ${(eq.abonoInscripcion || 0).toLocaleString()}</span>
-                        <span className={eq.deudaPendiente > 0 ? "text-amber-400 font-bold" : "text-slate-500"}>
-                          Saldo: ${(eq.deudaPendiente || 0).toLocaleString()}
-                        </span>
+            {/* PESTAÑA 5: TESORERÍA PRO (ANTICIPOS, SALDOS, ARBITRAJES, TARJETAS Y MEDIOS DE PAGO) */}
+            {tab === "tesoreria" && isAdmin && (() => {
+              const cobroTarjetas = torneo.reglasJuego?.cobroTarjetasHabilitado ?? true;
+              const tarifas = {
+                valorInscripcion: Number(torneo.reglasJuego?.tarifasTesoreria?.valorInscripcion ?? 350000),
+                valorArbitraje: Number(torneo.reglasJuego?.tarifasTesoreria?.valorArbitraje ?? 35000),
+                multaAmarilla: Number(torneo.reglasJuego?.tarifasTesoreria?.multaAmarilla ?? 5000),
+                multaAzul: Number(torneo.reglasJuego?.tarifasTesoreria?.multaAzul ?? 10000),
+                multaRoja: Number(torneo.reglasJuego?.tarifasTesoreria?.multaRoja ?? 15000)
+              };
+
+              const movimientos = torneo.movimientosTesoreria || [];
+              const mediosLista = ["Efectivo", "Nequi", "Bre-B", "Daviplata", "Otros"];
+
+              const resumenPorMedio = mediosLista.reduce((acc, m) => {
+                acc[m] = movimientos
+                  .filter((mov) => mov.tipo === "ingreso" && mov.medioPago === m)
+                  .reduce((sum, mov) => sum + Number(mov.monto || 0), 0);
+                return acc;
+              }, {});
+
+              const estadosCuenta = (torneo.equipos || []).map((eq) => {
+                const movsEq = movimientos.filter((m) => m.equipoId === eq.id);
+                const inscripcionPactada = Number(eq.valorInscripcionEquipo ?? tarifas.valorInscripcion);
+                const anticiposInsc =
+                  Number(eq.abonoInscripcion || 0) +
+                  movsEq
+                    .filter((m) => m.tipo === "ingreso" && m.concepto === "anticipo_inscripcion")
+                    .reduce((s, m) => s + Number(m.monto || 0), 0);
+
+                const cargosArbitraje = movsEq
+                  .filter((m) => m.tipo === "cargo" && m.concepto === "cargo_arbitraje")
+                  .reduce((s, m) => s + Number(m.monto || 0), 0);
+                const pagosArbitraje = movsEq
+                  .filter((m) => m.tipo === "ingreso" && m.concepto === "pago_arbitraje")
+                  .reduce((s, m) => s + Number(m.monto || 0), 0);
+
+                const cargosTarjetas = cobroTarjetas
+                  ? movsEq
+                      .filter((m) => m.tipo === "cargo" && m.concepto.startsWith("tarjeta_"))
+                      .reduce((s, m) => s + Number(m.monto || 0), 0)
+                  : 0;
+                const pagosTarjetas = cobroTarjetas
+                  ? movsEq
+                      .filter((m) => m.tipo === "ingreso" && m.concepto === "pago_multa_tarjeta")
+                      .reduce((s, m) => s + Number(m.monto || 0), 0)
+                  : 0;
+
+                const saldoInscripcion = Math.max(0, inscripcionPactada - anticiposInsc);
+                const saldoArbitraje = Math.max(0, cargosArbitraje - pagosArbitraje);
+                const saldoTarjetas = cobroTarjetas ? Math.max(0, cargosTarjetas - pagosTarjetas) : 0;
+                const saldoTotal = saldoInscripcion + saldoArbitraje + saldoTarjetas;
+                const totalPagadoEquipo = anticiposInsc + pagosArbitraje + pagosTarjetas;
+
+                return {
+                  ...eq,
+                  inscripcionPactada,
+                  anticiposInsc,
+                  saldoInscripcion,
+                  saldoArbitraje,
+                  saldoTarjetas,
+                  saldoTotal,
+                  totalPagadoEquipo
+                };
+              });
+
+              const totalRecaudadoGlobal = estadosCuenta.reduce((s, e) => s + e.totalPagadoEquipo, 0);
+              const totalPendienteGlobal = estadosCuenta.reduce((s, e) => s + e.saldoTotal, 0);
+
+              const actualizarTarifa = (campo, valor) => {
+                guardarTorneo({
+                  ...torneo,
+                  reglasJuego: {
+                    ...torneo.reglasJuego,
+                    tarifasTesoreria: {
+                      ...tarifas,
+                      [campo]: Number(valor) || 0
+                    }
+                  }
+                });
+              };
+
+              const registrarCargoRapido = (equipoId, concepto, monto, detalle) => {
+                if (!equipoId) return;
+                const nuevoMov = {
+                  id: `mov_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+                  equipoId,
+                  tipo: "cargo",
+                  concepto,
+                  monto: Number(monto),
+                  medioPago: "Cargo en Cuenta",
+                  nota: detalle,
+                  fecha: new Date().toISOString()
+                };
+                guardarTorneo({
+                  ...torneo,
+                  movimientosTesoreria: [nuevoMov, ...movimientos]
+                });
+              };
+
+              const handleRegistrarIngreso = (e) => {
+                e.preventDefault();
+                if (!movimientoTesoreriaForm.equipoId || !Number(movimientoTesoreriaForm.monto)) return;
+                const nuevoMov = {
+                  id: `mov_${Date.now()}`,
+                  equipoId: movimientoTesoreriaForm.equipoId,
+                  tipo: "ingreso",
+                  concepto: movimientoTesoreriaForm.concepto,
+                  monto: Number(movimientoTesoreriaForm.monto),
+                  medioPago: movimientoTesoreriaForm.medioPago,
+                  nota: movimientoTesoreriaForm.nota.trim(),
+                  fecha: new Date().toISOString()
+                };
+                guardarTorneo({
+                  ...torneo,
+                  movimientosTesoreria: [nuevoMov, ...movimientos]
+                });
+                setMovimientoTesoreriaForm({
+                  ...movimientoTesoreriaForm,
+                  monto: "",
+                  nota: ""
+                });
+              };
+
+              return (
+                <div className="space-y-6">
+                  {/* KPIs Principales de Caja */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="rounded-2xl bg-slate-900 border border-emerald-500/30 p-4">
+                      <span className="text-[11px] font-bold uppercase text-slate-400">Total Recaudado en Caja</span>
+                      <p className="text-2xl font-black text-emerald-400 mt-1">
+                        ${totalRecaudadoGlobal.toLocaleString()}
+                      </p>
+                      <span className="text-[11px] text-slate-400">Anticipos + arbitrajes + multas cobradas</span>
+                    </div>
+                    <div className="rounded-2xl bg-slate-900 border border-amber-500/30 p-4">
+                      <span className="text-[11px] font-bold uppercase text-slate-400">Cartera / Saldos Pendientes</span>
+                      <p className="text-2xl font-black text-amber-400 mt-1">
+                        ${totalPendienteGlobal.toLocaleString()}
+                      </p>
+                      <span className="text-[11px] text-slate-400">Por cobrar a equipos</span>
+                    </div>
+                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-1">
+                      <span className="text-[11px] font-bold uppercase text-slate-400">Desglose por Medio de Ingreso</span>
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[11px] pt-1">
+                        {mediosLista.map((m) => (
+                          <div key={m} className="flex justify-between text-slate-300">
+                            <span>{m}:</span>
+                            <span className="font-mono font-bold text-white">${(resumenPorMedio[m] || 0).toLocaleString()}</span>
+                          </div>
+                        ))}
                       </div>
                     </div>
-                  ))}
+                  </div>
+
+                  {/* Configuración de Tarifas e Interruptor de Cobro de Tarjetas */}
+                  <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <h3 className="font-black text-white text-sm">Tarifas del Torneo y Cobro de Tarjetas</h3>
+                      <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-black text-slate-200 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={cobroTarjetas}
+                          onChange={(e) =>
+                            guardarTorneo({
+                              ...torneo,
+                              reglasJuego: {
+                                ...torneo.reglasJuego,
+                                cobroTarjetasHabilitado: e.target.checked
+                              }
+                            })
+                          }
+                        />
+                        {cobroTarjetas ? "Cobro de Tarjetas HABILITADO" : "Cobro de Tarjetas DESHABILITADO"}
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+                      <div>
+                        <label className="block text-slate-400 mb-1">Inscripción Base ($)</label>
+                        <input
+                          type="number"
+                          value={tarifas.valorInscripcion}
+                          onChange={(e) => actualizarTarifa("valorInscripcion", e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-slate-400 mb-1">Arbitraje x Fecha ($)</label>
+                        <input
+                          type="number"
+                          value={tarifas.valorArbitraje}
+                          onChange={(e) => actualizarTarifa("valorArbitraje", e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-amber-400 mb-1">Multa Amarilla ($)</label>
+                        <input
+                          type="number"
+                          disabled={!cobroTarjetas}
+                          value={tarifas.multaAmarilla}
+                          onChange={(e) => actualizarTarifa("multaAmarilla", e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono disabled:opacity-40"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-cyan-400 mb-1">Multa Azul ($)</label>
+                        <input
+                          type="number"
+                          disabled={!cobroTarjetas}
+                          value={tarifas.multaAzul}
+                          onChange={(e) => actualizarTarifa("multaAzul", e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono disabled:opacity-40"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-red-400 mb-1">Multa Roja ($)</label>
+                        <input
+                          type="number"
+                          disabled={!cobroTarjetas}
+                          value={tarifas.multaRoja}
+                          onChange={(e) => actualizarTarifa("multaRoja", e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono disabled:opacity-40"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Formulario de Registro de Anticipo / Pago con Medio de Ingreso */}
+                  <form
+                    onSubmit={handleRegistrarIngreso}
+                    className="rounded-2xl bg-slate-900 border border-emerald-500/30 p-5 space-y-3 text-xs"
+                  >
+                    <h3 className="font-black text-emerald-400 uppercase">+ Registrar Anticipo o Pago de Equipo</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+                      <select
+                        required
+                        value={movimientoTesoreriaForm.equipoId}
+                        onChange={(e) => setMovimientoTesoreriaForm({ ...movimientoTesoreriaForm, equipoId: e.target.value })}
+                        className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                      >
+                        <option value="">Selecciona Equipo...</option>
+                        {(torneo.equipos || []).map((eq) => (
+                          <option key={eq.id} value={eq.id}>
+                            {eq.nombre}
+                          </option>
+                        ))}
+                      </select>
+
+                      <select
+                        value={movimientoTesoreriaForm.concepto}
+                        onChange={(e) => setMovimientoTesoreriaForm({ ...movimientoTesoreriaForm, concepto: e.target.value })}
+                        className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                      >
+                        <option value="anticipo_inscripcion">Anticipo / Abono Inscripción</option>
+                        <option value="pago_arbitraje">Pago de Arbitraje</option>
+                        {cobroTarjetas && <option value="pago_multa_tarjeta">Pago Multa de Tarjeta</option>}
+                      </select>
+
+                      <input
+                        type="number"
+                        required
+                        min={1}
+                        placeholder="Valor recibido ($)"
+                        value={movimientoTesoreriaForm.monto}
+                        onChange={(e) => setMovimientoTesoreriaForm({ ...movimientoTesoreriaForm, monto: e.target.value })}
+                        className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                      />
+
+                      <select
+                        value={movimientoTesoreriaForm.medioPago}
+                        onChange={(e) => setMovimientoTesoreriaForm({ ...movimientoTesoreriaForm, medioPago: e.target.value })}
+                        className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-emerald-300 font-bold"
+                      >
+                        <option value="Efectivo">💵 Efectivo</option>
+                        <option value="Nequi">📱 Nequi</option>
+                        <option value="Bre-B">⚡ Bre-B</option>
+                        <option value="Daviplata">📲 Daviplata</option>
+                        <option value="Otros">🏦 Otros</option>
+                      </select>
+
+                      <button type="submit" className="py-2 rounded-xl bg-emerald-500 text-slate-950 font-black">
+                        Registrar Ingreso
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      placeholder="Nota opcional (ej. Abono Fecha 2, comprobante #1234...)"
+                      value={movimientoTesoreriaForm.nota}
+                      onChange={(e) => setMovimientoTesoreriaForm({ ...movimientoTesoreriaForm, nota: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    />
+                  </form>
+
+                  {/* Estado de Cuenta por Equipo y Cargos Rápidos (Arbitraje y Tarjetas) */}
+                  <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+                    <h3 className="font-black text-white text-sm mb-4">
+                      Estado de Cuenta por Equipo (Anticipos, Arbitrajes, Multas y Saldos)
+                    </h3>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="text-slate-400 border-b border-slate-800">
+                          <tr>
+                            <th className="py-2">Equipo</th>
+                            <th className="py-2">Anticipos Insc.</th>
+                            <th className="py-2">Saldo Insc.</th>
+                            <th className="py-2">Saldo Arbitraje</th>
+                            {cobroTarjetas && <th className="py-2">Saldo Tarjetas</th>}
+                            <th className="py-2">Saldo Total</th>
+                            <th className="py-2">Cargar Deuda Rápida</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-800">
+                          {estadosCuenta.map((eq) => (
+                            <tr key={eq.id}>
+                              <td className="py-3 font-bold text-white">{eq.nombre}</td>
+                              <td className="py-3 font-mono text-emerald-400">${eq.anticiposInsc.toLocaleString()}</td>
+                              <td className="py-3 font-mono text-slate-300">${eq.saldoInscripcion.toLocaleString()}</td>
+                              <td className="py-3 font-mono text-slate-300">${eq.saldoArbitraje.toLocaleString()}</td>
+                              {cobroTarjetas && (
+                                <td className="py-3 font-mono text-slate-300">${eq.saldoTarjetas.toLocaleString()}</td>
+                              )}
+                              <td className="py-3 font-mono font-black">
+                                <span className={eq.saldoTotal > 0 ? "text-amber-400" : "text-emerald-400"}>
+                                  ${eq.saldoTotal.toLocaleString()}
+                                </span>
+                              </td>
+                              <td className="py-3">
+                                <div className="flex flex-wrap gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      registrarCargoRapido(eq.id, "cargo_arbitraje", tarifas.valorArbitraje, "Arbitraje jornada")
+                                    }
+                                    className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200"
+                                  >
+                                    + Arbitraje
+                                  </button>
+                                  {cobroTarjetas && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          registrarCargoRapido(eq.id, "tarjeta_amarilla", tarifas.multaAmarilla, "Tarjeta Amarilla")
+                                        }
+                                        className="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-[11px] font-bold text-amber-300"
+                                      >
+                                        + Amarilla
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          registrarCargoRapido(eq.id, "tarjeta_azul", tarifas.multaAzul, "Tarjeta Azul")
+                                        }
+                                        className="px-2 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-[11px] font-bold text-cyan-300"
+                                      >
+                                        + Azul
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          registrarCargoRapido(eq.id, "tarjeta_roja", tarifas.multaRoja, "Tarjeta Roja")
+                                        }
+                                        className="px-2 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-[11px] font-bold text-red-300"
+                                      >
+                                        + Roja
+                                      </button>
+                                    </>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* Historial Reciente de Movimientos */}
+                  {movimientos.length > 0 && (
+                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+                      <h3 className="font-black text-white text-sm mb-3">Historial de Movimientos de Caja</h3>
+                      <div className="space-y-2 max-h-64 overflow-y-auto text-xs">
+                        {movimientos.map((m) => (
+                          <div
+                            key={m.id}
+                            className="flex items-center justify-between py-2 border-b border-slate-800/80"
+                          >
+                            <div>
+                              <span className="font-bold text-white">{teamMap[m.equipoId]?.nombre || "Equipo"}</span>
+                              <span className="text-slate-400">
+                                {" "}
+                                · {m.concepto.replace(/_/g, " ")} {m.nota ? `(${m.nota})` : ""}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <span className="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-[11px] text-slate-300">
+                                {m.medioPago}
+                              </span>
+                              <span
+                                className={`font-mono font-black ${
+                                  m.tipo === "ingreso" ? "text-emerald-400" : "text-amber-400"
+                                }`}
+                              >
+                                {m.tipo === "ingreso" ? "+" : "-"}${Number(m.monto).toLocaleString()}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {/* PESTAÑA 6: CONFIGURACIÓN AMPLIADA DEL TORNEO */}
             {tab === "ajustes" && isAdmin && (
