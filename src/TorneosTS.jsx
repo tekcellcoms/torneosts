@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { collection, doc, onSnapshot, setDoc } from "firebase/firestore";
+import { collection, doc, onSnapshot, setDoc, deleteDoc } from "firebase/firestore";
 import { db, uploadMediaToCloudinary } from "./firebase";
 import {
   Trophy,
@@ -191,6 +191,7 @@ export default function TorneosTS({
     destino: "todos_los_torneos",
     frecuencia: "una_vez_por_sesion"
   });
+  const [editingMaster, setEditingMaster] = useState(null);
   const [adForm, setAdForm] = useState({
     anunciante: "",
     formato: "banner_horizontal",
@@ -219,123 +220,142 @@ export default function TorneosTS({
 
     let unsubAll = () => {};
     if (isMasterAdmin) {
-      unsubAll = onSnapshot(collection(db, "tournaments"), (snap) => {
-        const list = [];
-        snap.forEach((d) => list.push({ slug: d.id, ...d.data() }));
-        setTodosTorneos(list);
+    const abrirNuevoTorneoMaster = () => {
+      const vence = new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0];
+      setEditingMaster({
+        isNew: true,
+        slug: "",
+        nombreTorneo: "",
+        organizador: "",
+        celularContacto: "",
+        pinAdmin: "2026",
+        ciudad: "Bogotá",
+        cancha: "",
+        frase: "Torneo oficial gestionado en tiempo real",
+        modalidadFutbol: "banquitas",
+        categoria: "unica",
+        rama: "Masculino",
+        penaltisEnEmpate: false,
+        inscripcionesAbiertas: true,
+        modo: "prueba_concepto",
+        estado: "activo",
+        maxEquiposPorTorneo: 16,
+        fechaVencimiento: vence,
+        modulosActivos: { tesoreria: true, estadisticasPro: true, planillasBlindadas: true, carneDigitalQR: true }
       });
-    }
-
-    return () => {
-      unsub();
-      unsubAll();
     };
-  }, [initialSlug, isMasterAdmin]);
 
-  const guardarTorneo = async (updated) => {
-    const { slug, ...payload } = updated;
-    setTorneo(updated);
-    try {
-      await setDoc(doc(db, "tournaments", initialSlug), payload);
-    } catch (e) {
-      alert("Error guardando cambios: " + e.message);
-    }
-  };
-
-  const tablasPorGrupo = useMemo(() => {
-    if (!torneo) return {};
-    const stats = {};
-    (torneo.equipos || []).forEach((eq) => {
-      stats[eq.id] = {
-        ...eq,
-        pj: 0,
-        pg: 0,
-        pe: 0,
-        pp: 0,
-        pgp: 0,
-        ppp: 0,
-        gf: 0,
-        gc: 0,
-        dg: 0,
-        pts: 0
-      };
-    });
-
-    const ptsVic = torneo.reglasJuego?.puntosVictoria ?? 3;
-    const ptsEmp = torneo.reglasJuego?.puntosEmpate ?? 1;
-    const usaPen = torneo.reglasJuego?.penaltisEnEmpate ?? false;
-    const ptsExtra = torneo.reglasJuego?.puntosExtraPenaltis ?? 1;
-
-    (torneo.partidos || [])
-      .filter((p) => p.estado === "jugado" && p.golesLocal !== null && p.golesVisitante !== null)
-      .forEach((p) => {
-        const loc = stats[p.localId];
-        const vis = stats[p.visitanteId];
-        if (!loc || !vis) return;
-
-        const gl = Number(p.golesLocal);
-        const gv = Number(p.golesVisitante);
-        loc.pj += 1;
-        vis.pj += 1;
-        loc.gf += gl;
-        loc.gc += gv;
-        vis.gf += gv;
-        vis.gc += gl;
-
-        if (gl > gv) {
-          loc.pg += 1;
-          loc.pts += ptsVic;
-          vis.pp += 1;
-        } else if (gv > gl) {
-          vis.pg += 1;
-          vis.pts += ptsVic;
-          loc.pp += 1;
-        } else {
-          loc.pe += 1;
-          vis.pe += 1;
-          loc.pts += ptsEmp;
-          vis.pts += ptsEmp;
-          if (usaPen && p.ganadorPenaltisId) {
-            if (p.ganadorPenaltisId === loc.id) {
-              loc.pgp += 1;
-              loc.pts += ptsExtra;
-              vis.ppp += 1;
-            } else if (p.ganadorPenaltisId === vis.id) {
-              vis.pgp += 1;
-              vis.pts += ptsExtra;
-              loc.ppp += 1;
-            }
-          }
+    const abrirEditarTorneoMaster = (t) => {
+      setEditingMaster({
+        isNew: false,
+        raw: t,
+        slug: t.slug,
+        nombreTorneo: t.identidad?.nombreTorneo || "",
+        organizador: t.identidad?.organizador || "",
+        celularContacto: t.identidad?.celularContacto || "",
+        pinAdmin: t.pinAdmin || "2026",
+        ciudad: t.ciudad || "Bogotá",
+        cancha: t.sedes?.[0]?.nombre || "",
+        frase: t.identidad?.frase || "",
+        modalidadFutbol: t.configuracionDeportiva?.modalidadFutbol || "banquitas",
+        categoria: t.configuracionDeportiva?.categoria || "unica",
+        rama: t.configuracionDeportiva?.rama || "Masculino",
+        penaltisEnEmpate: Boolean(t.reglasJuego?.penaltisEnEmpate),
+        inscripcionesAbiertas: Boolean(t.inscripcionesAbiertas),
+        modo: t.suscripcion?.modo || "prueba_concepto",
+        estado: t.suscripcion?.estado || "activo",
+        maxEquiposPorTorneo: t.suscripcion?.maxEquiposPorTorneo || 16,
+        fechaVencimiento: (t.suscripcion?.fechaVencimiento || "").split("T")[0] || new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0],
+        modulosActivos: {
+          tesoreria: t.reglasJuego?.modulosActivos?.tesoreria ?? true,
+          estadisticasPro: t.reglasJuego?.modulosActivos?.estadisticasPro ?? true,
+          planillasBlindadas: t.reglasJuego?.modulosActivos?.planillasBlindadas ?? true,
+          carneDigitalQR: t.reglasJuego?.modulosActivos?.carneDigitalQR ?? true
         }
       });
+    };
 
-    Object.values(stats).forEach((s) => {
-      s.dg = s.gf - s.gc;
-    });
+    const handleGuardarMasterTorneo = async (e) => {
+      e.preventDefault();
+      if (!editingMaster?.nombreTorneo.trim()) return;
 
-    const agrupado = {};
-    Object.values(stats).forEach((s) => {
-      const g = s.grupo || "General";
-      if (!agrupado[g]) agrupado[g] = [];
-      agrupado[g].push(s);
-    });
+      let targetSlug = editingMaster.slug.trim();
+      if (editingMaster.isNew) {
+        const base = (targetSlug || editingMaster.nombreTorneo)
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/(^-|-$)/g, "");
+        targetSlug = targetSlug ? base : `${base}-${Math.floor(100 + Math.random() * 900)}`;
+      }
 
-    Object.keys(agrupado).forEach((g) => {
-      agrupado[g].sort((a, b) => b.pts - a.pts || b.dg - a.dg || b.gf - a.gf);
-    });
+      const prev = editingMaster.raw || {};
+      const sedesActualizadas = editingMaster.cancha.trim()
+        ? [{ id: prev.sedes?.[0]?.id || "sede_1", nombre: editingMaster.cancha.trim(), direccion: editingMaster.ciudad.trim(), mapsUrl: prev.sedes?.[0]?.mapsUrl || "", wazeUrl: prev.sedes?.[0]?.wazeUrl || "" }, ...(prev.sedes?.slice(1) || [])]
+        : prev.sedes || [];
 
-    return agrupado;
-  }, [torneo]);
+      const payload = {
+        ...prev,
+        identidad: {
+          ...(prev.identidad || {}),
+          nombreTorneo: editingMaster.nombreTorneo.trim(),
+          organizador: editingMaster.organizador.trim(),
+          celularContacto: editingMaster.celularContacto.trim(),
+          frase: editingMaster.frase.trim(),
+          colorPrimario: prev.identidad?.colorPrimario || "#10b981",
+          logoUrl: prev.identidad?.logoUrl || "",
+          redesSociales: prev.identidad?.redesSociales || {
+            instagram: { activa: false, url: "" },
+            facebook: { activa: false, url: "" },
+            tiktok: { activa: false, url: "" },
+            youtube: { activa: false, url: "" },
+            x_twitter: { activa: false, url: "" },
+            kick_twitch: { activa: false, url: "" }
+          },
+          patrocinadores: prev.identidad?.patrocinadores || []
+        },
+        ciudad: editingMaster.ciudad.trim(),
+        sedes: sedesActualizadas,
+        pinAdmin: editingMaster.pinAdmin.trim() || "2026",
+        inscripcionesAbiertas: editingMaster.inscripcionesAbiertas,
+        configuracionDeportiva: {
+          ...(prev.configuracionDeportiva || {}),
+          modalidadFutbol: editingMaster.modalidadFutbol,
+          categoria: editingMaster.categoria,
+          rama: editingMaster.rama
+        },
+        reglasJuego: {
+          puntosVictoria: prev.reglasJuego?.puntosVictoria ?? 3,
+          puntosEmpate: prev.reglasJuego?.puntosEmpate ?? 1,
+          penaltisEnEmpate: editingMaster.penaltisEnEmpate,
+          puntosExtraPenaltis: prev.reglasJuego?.puntosExtraPenaltis ?? 1,
+          modulosActivos: editingMaster.modulosActivos
+        },
+        suscripcion: {
+          ...(prev.suscripcion || {}),
+          modo: editingMaster.modo,
+          estado: editingMaster.estado,
+          fechaInicio: prev.suscripcion?.fechaInicio || new Date().toISOString(),
+          fechaVencimiento: new Date(`${editingMaster.fechaVencimiento}T23:59:59Z`).toISOString(),
+          diasPruebaTotal: prev.suscripcion?.diasPruebaTotal || 30,
+          maxEquiposPorTorneo: Number(editingMaster.maxEquiposPorTorneo) || 16
+        },
+        transmisionEnVivo: prev.transmisionEnVivo || { activa: false, plataforma: "youtube", urlTransmision: "", tituloTransmision: "" },
+        comunicados: prev.comunicados || [],
+        equipos: prev.equipos || [],
+        partidos: prev.partidos || []
+      };
+      delete payload.slug;
 
-  const teamMap = useMemo(() => {
-    const map = {};
-    (torneo?.equipos || []).forEach((e) => {
-      map[e.id] = e;
-    });
-    return map;
-  }, [torneo]);
+      try {
+        await setDoc(doc(db, "tournaments", targetSlug), payload, { merge: true });
+        setEditingMaster(null);
+      } catch (err) {
+        alert("Error guardando torneo: " + err.message);
+      }
+    };
 
-  if (isMasterAdmin) {
     const handleGuardarPopup = async (e) => {
       e.preventDefault();
       if (!popupForm.titulo) return;
@@ -381,85 +401,103 @@ export default function TorneosTS({
 
     return (
       <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
           <div>
             <span className="text-xs font-black uppercase tracking-wider text-amber-400">
               Consola Maestra SaaS · tekcellcoms@gmail.com
             </span>
             <h1 className="text-2xl font-black text-white">Super Admin · TorneosTS (torneo.live)</h1>
           </div>
-          <button
-            onClick={onBackToPortal}
-            className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white"
-          >
-            ← Volver a torneo.live
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={abrirNuevoTorneoMaster}
+              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-black text-slate-950"
+            >
+              + Nuevo Torneo / Organizador
+            </button>
+            <button
+              onClick={onBackToPortal}
+              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white"
+            >
+              ← Volver a torneo.live
+            </button>
+          </div>
         </div>
 
         <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5">
           <h2 className="text-lg font-extrabold text-white mb-4">
-            Torneos Registrados y Control de Licencias ({todosTorneos.length})
+            Torneos Registrados y Administradores ({todosTorneos.length})
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="text-slate-400 border-b border-slate-800">
                 <tr>
-                  <th className="py-2">Torneo / Slug</th>
-                  <th className="py-2">Organizador / Celular</th>
-                  <th className="py-2">Plan / Estado</th>
-                  <th className="py-2">Tope Equipos</th>
-                  <th className="py-2">Acciones Comerciales</th>
+                  <th className="py-2 pr-3">Torneo / Enlace</th>
+                  <th className="py-2 pr-3">Organizador / PIN</th>
+                  <th className="py-2 pr-3">Modalidad / Cat.</th>
+                  <th className="py-2 pr-3">Plan / Estado</th>
+                  <th className="py-2 pr-3">Equipos</th>
+                  <th className="py-2">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800">
                 {todosTorneos.map((t) => (
                   <tr key={t.slug}>
-                    <td className="py-3 font-bold text-white">
+                    <td className="py-3 pr-3 font-bold text-white">
                       {t.identidad?.nombreTorneo}
                       <span className="block text-[11px] text-slate-400 font-mono">?torneo={t.slug}</span>
                     </td>
-                    <td className="py-3 text-slate-300">
+                    <td className="py-3 pr-3 text-slate-300">
                       {t.identidad?.organizador} · {t.identidad?.celularContacto}
+                      <span className="block text-[11px] text-amber-400 font-mono font-bold">
+                        PIN: {t.pinAdmin || "2026"}
+                      </span>
                     </td>
-                    <td className="py-3">
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold">
+                    <td className="py-3 pr-3 text-slate-300 uppercase">
+                      {t.configuracionDeportiva?.modalidadFutbol?.replace("_", " ") || "banquitas"}
+                      <span className="block text-[11px] text-slate-400">
+                        {t.configuracionDeportiva?.categoria || "unica"} · {t.configuracionDeportiva?.rama || "Masculino"}
+                      </span>
+                    </td>
+                    <td className="py-3 pr-3">
+                      <span
+                        className={`px-2 py-0.5 rounded-full font-bold ${
+                          t.suscripcion?.estado === "suspendido"
+                            ? "bg-red-500/20 text-red-400"
+                            : "bg-emerald-500/15 text-emerald-400"
+                        }`}
+                      >
                         {t.suscripcion?.modo || "activo"} ({t.suscripcion?.estado || "activo"})
                       </span>
                     </td>
-                    <td className="py-3 font-mono text-white">
+                    <td className="py-3 pr-3 font-mono text-white">
                       {t.equipos?.length || 0} / {t.suscripcion?.maxEquiposPorTorneo || 16}
                     </td>
-                    <td className="py-3 flex flex-wrap gap-2">
+                    <td className="py-3 flex flex-wrap gap-1.5">
                       <button
-                        onClick={async () => {
-                          await setDoc(
-                            doc(db, "tournaments", t.slug),
-                            { suscripcion: { ...t.suscripcion, maxEquiposPorTorneo: 64 } },
-                            { merge: true }
-                          );
+                        onClick={() => abrirEditarTorneoMaster(t)}
+                        className="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-bold hover:bg-amber-500/30"
+                      >
+                        Editar Todo
+                      </button>
+                      <button
+                        onClick={() => {
+                          sessionStorage.setItem(`torneosts_auth_${t.slug}`, "true");
+                          window.open(`?torneo=${t.slug}`, "_blank");
                         }}
                         className="px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 font-bold hover:bg-cyan-500/30"
                       >
-                        Ampliar a 64 Equipos
+                        Entrar Admin
                       </button>
                       <button
                         onClick={async () => {
-                          await setDoc(
-                            doc(db, "tournaments", t.slug),
-                            {
-                              suscripcion: {
-                                ...t.suscripcion,
-                                modo: "plan_pago",
-                                estado: "activo",
-                                fechaVencimiento: new Date(Date.now() + 365 * 86400000).toISOString()
-                              }
-                            },
-                            { merge: true }
-                          );
+                          if (!window.confirm(`¿Eliminar permanentemente "${t.identidad?.nombreTorneo}"?`)) return;
+                          await deleteDoc(doc(db, "tournaments", t.slug));
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold hover:bg-emerald-500/30"
+                        className="px-2 py-1 rounded-lg bg-red-500/15 text-red-400 hover:bg-red-500/25"
+                        title="Eliminar torneo"
                       >
-                        Activar Plan Pago (1 Año)
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </td>
                   </tr>
@@ -567,10 +605,262 @@ export default function TorneosTS({
             </button>
           </form>
         </div>
+
+        {editingMaster && (
+          <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+            <form
+              onSubmit={handleGuardarMasterTorneo}
+              className="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-3xl p-6 space-y-4 my-8"
+            >
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 className="text-lg font-black text-white">
+                  {editingMaster.isNew ? "Crear Nuevo Torneo y Organizador" : `Editar: ${editingMaster.nombreTorneo}`}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setEditingMaster(null)}
+                  className="text-slate-400 hover:text-white text-xs font-bold px-2 py-1"
+                >
+                  ✕ Cerrar
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label className="block text-slate-400 mb-1">Nombre del Torneo *</label>
+                  <input
+                    required
+                    type="text"
+                    value={editingMaster.nombreTorneo}
+                    onChange={(e) => setEditingMaster({ ...editingMaster, nombreTorneo: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1">Enlace / Slug {editingMaster.isNew ? "(opcional)" : "(fijo)"}</label>
+                  <input
+                    disabled={!editingMaster.isNew}
+                    type="text"
+                    placeholder="ej: copa-verano-2026"
+                    value={editingMaster.slug}
+                    onChange={(e) => setEditingMaster({ ...editingMaster, slug: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono disabled:opacity-50"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1">Nombre del Organizador (Admin) *</label>
+                  <input
+                    required
+                    type="text"
+                    value={editingMaster.organizador}
+                    onChange={(e) => setEditingMaster({ ...editingMaster, organizador: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-slate-400 mb-1">Celular WhatsApp</label>
+                    <input
+                      type="text"
+                      value={editingMaster.celularContacto}
+                      onChange={(e) => setEditingMaster({ ...editingMaster, celularContacto: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-amber-400 font-bold mb-1">PIN de Acceso *</label>
+                    <div className="flex gap-1.5">
+                      <input
+                        required
+                        type="text"
+                        value={editingMaster.pinAdmin}
+                        onChange={(e) => setEditingMaster({ ...editingMaster, pinAdmin: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/40 text-amber-300 font-mono font-bold"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setEditingMaster({ ...editingMaster, pinAdmin: String(Math.floor(1000 + Math.random() * 9000)) })}
+                        className="px-2.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold whitespace-nowrap"
+                        title="Generar PIN aleatorio de 4 dígitos"
+                      >
+                        🎲 Generar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1">Ciudad</label>
+                  <input
+                    type="text"
+                    value={editingMaster.ciudad}
+                    onChange={(e) => setEditingMaster({ ...editingMaster, ciudad: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1">Cancha Principal</label>
+                  <input
+                    type="text"
+                    value={editingMaster.cancha}
+                    onChange={(e) => setEditingMaster({ ...editingMaster, cancha: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-2 sm:col-span-2">
+                  <div>
+                    <label className="block text-slate-400 mb-1">Modalidad</label>
+                    <select
+                      value={editingMaster.modalidadFutbol}
+                      onChange={(e) => setEditingMaster({ ...editingMaster, modalidadFutbol: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    >
+                      <option value="banquitas">Banquitas</option>
+                      <option value="microfutbol">Microfútbol / Futsal</option>
+                      <option value="futbol_5">Fútbol 5</option>
+                      <option value="futbol_7">Fútbol 7</option>
+                      <option value="futbol_8">Fútbol 8</option>
+                      <option value="futbol_11">Fútbol 11</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-slate-400 mb-1">Categoría</label>
+                    <select
+                      value={editingMaster.categoria}
+                      onChange={(e) => setEditingMaster({ ...editingMaster, categoria: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    >
+                      <option value="unica">Única / Libre</option>
+                      <option value="infantil">Infantil</option>
+                      <option value="juvenil">Juvenil</option>
+                      <option value="master">Máster (+35)</option>
+                      <option value="senior">Senior (+40)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-slate-400 mb-1">Rama</label>
+                    <select
+                      value={editingMaster.rama}
+                      onChange={(e) => setEditingMaster({ ...editingMaster, rama: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    >
+                      <option value="Masculino">Masculino</option>
+                      <option value="Femenino">Femenino</option>
+                      <option value="Mixto">Mixto</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:col-span-2 pt-2 border-t border-slate-800">
+                  <div>
+                    <label className="block text-slate-400 mb-1">Plan</label>
+                    <select
+                      value={editingMaster.modo}
+                      onChange={(e) => setEditingMaster({ ...editingMaster, modo: e.target.value })}
+                      className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    >
+                      <option value="prueba_concepto">Prueba (PoC)</option>
+                      <option value="plan_pago">Plan Pago</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-slate-400 mb-1">Estado</label>
+                    <select
+                      value={editingMaster.estado}
+                      onChange={(e) => setEditingMaster({ ...editingMaster, estado: e.target.value })}
+                      className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    >
+                      <option value="activo">Activo</option>
+                      <option value="suspendido">Suspendido</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-slate-400 mb-1">Tope Equipos</label>
+                    <input
+                      type="number"
+                      min={2}
+                      value={editingMaster.maxEquiposPorTorneo}
+                      onChange={(e) => setEditingMaster({ ...editingMaster, maxEquiposPorTorneo: e.target.value })}
+                      className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-400 mb-1">Vencimiento</label>
+                    <input
+                      type="date"
+                      value={editingMaster.fechaVencimiento}
+                      onChange={(e) => setEditingMaster({ ...editingMaster, fechaVencimiento: e.target.value })}
+                      className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-4 pt-2 border-t border-slate-800 text-xs text-slate-200">
+                <label className="flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={editingMaster.penaltisEnEmpate}
+                    onChange={(e) => setEditingMaster({ ...editingMaster, penaltisEnEmpate: e.target.checked })}
+                  />
+                  Penaltis en empate
+                </label>
+                <label className="flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={editingMaster.inscripcionesAbiertas}
+                    onChange={(e) => setEditingMaster({ ...editingMaster, inscripcionesAbiertas: e.target.checked })}
+                  />
+                  Inscripciones abiertas
+                </label>
+                <label className="flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={editingMaster.modulosActivos.tesoreria}
+                    onChange={(e) =>
+                      setEditingMaster({
+                        ...editingMaster,
+                        modulosActivos: { ...editingMaster.modulosActivos, tesoreria: e.target.checked }
+                      })
+                    }
+                  />
+                  Tesorería
+                </label>
+                <label className="flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={editingMaster.modulosActivos.carneDigitalQR}
+                    onChange={(e) =>
+                      setEditingMaster({
+                        ...editingMaster,
+                        modulosActivos: { ...editingMaster.modulosActivos, carneDigitalQR: e.target.checked }
+                      })
+                    }
+                  />
+                  Carné QR
+                </label>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setEditingMaster(null)}
+                  className="px-4 py-2.5 rounded-xl bg-slate-800 text-xs font-bold text-slate-300"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black"
+                >
+                  Guardar Cambios
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
       </div>
     );
   }
-
   if (!torneo) {
     return (
       <div className="min-h-screen flex items-center justify-center text-slate-400 text-sm">
