@@ -156,6 +156,7 @@ export default function TorneosTS({
   const [copiedMsg, setCopiedMsg] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [editingMaster, setEditingMaster] = useState(null);
+  const [movForm, setMovForm] = useState({ equipoId: "", tipo: "abono_inscripcion", monto: "", nota: "" });
 
   const [nuevoEquipo, setNuevoEquipo] = useState({ nombre: "", grupo: "A", delegado: "", telefono: "" });
   const [nuevoPartido, setNuevoPartido] = useState({
@@ -1682,24 +1683,366 @@ export default function TorneosTS({
               </div>
             )}
 
-            {tab === "tesoreria" && isAdmin && (
-              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5">
-                <h3 className="font-black text-white text-base mb-4">Control Financiero de Equipos</h3>
-                <div className="space-y-2">
-                  {(torneo.equipos || []).map((eq) => (
-                    <div key={eq.id} className="flex items-center justify-between py-2 border-b border-slate-800 text-xs">
-                      <span className="font-bold text-white">{eq.nombre}</span>
-                      <div className="flex items-center gap-4">
-                        <span className="text-emerald-400">Abonado: ${(eq.abonoInscripcion || 0).toLocaleString()}</span>
-                        <span className={eq.deudaPendiente > 0 ? "text-amber-400 font-bold" : "text-slate-500"}>
-                          Saldo: ${(eq.deudaPendiente || 0).toLocaleString()}
-                        </span>
+            {tab === "tesoreria" && isAdmin && (() => {
+              const cfgFin = {
+                valorInscripcion: Number(torneo.configFinanciera?.valorInscripcion ?? 350000),
+                valorArbitraje: Number(torneo.configFinanciera?.valorArbitraje ?? 50000),
+                cobrarTarjetas: Boolean(torneo.configFinanciera?.cobrarTarjetas ?? true),
+                valorAmarilla: Number(torneo.configFinanciera?.valorAmarilla ?? 10000),
+                valorAzul: Number(torneo.configFinanciera?.valorAzul ?? 15000),
+                valorRoja: Number(torneo.configFinanciera?.valorRoja ?? 20000)
+              };
+              const movs = torneo.movimientosTesoreria || [];
+              const equipos = torneo.equipos || [];
+
+              const totalInscripciones = equipos.reduce((acc, e) => acc + Number(e.abonoInscripcion || 0), 0);
+              const totalPendienteInsc = equipos.reduce(
+                (acc, e) => acc + Math.max(0, cfgFin.valorInscripcion - Number(e.abonoInscripcion || 0)),
+                0
+              );
+              const totalArbitrajes = equipos.reduce((acc, e) => acc + Number(e.arbitrajesPagados || 0), 0);
+              const totalTarjetasPagadas = equipos.reduce((acc, e) => acc + Number(e.tarjetasPagadas || 0), 0);
+              const totalTarjetasDeuda = equipos.reduce((acc, e) => acc + Number(e.deudaTarjetas || 0), 0);
+              const totalCaja = totalInscripciones + totalArbitrajes + totalTarjetasPagadas;
+
+              const actualizarCfgFin = (patch) => {
+                guardarTorneo({
+                  ...torneo,
+                  configFinanciera: { ...cfgFin, ...patch }
+                });
+              };
+
+              const registrarMovimiento = (e) => {
+                e.preventDefault();
+                if (!movForm.equipoId) return;
+                const montoNum = Number(movForm.monto || 0);
+                if (montoNum <= 0) return;
+
+                const eqTarget = equipos.find((x) => x.id === movForm.equipoId);
+                if (!eqTarget) return;
+
+                const nuevosEquipos = equipos.map((eq) => {
+                  if (eq.id !== movForm.equipoId) return eq;
+                  const next = { ...eq };
+                  if (movForm.tipo === "abono_inscripcion") {
+                    next.abonoInscripcion = Number(eq.abonoInscripcion || 0) + montoNum;
+                    next.deudaPendiente = Math.max(0, cfgFin.valorInscripcion - next.abonoInscripcion);
+                  } else if (movForm.tipo === "pago_arbitraje") {
+                    next.arbitrajesPagados = Number(eq.arbitrajesPagados || 0) + montoNum;
+                    next.arbitrajesCount = Number(eq.arbitrajesCount || 0) + 1;
+                  } else if (movForm.tipo === "cargo_amarilla" || movForm.tipo === "cargo_azul" || movForm.tipo === "cargo_roja") {
+                    next.deudaTarjetas = Number(eq.deudaTarjetas || 0) + montoNum;
+                  } else if (movForm.tipo === "pago_tarjetas") {
+                    next.tarjetasPagadas = Number(eq.tarjetasPagadas || 0) + montoNum;
+                    next.deudaTarjetas = Math.max(0, Number(eq.deudaTarjetas || 0) - montoNum);
+                  }
+                  return next;
+                });
+
+                const nuevoMov = {
+                  id: `mov_${Date.now()}`,
+                  fecha: new Date().toLocaleDateString("es-CO"),
+                  equipoId: movForm.equipoId,
+                  equipoNombre: eqTarget.nombre,
+                  tipo: movForm.tipo,
+                  monto: montoNum,
+                  nota: movForm.nota.trim()
+                };
+
+                guardarTorneo({
+                  ...torneo,
+                  equipos: nuevosEquipos,
+                  movimientosTesoreria: [nuevoMov, ...movs]
+                });
+                setMovForm({ ...movForm, monto: "", nota: "" });
+              };
+
+              const eliminarMovimiento = (mov) => {
+                if (!window.confirm(`¿Revertir movimiento de $${mov.monto.toLocaleString()} (${mov.equipoNombre})?`)) return;
+                const nuevosEquipos = equipos.map((eq) => {
+                  if (eq.id !== mov.equipoId) return eq;
+                  const next = { ...eq };
+                  if (mov.tipo === "abono_inscripcion") {
+                    next.abonoInscripcion = Math.max(0, Number(eq.abonoInscripcion || 0) - mov.monto);
+                    next.deudaPendiente = Math.max(0, cfgFin.valorInscripcion - next.abonoInscripcion);
+                  } else if (mov.tipo === "pago_arbitraje") {
+                    next.arbitrajesPagados = Math.max(0, Number(eq.arbitrajesPagados || 0) - mov.monto);
+                    next.arbitrajesCount = Math.max(0, Number(eq.arbitrajesCount || 0) - 1);
+                  } else if (mov.tipo === "cargo_amarilla" || mov.tipo === "cargo_azul" || mov.tipo === "cargo_roja") {
+                    next.deudaTarjetas = Math.max(0, Number(eq.deudaTarjetas || 0) - mov.monto);
+                  } else if (mov.tipo === "pago_tarjetas") {
+                    next.tarjetasPagadas = Math.max(0, Number(eq.tarjetasPagadas || 0) - mov.monto);
+                    next.deudaTarjetas = Number(eq.deudaTarjetas || 0) + mov.monto;
+                  }
+                  return next;
+                });
+                guardarTorneo({
+                  ...torneo,
+                  equipos: nuevosEquipos,
+                  movimientosTesoreria: movs.filter((m) => m.id !== mov.id)
+                });
+              };
+
+              const tipoLabel = {
+                abono_inscripcion: "Abono Inscripción",
+                pago_arbitraje: "Pago Arbitraje",
+                cargo_amarilla: "Multa Tarjeta Amarilla",
+                cargo_azul: "Multa Tarjeta Azul",
+                cargo_roja: "Multa Tarjeta Roja",
+                pago_tarjetas: "Pago Deuda Tarjetas"
+              };
+
+              return (
+                <div className="space-y-6">
+                  {/* 1. Resumen Financiero */}
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div className="rounded-2xl bg-slate-900 border border-emerald-500/30 p-4">
+                      <span className="text-[11px] font-bold text-slate-400">Total en Caja</span>
+                      <p className="text-xl font-black text-emerald-400 mt-1">${totalCaja.toLocaleString()}</p>
+                    </div>
+                    <div className="rounded-2xl bg-slate-900 border border-amber-500/30 p-4">
+                      <span className="text-[11px] font-bold text-slate-400">Saldo Inscripciones</span>
+                      <p className="text-xl font-black text-amber-400 mt-1">${totalPendienteInsc.toLocaleString()}</p>
+                    </div>
+                    <div className="rounded-2xl bg-slate-900 border border-cyan-500/30 p-4">
+                      <span className="text-[11px] font-bold text-slate-400">Recaudo Arbitrajes</span>
+                      <p className="text-xl font-black text-cyan-400 mt-1">${totalArbitrajes.toLocaleString()}</p>
+                    </div>
+                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+                      <span className="text-[11px] font-bold text-slate-400">Tarjetas (Pagado / Deuda)</span>
+                      <p className="text-sm font-black text-white mt-1.5">
+                        <span className="text-emerald-400">${totalTarjetasPagadas.toLocaleString()}</span>
+                        {" / "}
+                        <span className="text-red-400">${totalTarjetasDeuda.toLocaleString()}</span>
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* 2. Configuración de Tarifas */}
+                  <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="font-black text-white text-sm">Tarifas del Campeonato (Inscripción, Arbitraje y Tarjetas)</h3>
+                      <label className="flex items-center gap-2 text-xs font-bold text-amber-300">
+                        <input
+                          type="checkbox"
+                          checked={cfgFin.cobrarTarjetas}
+                          onChange={(e) => actualizarCfgFin({ cobrarTarjetas: e.target.checked })}
+                        />
+                        Cobrar multas por tarjetas
+                      </label>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+                      <div>
+                        <label className="block text-slate-400 mb-1">Valor Inscripción ($)</label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={cfgFin.valorInscripcion}
+                          onChange={(e) => actualizarCfgFin({ valorInscripcion: Number(e.target.value) })}
+                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-slate-400 mb-1">Valor Arbitraje ($)</label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={cfgFin.valorArbitraje}
+                          onChange={(e) => actualizarCfgFin({ valorArbitraje: Number(e.target.value) })}
+                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                        />
+                      </div>
+                      {cfgFin.cobrarTarjetas && (
+                        <>
+                          <div>
+                            <label className="block text-amber-400 mb-1">Tarjeta Amarilla ($)</label>
+                            <input
+                              type="number"
+                              min={0}
+                              value={cfgFin.valorAmarilla}
+                              onChange={(e) => actualizarCfgFin({ valorAmarilla: Number(e.target.value) })}
+                              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sky-400 mb-1">Tarjeta Azul ($)</label>
+                            <input
+                              type="number"
+                              min={0}
+                              value={cfgFin.valorAzul}
+                              onChange={(e) => actualizarCfgFin({ valorAzul: Number(e.target.value) })}
+                              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-red-400 mb-1">Tarjeta Roja ($)</label>
+                            <input
+                              type="number"
+                              min={0}
+                              value={cfgFin.valorRoja}
+                              onChange={(e) => actualizarCfgFin({ valorRoja: Number(e.target.value) })}
+                              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                            />
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 3. Registrar Movimiento */}
+                  <form onSubmit={registrarMovimiento} className="rounded-2xl bg-slate-900 border border-emerald-500/30 p-5 space-y-3">
+                    <h3 className="font-black text-emerald-400 text-xs uppercase">+ Registrar Abono, Arbitraje o Tarjeta</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
+                      <select
+                        required
+                        value={movForm.equipoId}
+                        onChange={(e) => setMovForm({ ...movForm, equipoId: e.target.value })}
+                        className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                      >
+                        <option value="">Selecciona Equipo...</option>
+                        {equipos.map((eq) => (
+                          <option key={eq.id} value={eq.id}>{eq.nombre}</option>
+                        ))}
+                      </select>
+                      <select
+                        value={movForm.tipo}
+                        onChange={(e) => {
+                          const t = e.target.value;
+                          let auto = "";
+                          if (t === "pago_arbitraje") auto = String(cfgFin.valorArbitraje);
+                          if (t === "cargo_amarilla") auto = String(cfgFin.valorAmarilla);
+                          if (t === "cargo_azul") auto = String(cfgFin.valorAzul);
+                          if (t === "cargo_roja") auto = String(cfgFin.valorRoja);
+                          setMovForm({ ...movForm, tipo: t, monto: auto || movForm.monto });
+                        }}
+                        className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                      >
+                        <option value="abono_inscripcion">Abono Inscripción</option>
+                        <option value="pago_arbitraje">Pago Arbitraje</option>
+                        {cfgFin.cobrarTarjetas && <option value="cargo_amarilla">Cargar Tarjeta Amarilla</option>}
+                        {cfgFin.cobrarTarjetas && <option value="cargo_azul">Cargar Tarjeta Azul</option>}
+                        {cfgFin.cobrarTarjetas && <option value="cargo_roja">Cargar Tarjeta Roja</option>}
+                        {cfgFin.cobrarTarjetas && <option value="pago_tarjetas">Pago Deuda Tarjetas</option>}
+                      </select>
+                      <input
+                        required
+                        type="number"
+                        min={1}
+                        placeholder="Valor ($)"
+                        value={movForm.monto}
+                        onChange={(e) => setMovForm({ ...movForm, monto: e.target.value })}
+                        className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Nota (ej. Fecha 3 / Nequi)"
+                        value={movForm.nota}
+                        onChange={(e) => setMovForm({ ...movForm, nota: e.target.value })}
+                        className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                      />
+                      <button type="submit" className="py-2 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black">
+                        Guardar
+                      </button>
+                    </div>
+                  </form>
+
+                  {/* 4. Estado de Cuenta por Equipo */}
+                  <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+                    <h3 className="font-black text-white text-sm mb-4">Estado de Cuenta por Equipo</h3>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="text-slate-400 border-b border-slate-800">
+                          <tr>
+                            <th className="py-2 pr-3">Equipo</th>
+                            <th className="py-2 pr-3">Inscripción (Abonado / Saldo)</th>
+                            <th className="py-2 pr-3">Arbitrajes Pagados</th>
+                            {cfgFin.cobrarTarjetas && <th className="py-2 pr-3">Tarjetas (Deuda)</th>}
+                            <th className="py-2">Cobro</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-800">
+                          {equipos.map((eq) => {
+                            const abono = Number(eq.abonoInscripcion || 0);
+                            const saldoInsc = Math.max(0, cfgFin.valorInscripcion - abono);
+                            const deudaTarj = Number(eq.deudaTarjetas || 0);
+                            const totalDebe = saldoInsc + deudaTarj;
+                            return (
+                              <tr key={eq.id}>
+                                <td className="py-2.5 pr-3 font-bold text-white">{eq.nombre}</td>
+                                <td className="py-2.5 pr-3 font-mono">
+                                  <span className="text-emerald-400">${abono.toLocaleString()}</span>
+                                  {" / "}
+                                  <span className={saldoInsc > 0 ? "text-amber-400 font-bold" : "text-slate-500"}>
+                                    ${saldoInsc.toLocaleString()}
+                                  </span>
+                                </td>
+                                <td className="py-2.5 pr-3 font-mono text-cyan-400">
+                                  ${Number(eq.arbitrajesPagados || 0).toLocaleString()} ({eq.arbitrajesCount || 0})
+                                </td>
+                                {cfgFin.cobrarTarjetas && (
+                                  <td className="py-2.5 pr-3 font-mono">
+                                    <span className={deudaTarj > 0 ? "text-red-400 font-bold" : "text-slate-500"}>
+                                      ${deudaTarj.toLocaleString()}
+                                    </span>
+                                  </td>
+                                )}
+                                <td className="py-2.5">
+                                  {eq.telefono ? (
+                                    <a
+                                      href={`https://wa.me/57${eq.telefono.replace(/\D/g, "")}?text=${encodeURIComponent(
+                                        `Hola ${eq.delegado || eq.nombre}, estado de cuenta en ${torneo.identidad?.nombreTorneo}:\n• Saldo Inscripción: $${saldoInsc.toLocaleString()}\n• Deuda Tarjetas: $${deudaTarj.toLocaleString()}\n• Total pendiente: $${totalDebe.toLocaleString()}`
+                                      )}`}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 font-bold"
+                                    >
+                                      <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                                    </a>
+                                  ) : (
+                                    <span className="text-slate-600">Sin tel.</span>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* 5. Historial de Movimientos */}
+                  {movs.length > 0 && (
+                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+                      <h3 className="font-black text-white text-sm mb-3">Últimos Movimientos ({movs.length})</h3>
+                      <div className="space-y-2 max-h-64 overflow-y-auto">
+                        {movs.map((m) => (
+                          <div key={m.id} className="flex items-center justify-between py-2 border-b border-slate-800 text-xs">
+                            <div>
+                              <span className="font-bold text-white">{m.equipoNombre}</span>
+                              <span className="text-slate-400"> · {tipoLabel[m.tipo] || m.tipo}</span>
+                              {m.nota && <span className="text-slate-500"> ({m.nota})</span>}
+                              <span className="block text-[10px] text-slate-500">{m.fecha}</span>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <span className={`font-mono font-bold ${m.tipo.startsWith("cargo_") ? "text-red-400" : "text-emerald-400"}`}>
+                                {m.tipo.startsWith("cargo_") ? "-" : "+"}${Number(m.monto).toLocaleString()}
+                              </span>
+                              <button
+                                onClick={() => eliminarMovimiento(m)}
+                                className="text-slate-500 hover:text-red-400"
+                                title="Revertir movimiento"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
-                  ))}
+                  )}
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {tab === "ajustes" && isAdmin && (
               <div className="space-y-6">
