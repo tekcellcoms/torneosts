@@ -54,7 +54,7 @@ export default function App() {
 
       {isInsideTournament ? (
         <TorneosTS
-          initialSlug={routeState.torneoSlug || "copa-navidad-arborizadora"}
+          initialSlug={routeState.torneoSlug || "torneo-demo"}
           initialEquipoId={routeState.equipoId}
           isMasterAdmin={routeState.isMasterAdmin}
           onBackToPortal={() => navigateTo("")}

@@ -195,7 +195,7 @@ export default function LandingPortal({ onOpenTournament }) {
 
           <div className="flex items-center gap-2">
             <button
-              onClick={() => onOpenTournament("copa-navidad-arborizadora")}
+              onClick={() => onOpenTournament("torneo-demo")}
               className="hidden sm:inline-flex px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 transition"
             >
               Ver Demo en Vivo
@@ -234,7 +234,7 @@ export default function LandingPortal({ onOpenTournament }) {
               Activar Prueba Gratis (30 Días) <ArrowRight className="w-4 h-4" />
             </button>
             <button
-              onClick={() => onOpenTournament("copa-navidad-arborizadora")}
+              onClick={() => onOpenTournament("torneo-demo")}
               className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-bold text-sm transition"
             >
               Explorar Torneo Ejemplo en Vivo
@@ -303,7 +303,7 @@ export default function LandingPortal({ onOpenTournament }) {
               </div>
             </div>
             <button
-              onClick={() => onOpenTournament("copa-navidad-arborizadora")}
+              onClick={() => onOpenTournament("torneo-demo")}
               className="mt-5 w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition"
             >
               Entrar al Torneo en Vivo →
@@ -311,7 +311,7 @@ export default function LandingPortal({ onOpenTournament }) {
           </div>
 
           {torneosFiltrados
-            .filter((t) => t.slug !== "copa-navidad-arborizadora")
+            .filter((t) => t.slug !== "torneo-demo")
             .map((t) => (
               <div
                 key={t.slug}
