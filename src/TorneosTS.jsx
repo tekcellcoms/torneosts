@@ -24,9 +24,19 @@ import {
   Edit3,
   Plus,
   ExternalLink,
-  Share2
+  Share2,
+  AlertTriangle
 } from "lucide-react";
 import AdAndPopupEngine from "./AdAndPopupEngine";
+
+const CATEGORIAS_LABELS = {
+  infantil: "Infantil",
+  juvenil: "Juvenil",
+  unica: "Única / Libre",
+  veteranos_35: "Veteranos (+35 años)",
+  veteranos_40: "Veteranos (+40 años)",
+  master_45: "Máster (+45 años)"
+};
 
 const DEMO_TOURNAMENT_DATA = {
   identidad: {
@@ -61,10 +71,12 @@ const DEMO_TOURNAMENT_DATA = {
   pinAdmin: "2026",
   configuracionDeportiva: {
     modalidadFutbol: "banquitas",
-    categoria: "master",
+    categoria: "veteranos_35",
     rama: "Masculino",
-    sistemaDivision: "grupos_2",
-    edadLimite: 35,
+    numeroEquiposObjetivo: 16,
+    numeroGrupos: 2,
+    fasesTorneo: "grupos_y_llaves_ida_vuelta",
+    maxJugadoresPorEquipo: 12,
     excepcionesEdad: "Máximo 2 refuerzos menores de 35 años (mínimo 30 años)"
   },
   reglasJuego: {
@@ -158,6 +170,7 @@ const getEmbedUrl = (url) => {
 };
 
 const generarPinAleatorio = () => String(Math.floor(1000 + Math.random() * 9000));
+const LETRAS_GRUPOS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
 export default function TorneosTS({
   initialSlug = "copa-navidad-arborizadora",
@@ -466,8 +479,10 @@ export default function TorneosTS({
           modalidadFutbol: "banquitas",
           categoria: "unica",
           rama: "Masculino",
-          sistemaDivision: "grupos_2",
-          edadLimite: null,
+          numeroEquiposObjetivo: 16,
+          numeroGrupos: 2,
+          fasesTorneo: "grupos_y_llaves_ida_vuelta",
+          maxJugadoresPorEquipo: 12,
           excepcionesEdad: ""
         },
         reglasJuego: DEMO_TOURNAMENT_DATA.reglasJuego,
@@ -507,7 +522,7 @@ export default function TorneosTS({
       const { esNuevo, slug, ...payload } = editTorneoMaster;
       await setDoc(doc(db, "tournaments", slugFinal), payload, { merge: true });
       setEditTorneoMaster(null);
-      alert(`Torneo "${payload.identidad.nombreTorneo}" guardado. Celular: ${payload.identidad.celularContacto} | PIN: ${payload.pinAdmin}`);
+      alert(`Torneo "${payload.identidad.nombreTorneo}" guardado.`);
     };
 
     const handleActualizarPinRapido = async (slugTorneo, nuevoPin) => {
@@ -653,15 +668,9 @@ export default function TorneosTS({
           ))}
         </div>
 
-        {/* SECCIÓN 1: CONTROL MAESTRO DE TORNEOS, PINS, EQUIPO Y GOOGLE MAPS */}
+        {/* SECCIÓN 1: CONTROL MAESTRO DE TORNEOS, PINS, EQUIPOS Y GOOGLE MAPS */}
         {masterTab === "torneos" && (
           <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-extrabold text-white">
-                Campeonatos Activos, Canchas Google Maps, Equipos y Códigos PIN
-              </h2>
-            </div>
-
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="text-slate-400 border-b border-slate-800">
@@ -1168,7 +1177,7 @@ export default function TorneosTS({
           </div>
         )}
 
-        {/* MODAL MAESTRO DE EDICIÓN DE TORNEO (INCLUYE GOOGLE MAPS Y EQUIPOS PARTICIPANTES) */}
+        {/* MODAL MAESTRO DE EDICIÓN DE TORNEO */}
         {editTorneoMaster && (
           <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
             <form
@@ -1265,23 +1274,26 @@ export default function TorneosTS({
                   </div>
                 </div>
                 <div>
-                  <label className="block text-slate-400 mb-1">Sistema División Equipos</label>
+                  <label className="block text-slate-400 mb-1">Categoría Oficial</label>
                   <select
-                    value={editTorneoMaster.configuracionDeportiva?.sistemaDivision || "grupos_2"}
+                    value={editTorneoMaster.configuracionDeportiva?.categoria || "unica"}
                     onChange={(e) =>
                       setEditTorneoMaster({
                         ...editTorneoMaster,
                         configuracionDeportiva: {
                           ...editTorneoMaster.configuracionDeportiva,
-                          sistemaDivision: e.target.value
+                          categoria: e.target.value
                         }
                       })
                     }
                     className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
                   >
-                    <option value="grupos_2">2 Grupos (A y B)</option>
-                    <option value="grupos_4">4 Grupos (A, B, C y D)</option>
-                    <option value="tabla_unica">Tabla Única General</option>
+                    <option value="infantil">Infantil</option>
+                    <option value="juvenil">Juvenil</option>
+                    <option value="unica">Única</option>
+                    <option value="veteranos_35">Veteranos desde 35</option>
+                    <option value="veteranos_40">Veteranos desde 40</option>
+                    <option value="master_45">Máster desde 45</option>
                   </select>
                 </div>
               </div>
@@ -1366,10 +1378,7 @@ export default function TorneosTS({
                       if (!nuevaSedeMaster.nombre.trim()) return;
                       setEditTorneoMaster({
                         ...editTorneoMaster,
-                        sedes: [
-                          ...(editTorneoMaster.sedes || []),
-                          { id: `sede_${Date.now()}`, ...nuevaSedeMaster }
-                        ]
+                        sedes: [...(editTorneoMaster.sedes || []), { id: `sede_${Date.now()}`, ...nuevaSedeMaster }]
                       });
                       setNuevaSedeMaster({ nombre: "", direccion: "", mapsUrl: "" });
                     }}
@@ -1407,10 +1416,11 @@ export default function TorneosTS({
                         }}
                         className="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 text-white"
                       >
-                        <option value="A">Grupo A</option>
-                        <option value="B">Grupo B</option>
-                        <option value="C">Grupo C</option>
-                        <option value="D">Grupo D</option>
+                        {LETRAS_GRUPOS.map((g) => (
+                          <option key={g} value={g}>
+                            Grupo {g}
+                          </option>
+                        ))}
                         <option value="General">General</option>
                       </select>
                       <input
@@ -1463,9 +1473,11 @@ export default function TorneosTS({
                     onChange={(e) => setNuevoEquipoMaster({ ...nuevoEquipoMaster, grupo: e.target.value })}
                     className="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white"
                   >
-                    <option value="A">Grupo A</option>
-                    <option value="B">Grupo B</option>
-                    <option value="C">Grupo C</option>
+                    {LETRAS_GRUPOS.map((g) => (
+                      <option key={g} value={g}>
+                        Grupo {g}
+                      </option>
+                    ))}
                     <option value="General">General</option>
                   </select>
                   <input
@@ -1536,6 +1548,12 @@ export default function TorneosTS({
     );
   }
 
+  // Detección de si el torneo ya inició (tiene al menos un partido con estado "jugado")
+  const torneoYaIniciado = (torneo.partidos || []).some((p) => p.estado === "jugado");
+  const numGruposConfig = Number(torneo.configuracionDeportiva?.numeroGrupos ?? 2);
+  const maxJugadoresEquipo = Number(torneo.configuracionDeportiva?.maxJugadoresPorEquipo ?? 12);
+  const gruposDisponibles = numGruposConfig === 1 ? ["General"] : LETRAS_GRUPOS.slice(0, numGruposConfig);
+
   // Autenticación del Organizador por Número de Celular + PIN
   const handleLoginOrganizadorTorneo = (e) => {
     e.preventDefault();
@@ -1558,26 +1576,34 @@ export default function TorneosTS({
     }
   };
 
-  const handleRedistribuirEquipos = (nuevoSistema) => {
-    const gruposPorSistema = {
-      grupos_2: ["A", "B"],
-      grupos_4: ["A", "B", "C", "D"],
-      tabla_unica: ["General"]
-    };
-    const listaGrupos = gruposPorSistema[nuevoSistema] || ["A", "B"];
-    const equiposReasignados = (torneo.equipos || []).map((eq, index) => ({
+  // Sorteo automático y asignación aleatoria de equipos a cada grupo
+  const handleEjecutarSorteoAutomatico = () => {
+    if (torneoYaIniciado) {
+      alert("El torneo ya inició (tiene resultados registrados) y no permite re-sortear grupos.");
+      return;
+    }
+    const lista = [...(torneo.equipos || [])];
+    if (lista.length < 2) {
+      alert("Inscribe al menos 2 equipos para realizar el sorteo.");
+      return;
+    }
+    if (!confirm(`¿Sortear aleatoriamente los ${lista.length} equipos en ${gruposDisponibles.length} grupo(s)?`)) {
+      return;
+    }
+
+    // Algoritmo Fisher-Yates
+    for (let i = lista.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [lista[i], lista[j]] = [lista[j], lista[i]];
+    }
+
+    const sorteados = lista.map((eq, idx) => ({
       ...eq,
-      grupo: listaGrupos[index % listaGrupos.length]
+      grupo: gruposDisponibles[idx % gruposDisponibles.length]
     }));
 
-    guardarTorneo({
-      ...torneo,
-      configuracionDeportiva: {
-        ...torneo.configuracionDeportiva,
-        sistemaDivision: nuevoSistema
-      },
-      equipos: equiposReasignados
-    });
+    guardarTorneo({ ...torneo, equipos: sorteados });
+    alert("¡Sorteo completado! Los equipos fueron asignados aleatoriamente a sus grupos.");
   };
 
   const handleCopiarWhatsapp = () => {
@@ -1762,6 +1788,12 @@ export default function TorneosTS({
   const antecedentesModalNuevo = buscarAntecedentes(nuevoPartido.localId, nuevoPartido.visitanteId);
   const bloquesSugeridos = Array.from(new Set(fechasSugeridas.map((s) => s.jornada)));
   const equipoPatrocinadorActual = initialEquipoId ? teamMap[initialEquipoId] : null;
+  const esVistaDelegadoAislada = Boolean(initialEquipoId && !isAdmin);
+
+  const categoriaTexto =
+    CATEGORIAS_LABELS[torneo.configuracionDeportiva?.categoria] ||
+    torneo.configuracionDeportiva?.categoria ||
+    "Única";
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -1774,34 +1806,36 @@ export default function TorneosTS({
             <ArrowLeft className="w-4 h-4" /> torneo.live
           </button>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleCopiarWhatsapp}
-              className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-xs font-bold inline-flex items-center gap-1.5"
-            >
-              {copiedMsg ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              {copiedMsg ? "¡Copiado!" : "Resumen WhatsApp"}
-            </button>
+          {!esVistaDelegadoAislada && (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleCopiarWhatsapp}
+                className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-xs font-bold inline-flex items-center gap-1.5"
+              >
+                {copiedMsg ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedMsg ? "¡Copiado!" : "Resumen WhatsApp"}
+              </button>
 
-            {isAdmin ? (
-              <button
-                onClick={() => {
-                  setIsAdmin(false);
-                  sessionStorage.removeItem(`torneosts_auth_${initialSlug}`);
-                }}
-                className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-black inline-flex items-center gap-1"
-              >
-                <Unlock className="w-3.5 h-3.5" /> Modo Organizador
-              </button>
-            ) : (
-              <button
-                onClick={() => setShowPinModal(true)}
-                className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 hover:text-white text-xs font-bold inline-flex items-center gap-1"
-              >
-                <Lock className="w-3.5 h-3.5" /> Acceso Organizador
-              </button>
-            )}
-          </div>
+              {isAdmin ? (
+                <button
+                  onClick={() => {
+                    setIsAdmin(false);
+                    sessionStorage.removeItem(`torneosts_auth_${initialSlug}`);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-black inline-flex items-center gap-1"
+                >
+                  <Unlock className="w-3.5 h-3.5" /> Modo Organizador
+                </button>
+              ) : (
+                <button
+                  onClick={() => setShowPinModal(true)}
+                  className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 hover:text-white text-xs font-bold inline-flex items-center gap-1"
+                >
+                  <Lock className="w-3.5 h-3.5" /> Acceso Organizador
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </header>
 
@@ -1822,8 +1856,7 @@ export default function TorneosTS({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 text-[10px] font-black uppercase">
-                  {torneo.configuracionDeportiva?.modalidadFutbol?.replace("_", " ")} ·{" "}
-                  {torneo.configuracionDeportiva?.categoria}
+                  {torneo.configuracionDeportiva?.modalidadFutbol?.replace("_", " ")} · {categoriaTexto}
                 </span>
                 <span className="text-xs text-slate-400">Org: {torneo.identidad?.organizador}</span>
               </div>
@@ -1834,45 +1867,47 @@ export default function TorneosTS({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {(torneo.sedes || [])
-              .filter((s) => s.mapsUrl)
-              .map((sede) => (
+          {!esVistaDelegadoAislada && (
+            <div className="flex flex-wrap items-center gap-2">
+              {(torneo.sedes || [])
+                .filter((s) => s.mapsUrl)
+                .map((sede) => (
+                  <a
+                    key={sede.id}
+                    href={sede.mapsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 inline-flex items-center gap-1.5"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-emerald-400" /> {sede.nombre} (GPS)
+                  </a>
+                ))}
+              {torneo.identidad?.celularContacto && (
                 <a
-                  key={sede.id}
-                  href={sede.mapsUrl}
+                  href={`https://wa.me/57${torneo.identidad.celularContacto.replace(/\D/g, "")}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 inline-flex items-center gap-1.5"
+                  className="px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black inline-flex items-center gap-1.5"
                 >
-                  <MapPin className="w-3.5 h-3.5 text-emerald-400" /> {sede.nombre} (GPS)
+                  <MessageCircle className="w-3.5 h-3.5" /> WhatsApp Organizador
+                </a>
+              )}
+              {redesActivas.map(([red, data]) => (
+                <a
+                  key={red}
+                  href={data.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-[11px] uppercase font-bold text-slate-300 hover:text-white"
+                >
+                  {red.replace("_", "/")}
                 </a>
               ))}
-            {torneo.identidad?.celularContacto && (
-              <a
-                href={`https://wa.me/57${torneo.identidad.celularContacto.replace(/\D/g, "")}`}
-                target="_blank"
-                rel="noreferrer"
-                className="px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black inline-flex items-center gap-1.5"
-              >
-                <MessageCircle className="w-3.5 h-3.5" /> WhatsApp Organizador
-              </a>
-            )}
-            {redesActivas.map(([red, data]) => (
-              <a
-                key={red}
-                href={data.url}
-                target="_blank"
-                rel="noreferrer"
-                className="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-[11px] uppercase font-bold text-slate-300 hover:text-white"
-              >
-                {red.replace("_", "/")}
-              </a>
-            ))}
-          </div>
+            </div>
+          )}
         </div>
 
-        {torneo.transmisionEnVivo?.activa && torneo.transmisionEnVivo?.urlTransmision && (
+        {!esVistaDelegadoAislada && torneo.transmisionEnVivo?.activa && torneo.transmisionEnVivo?.urlTransmision && (
           <div className="max-w-4xl mx-auto mt-6 rounded-2xl overflow-hidden border border-red-500/40 bg-slate-950 shadow-2xl">
             <div className="bg-red-600/20 border-b border-red-500/30 px-4 py-2 flex items-center justify-between">
               <span className="inline-flex items-center gap-2 text-xs font-black text-red-400 animate-pulse">
@@ -1891,49 +1926,54 @@ export default function TorneosTS({
         )}
       </section>
 
-      <div className="border-b border-slate-800 bg-slate-950 sticky top-14 z-30">
-        <div className="max-w-7xl mx-auto px-4 flex overflow-x-auto gap-1 py-2">
-          {[
-            { id: "jornadas", label: "Fechas y Resultados", icon: Calendar },
-            { id: "tablas", label: "Tablas de Posiciones", icon: Trophy },
-            { id: "equipos", label: "Equipos y Planillas", icon: Users },
-            { id: "noticias", label: "Divulgación y Eventos", icon: Megaphone },
-            ...(isAdmin && torneo.reglasJuego?.modulosActivos?.tesoreria
-              ? [{ id: "tesoreria", label: "Tesorería", icon: DollarSign }]
-              : []),
-            ...(isAdmin ? [{ id: "ajustes", label: "Configuración Torneo", icon: Settings }] : [])
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setTab(item.id)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition ${
-                  tab === item.id
-                    ? "bg-emerald-500 text-slate-950"
-                    : "text-slate-400 hover:text-white hover:bg-slate-900"
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" /> {item.label}
-              </button>
-            );
-          })}
+      {/* Navegación oculta en enlace privado de Delegados para no mostrar info de otros equipos */}
+      {!esVistaDelegadoAislada && (
+        <div className="border-b border-slate-800 bg-slate-950 sticky top-14 z-30">
+          <div className="max-w-7xl mx-auto px-4 flex overflow-x-auto gap-1 py-2">
+            {[
+              { id: "jornadas", label: "Fechas y Resultados", icon: Calendar },
+              { id: "tablas", label: "Tablas de Posiciones", icon: Trophy },
+              { id: "equipos", label: "Equipos y Planillas", icon: Users },
+              { id: "noticias", label: "Divulgación y Eventos", icon: Megaphone },
+              ...(isAdmin && torneo.reglasJuego?.modulosActivos?.tesoreria
+                ? [{ id: "tesoreria", label: "Tesorería", icon: DollarSign }]
+                : []),
+              ...(isAdmin ? [{ id: "ajustes", label: "Configuración Torneo", icon: Settings }] : [])
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setTab(item.id)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition ${
+                    tab === item.id
+                      ? "bg-emerald-500 text-slate-950"
+                      : "text-slate-400 hover:text-white hover:bg-slate-900"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" /> {item.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
 
       <main className="max-w-7xl mx-auto w-full px-4 py-6 flex-1">
-        <AdAndPopupEngine
-          mode="banner_horizontal"
-          currentPage="torneo"
-          torneoSlug={initialSlug}
-          modalidad={torneo.configuracionDeportiva?.modalidadFutbol}
-          categoria={torneo.configuracionDeportiva?.categoria}
-        />
+        {!esVistaDelegadoAislada && (
+          <AdAndPopupEngine
+            mode="banner_horizontal"
+            currentPage="torneo"
+            torneoSlug={initialSlug}
+            modalidad={torneo.configuracionDeportiva?.modalidadFutbol}
+            categoria={torneo.configuracionDeportiva?.categoria}
+          />
+        )}
 
         <div className="flex flex-col lg:flex-row gap-6 mt-4">
           <div className="flex-1 min-w-0 space-y-6">
             {/* PESTAÑA 1: FECHAS, HISTÓRICO, SUGERIDAS Y RONDAS SIGUIENTES */}
-            {tab === "jornadas" && (
+            {!esVistaDelegadoAislada && tab === "jornadas" && (
               <div className="space-y-6">
                 {isAdmin && (
                   <form
@@ -2255,7 +2295,7 @@ export default function TorneosTS({
             )}
 
             {/* PESTAÑA 2: TABLAS DE POSICIONES */}
-            {tab === "tablas" && (
+            {!esVistaDelegadoAislada && tab === "tablas" && (
               <div className="space-y-6">
                 {Object.keys(tablasPorGrupo).map((grupo) => (
                   <div key={grupo} className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
@@ -2321,334 +2361,482 @@ export default function TorneosTS({
               </div>
             )}
 
-            {/* PESTAÑA 3: EQUIPOS, PLANILLAS Y FORMULARIO COMPARTIBLE PARA PATROCINADOR */}
-            {tab === "equipos" && (
+            {/* PESTAÑA 3: EQUIPOS Y PLANILLAS (CON AISLAMIENTO TOTAL PARA DELEGADOS) */}
+            {(esVistaDelegadoAislada || tab === "equipos") && (
               <div className="space-y-6">
-                {/* Formulario dedicado cuando el patrocinador abre el enlace compartido (?torneo=...&equipo=...) */}
-                {initialEquipoId && equipoPatrocinadorActual && (
-                  <div className="rounded-3xl bg-slate-900 border-2 border-emerald-500 p-5 space-y-4">
-                    <div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-black uppercase">
-                        Portal Oficial de Patrocinador / Delegado
-                      </span>
-                      <h3 className="text-lg font-black text-white mt-1">
-                        Registro de Equipo: {equipoPatrocinadorActual.nombre} (Grupo {equipoPatrocinadorActual.grupo})
-                      </h3>
-                      <p className="text-xs text-slate-400">
-                        Completa los datos del delegado y registra a cada participante. Una vez guardado cada jugador queda sellado.
-                      </p>
-                    </div>
-
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const nuevosEquipos = (torneo.equipos || []).map((eq) =>
-                          eq.id === initialEquipoId
-                            ? {
-                                ...eq,
-                                delegado: patrocinadorDelegadoForm.delegado.trim(),
-                                telefono: patrocinadorDelegadoForm.telefono.trim()
-                              }
-                            : eq
-                        );
-                        guardarTorneo({ ...torneo, equipos: nuevosEquipos });
-                        alert("Datos del delegado y contacto actualizados.");
-                      }}
-                      className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs bg-slate-950 p-3.5 rounded-2xl border border-slate-800"
-                    >
-                      <input
-                        type="text"
-                        required
-                        placeholder="Nombre del Delegado *"
-                        value={patrocinadorDelegadoForm.delegado}
-                        onChange={(e) => setPatrocinadorDelegadoForm({ ...patrocinadorDelegadoForm, delegado: e.target.value })}
-                        className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
-                      />
-                      <input
-                        type="tel"
-                        required
-                        placeholder="Celular del Delegado *"
-                        value={patrocinadorDelegadoForm.telefono}
-                        onChange={(e) => setPatrocinadorDelegadoForm({ ...patrocinadorDelegadoForm, telefono: e.target.value })}
-                        className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
-                      />
-                      <button type="submit" className="py-2 rounded-xl bg-emerald-500 text-slate-950 font-black">
-                        Guardar Datos Delegado
-                      </button>
-                    </form>
-                  </div>
-                )}
-
-                {isAdmin && (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (!nuevoEquipo.nombre.trim()) return;
-                      const maxEq = torneo.suscripcion?.maxEquiposPorTorneo || 16;
-                      if ((torneo.equipos || []).length >= maxEq) {
-                        alert(`Has alcanzado el límite de ${maxEq} equipos de tu plan actual.`);
-                        return;
-                      }
-                      const creado = {
-                        id: `eq_${Date.now()}`,
-                        nombre: nuevoEquipo.nombre.trim(),
-                        grupo: nuevoEquipo.grupo,
-                        delegado: nuevoEquipo.delegado.trim(),
-                        telefono: nuevoEquipo.telefono.trim(),
-                        escudoUrl: "",
-                        abonoInscripcion: 0,
-                        deudaPendiente: 0,
-                        jugadores: []
-                      };
-                      guardarTorneo({ ...torneo, equipos: [...(torneo.equipos || []), creado] });
-                      setNuevoEquipo({ nombre: "", grupo: "A", delegado: "", telefono: "" });
-                    }}
-                    className="rounded-2xl bg-slate-900 border border-slate-800 p-4 grid grid-cols-1 sm:grid-cols-5 gap-2"
-                  >
-                    <input
-                      type="text"
-                      required
-                      placeholder="Nombre del equipo"
-                      value={nuevoEquipo.nombre}
-                      onChange={(e) => setNuevoEquipo({ ...nuevoEquipo, nombre: e.target.value })}
-                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white sm:col-span-2"
-                    />
-                    <select
-                      value={nuevoEquipo.grupo}
-                      onChange={(e) => setNuevoEquipo({ ...nuevoEquipo, grupo: e.target.value })}
-                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                    >
-                      <option value="A">Grupo A</option>
-                      <option value="B">Grupo B</option>
-                      <option value="C">Grupo C</option>
-                      <option value="D">Grupo D</option>
-                      <option value="General">Tabla General</option>
-                    </select>
-                    <input
-                      type="text"
-                      placeholder="Delegado"
-                      value={nuevoEquipo.delegado}
-                      onChange={(e) => setNuevoEquipo({ ...nuevoEquipo, delegado: e.target.value })}
-                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                    />
-                    <button type="submit" className="py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs">
-                      + Inscribir Equipo
-                    </button>
-                  </form>
-                )}
-
-                {(isAdmin || initialEquipoId) && (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const eqId = initialEquipoId || jugadorForm.equipoId;
-                      if (!eqId || !jugadorForm.nombre || !jugadorForm.documento || !jugadorForm.eps || !jugadorForm.celular) {
-                        alert("Todos los campos (Nombre, Documento, EPS y Celular) son obligatorios.");
-                        return;
-                      }
-                      const nuevosEquipos = (torneo.equipos || []).map((eq) => {
-                        if (eq.id !== eqId) return eq;
-                        return {
-                          ...eq,
-                          jugadores: [
-                            ...(eq.jugadores || []),
-                            {
-                              id: `jug_${Date.now()}`,
-                              nombre: jugadorForm.nombre.trim(),
-                              documento: jugadorForm.documento.trim(),
-                              eps: jugadorForm.eps.trim(),
-                              celular: jugadorForm.celular.trim(),
-                              dorsal: jugadorForm.dorsal || "10",
-                              fotoUrl: jugadorForm.fotoUrl,
-                              bloqueado: true
-                            }
-                          ]
-                        };
-                      });
-                      guardarTorneo({ ...torneo, equipos: nuevosEquipos });
-                      setJugadorForm({ ...jugadorForm, nombre: "", documento: "", eps: "", celular: "", fotoUrl: "" });
-                      alert("Participante inscrito y blindado en planilla oficial.");
-                    }}
-                    className="rounded-2xl bg-slate-900 border border-cyan-500/30 p-4 space-y-3"
-                  >
-                    <h3 className="text-xs font-black uppercase text-cyan-400">
-                      + Inscripción de Participantes (Nombre, Documento, EPS y Celular Obligatorios)
-                    </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      {!initialEquipoId ? (
-                        <select
-                          value={jugadorForm.equipoId}
-                          onChange={(e) => setJugadorForm({ ...jugadorForm, equipoId: e.target.value })}
-                          className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                        >
-                          <option value="">Selecciona Equipo...</option>
-                          {(torneo.equipos || []).map((eq) => (
-                            <option key={eq.id} value={eq.id}>
-                              {eq.nombre}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <div className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-emerald-400">
-                          Equipo: {equipoPatrocinadorActual?.nombre}
-                        </div>
-                      )}
-                      <input
-                        type="text"
-                        required
-                        placeholder="Nombre completo *"
-                        value={jugadorForm.nombre}
-                        onChange={(e) => setJugadorForm({ ...jugadorForm, nombre: e.target.value })}
-                        className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                      />
-                      <input
-                        type="text"
-                        required
-                        placeholder="Documento de identidad *"
-                        value={jugadorForm.documento}
-                        onChange={(e) => setJugadorForm({ ...jugadorForm, documento: e.target.value })}
-                        className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                      />
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                      <input
-                        type="text"
-                        required
-                        placeholder="EPS obligatoria *"
-                        value={jugadorForm.eps}
-                        onChange={(e) => setJugadorForm({ ...jugadorForm, eps: e.target.value })}
-                        className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                      />
-                      <input
-                        type="tel"
-                        required
-                        placeholder="Celular contacto *"
-                        value={jugadorForm.celular}
-                        onChange={(e) => setJugadorForm({ ...jugadorForm, celular: e.target.value })}
-                        className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                      />
-                      <input
-                        type="text"
-                        placeholder="Dorsal / Camiseta"
-                        value={jugadorForm.dorsal}
-                        onChange={(e) => setJugadorForm({ ...jugadorForm, dorsal: e.target.value })}
-                        className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                      />
-                      <label className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-950 border border-dashed border-slate-700 text-xs text-slate-300 cursor-pointer">
-                        <Upload className="w-3.5 h-3.5 text-cyan-400" />
-                        {uploading ? "Subiendo..." : jugadorForm.fotoUrl ? "Foto ✓" : "Foto Carné"}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={async (e) => {
-                            if (!e.target.files?.[0]) return;
-                            setUploading(true);
-                            try {
-                              const url = await uploadMediaToCloudinary(
-                                e.target.files[0],
-                                `torneosts/${initialSlug}/carnes`,
-                                "carne"
-                              );
-                              setJugadorForm({ ...jugadorForm, fotoUrl: url });
-                            } finally {
-                              setUploading(false);
-                            }
-                          }}
-                        />
-                      </label>
-                    </div>
-                    <button type="submit" className="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs">
-                      Guardar Participante en Planilla
-                    </button>
-                  </form>
-                )}
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {(torneo.equipos || []).map((eq) => (
-                    <div key={eq.id} className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-3">
-                          {eq.escudoUrl && (
-                            <img src={eq.escudoUrl} alt={eq.nombre} className="w-10 h-10 rounded-xl object-cover" />
-                          )}
+                {/* VISTA EXCLUSIVA DEL DELEGADO / PATROCINADOR EN SU ENLACE COMPARTIDO */}
+                {esVistaDelegadoAislada ? (
+                  equipoPatrocinadorActual ? (
+                    <div className="max-w-2xl mx-auto space-y-5">
+                      <div className="rounded-3xl bg-slate-900 border-2 border-emerald-500/60 p-6 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <h4 className="font-extrabold text-white text-sm">{eq.nombre}</h4>
-                            <p className="text-[11px] text-slate-400">
-                              Grupo {eq.grupo} · Delegado: {eq.delegado || "Por definir"} · {(eq.jugadores || []).length} inscritos
+                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-black uppercase">
+                              Planilla Oficial del Equipo · Cupo: {(equipoPatrocinadorActual.jugadores || []).length} / {maxJugadoresEquipo} jugadores
+                            </span>
+                            <h3 className="text-xl font-black text-white mt-1">
+                              {equipoPatrocinadorActual.nombre} (Grupo {equipoPatrocinadorActual.grupo})
+                            </h3>
+                          </div>
+                        </div>
+
+                        {/* Datos del Delegado */}
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            const nuevosEquipos = (torneo.equipos || []).map((eq) =>
+                              eq.id === initialEquipoId
+                                ? {
+                                    ...eq,
+                                    delegado: patrocinadorDelegadoForm.delegado.trim(),
+                                    telefono: patrocinadorDelegadoForm.telefono.trim()
+                                  }
+                                : eq
+                            );
+                            guardarTorneo({ ...torneo, equipos: nuevosEquipos });
+                            alert("Datos del delegado guardados correctamente.");
+                          }}
+                          className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs bg-slate-950 p-4 rounded-2xl border border-slate-800"
+                        >
+                          <input
+                            type="text"
+                            required
+                            placeholder="Nombre del Delegado *"
+                            value={patrocinadorDelegadoForm.delegado}
+                            onChange={(e) => setPatrocinadorDelegadoForm({ ...patrocinadorDelegadoForm, delegado: e.target.value })}
+                            className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                          />
+                          <input
+                            type="tel"
+                            required
+                            placeholder="Celular del Delegado *"
+                            value={patrocinadorDelegadoForm.telefono}
+                            onChange={(e) => setPatrocinadorDelegadoForm({ ...patrocinadorDelegadoForm, telefono: e.target.value })}
+                            className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                          />
+                          <button type="submit" className="py-2 rounded-xl bg-emerald-500 text-slate-950 font-black">
+                            Guardar Delegado
+                          </button>
+                        </form>
+
+                        {/* Advertencia Obligatoria de No Modificación */}
+                        <div className="p-3.5 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-start gap-3 text-xs text-amber-200">
+                          <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                          <div>
+                            <p className="font-black text-amber-300 uppercase">
+                              ¡Atención! Verifica cada dato antes de guardar
+                            </p>
+                            <p className="mt-0.5 leading-relaxed">
+                              Una vez guardado el jugador (Nombre, Documento de identidad, EPS y Celular),{" "}
+                              <strong>la información quedará sellada y NO se podrá modificar ni eliminar</strong>. El límite máximo permitido para este torneo es de{" "}
+                              <strong>{maxJugadoresEquipo} jugadores</strong> por equipo.
                             </p>
                           </div>
                         </div>
 
-                        {isAdmin && (
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const link = `https://torneo.live/?torneo=${initialSlug}&equipo=${eq.id}`;
-                                navigator.clipboard?.writeText(link);
-                                setCopiedSponsorEq(eq.id);
-                                setTimeout(() => setCopiedSponsorEq(""), 2500);
-                              }}
-                              className="text-[11px] px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-bold inline-flex items-center gap-1"
-                            >
-                              <Share2 className="w-3 h-3" />
-                              {copiedSponsorEq === eq.id ? "¡Link Copiado!" : "Link Patrocinador"}
-                            </button>
-                            <label className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
-                              Escudo
+                        {/* Formulario de Inscripción de Jugador */}
+                        {(equipoPatrocinadorActual.jugadores || []).length < maxJugadoresEquipo ? (
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              if (!jugadorForm.nombre || !jugadorForm.documento || !jugadorForm.eps || !jugadorForm.celular) {
+                                alert("Todos los campos (Nombre, Documento, EPS y Celular) son obligatorios.");
+                                return;
+                              }
+                              const confirmar = confirm(
+                                `¿Confirmas que los datos son exactos?\n\nNombre: ${jugadorForm.nombre}\nDocumento: ${jugadorForm.documento}\nEPS: ${jugadorForm.eps}\nCelular: ${jugadorForm.celular}\n\nUna vez guardado NO podrá modificarse.`
+                              );
+                              if (!confirmar) return;
+
+                              const nuevosEquipos = (torneo.equipos || []).map((eq) => {
+                                if (eq.id !== initialEquipoId) return eq;
+                                return {
+                                  ...eq,
+                                  jugadores: [
+                                    ...(eq.jugadores || []),
+                                    {
+                                      id: `jug_${Date.now()}`,
+                                      nombre: jugadorForm.nombre.trim(),
+                                      documento: jugadorForm.documento.trim(),
+                                      eps: jugadorForm.eps.trim(),
+                                      celular: jugadorForm.celular.trim(),
+                                      dorsal: jugadorForm.dorsal || String((eq.jugadores || []).length + 1),
+                                      fotoUrl: jugadorForm.fotoUrl,
+                                      bloqueado: true
+                                    }
+                                  ]
+                                };
+                              });
+                              guardarTorneo({ ...torneo, equipos: nuevosEquipos });
+                              setJugadorForm({ ...jugadorForm, nombre: "", documento: "", eps: "", celular: "", dorsal: "", fotoUrl: "" });
+                            }}
+                            className="space-y-3 text-xs pt-2"
+                          >
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                               <input
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                onChange={async (e) => {
-                                  if (!e.target.files?.[0]) return;
-                                  setUploading(true);
-                                  try {
-                                    const url = await uploadMediaToCloudinary(
-                                      e.target.files[0],
-                                      `torneosts/${initialSlug}/escudos`,
-                                      "escudo"
-                                    );
-                                    guardarTorneo({
-                                      ...torneo,
-                                      equipos: torneo.equipos.map((x) => (x.id === eq.id ? { ...x, escudoUrl: url } : x))
-                                    });
-                                  } finally {
-                                    setUploading(false);
-                                  }
-                                }}
+                                type="text"
+                                required
+                                placeholder="Nombre completo del jugador *"
+                                value={jugadorForm.nombre}
+                                onChange={(e) => setJugadorForm({ ...jugadorForm, nombre: e.target.value })}
+                                className="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
                               />
-                            </label>
+                              <input
+                                type="text"
+                                required
+                                placeholder="Documento de identidad *"
+                                value={jugadorForm.documento}
+                                onChange={(e) => setJugadorForm({ ...jugadorForm, documento: e.target.value })}
+                                className="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                              />
+                              <input
+                                type="text"
+                                required
+                                placeholder="EPS activa obligatoria *"
+                                value={jugadorForm.eps}
+                                onChange={(e) => setJugadorForm({ ...jugadorForm, eps: e.target.value })}
+                                className="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                              />
+                              <input
+                                type="tel"
+                                required
+                                placeholder="Celular del jugador *"
+                                value={jugadorForm.celular}
+                                onChange={(e) => setJugadorForm({ ...jugadorForm, celular: e.target.value })}
+                                className="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                              />
+                              <input
+                                type="text"
+                                placeholder="Número de camiseta / dorsal"
+                                value={jugadorForm.dorsal}
+                                onChange={(e) => setJugadorForm({ ...jugadorForm, dorsal: e.target.value })}
+                                className="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                              />
+                              <label className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-950 border border-dashed border-slate-700 text-slate-300 cursor-pointer">
+                                <Upload className="w-3.5 h-3.5 text-cyan-400" />
+                                {uploading ? "Subiendo foto..." : jugadorForm.fotoUrl ? "Foto cargada ✓" : "Foto Carné (Opcional)"}
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  onChange={async (e) => {
+                                    if (!e.target.files?.[0]) return;
+                                    setUploading(true);
+                                    try {
+                                      const url = await uploadMediaToCloudinary(
+                                        e.target.files[0],
+                                        `torneosts/${initialSlug}/carnes`,
+                                        "carne"
+                                      );
+                                      setJugadorForm({ ...jugadorForm, fotoUrl: url });
+                                    } finally {
+                                      setUploading(false);
+                                    }
+                                  }}
+                                />
+                              </label>
+                            </div>
+                            <button type="submit" className="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black">
+                              Confirmar e Inscribir Jugador (Bloqueo Permanente)
+                            </button>
+                          </form>
+                        ) : (
+                          <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-bold text-emerald-300 text-center">
+                            Has completado el cupo máximo de {maxJugadoresEquipo} jugadores inscritos para este equipo.
                           </div>
                         )}
-                      </div>
 
-                      {(eq.jugadores || []).length > 0 && (
-                        <div className="pt-2.5 border-t border-slate-800 space-y-1.5">
-                          {eq.jugadores.map((jug) => (
-                            <div key={jug.id} className="flex items-center justify-between text-xs text-slate-300">
-                              <span className="font-semibold">
-                                #{jug.dorsal} {jug.nombre}{" "}
-                                {isAdmin && <span className="text-slate-500">· CC {jug.documento} · {jug.eps}</span>}
-                              </span>
-                              {torneo.reglasJuego?.modulosActivos?.carneDigitalQR && (
-                                <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 font-bold">
-                                  <QrCode className="w-3 h-3" /> Habilitado
-                                </span>
-                              )}
+                        {/* Listado de Jugadores Ya Inscritos por Este Equipo */}
+                        <div className="pt-4 border-t border-slate-800 space-y-2">
+                          <h4 className="text-xs font-black uppercase text-slate-300">
+                            Jugadores Inscritos en {equipoPatrocinadorActual.nombre} ({(equipoPatrocinadorActual.jugadores || []).length} / {maxJugadoresEquipo})
+                          </h4>
+                          {(equipoPatrocinadorActual.jugadores || []).length === 0 ? (
+                            <p className="text-xs text-slate-500">Aún no has registrado jugadores en tu planilla.</p>
+                          ) : (
+                            <div className="space-y-2">
+                              {equipoPatrocinadorActual.jugadores.map((jug, idx) => (
+                                <div
+                                  key={jug.id}
+                                  className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2 text-xs"
+                                >
+                                  <div>
+                                    <span className="font-bold text-white">
+                                      {idx + 1}. #{jug.dorsal} {jug.nombre}
+                                    </span>
+                                    <span className="block text-[11px] text-slate-400">
+                                      Doc: {jug.documento} · EPS: {jug.eps} · Cel: {jug.celular}
+                                    </span>
+                                  </div>
+                                  <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[10px] font-bold text-emerald-400 shrink-0">
+                                    <Lock className="w-3 h-3" /> Sellado
+                                  </span>
+                                </div>
+                              ))}
                             </div>
-                          ))}
+                          )}
                         </div>
-                      )}
+                      </div>
                     </div>
-                  ))}
-                </div>
+                  ) : (
+                    <div className="text-center py-12 text-xs text-slate-400">
+                      El equipo solicitado no existe en este campeonato.
+                    </div>
+                  )
+                ) : (
+                  /* VISTA GENERAL DE EQUIPOS PARA ORGANIZADOR Y PÚBLICO */
+                  <>
+                    {isAdmin && (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (!nuevoEquipo.nombre.trim()) return;
+                          const maxEq = Math.min(
+                            Number(torneo.configuracionDeportiva?.numeroEquiposObjetivo ?? 64),
+                            Number(torneo.suscripcion?.maxEquiposPorTorneo ?? 16)
+                          );
+                          if ((torneo.equipos || []).length >= maxEq) {
+                            alert(`Has alcanzado el límite de ${maxEq} equipos configurado para el torneo.`);
+                            return;
+                          }
+                          const creado = {
+                            id: `eq_${Date.now()}`,
+                            nombre: nuevoEquipo.nombre.trim(),
+                            grupo: gruposDisponibles.includes(nuevoEquipo.grupo) ? nuevoEquipo.grupo : gruposDisponibles[0],
+                            delegado: nuevoEquipo.delegado.trim(),
+                            telefono: nuevoEquipo.telefono.trim(),
+                            escudoUrl: "",
+                            abonoInscripcion: 0,
+                            deudaPendiente: 0,
+                            jugadores: []
+                          };
+                          guardarTorneo({ ...torneo, equipos: [...(torneo.equipos || []), creado] });
+                          setNuevoEquipo({ nombre: "", grupo: gruposDisponibles[0], delegado: "", telefono: "" });
+                        }}
+                        className="rounded-2xl bg-slate-900 border border-slate-800 p-4 grid grid-cols-1 sm:grid-cols-5 gap-2"
+                      >
+                        <input
+                          type="text"
+                          required
+                          placeholder="Nombre del equipo"
+                          value={nuevoEquipo.nombre}
+                          onChange={(e) => setNuevoEquipo({ ...nuevoEquipo, nombre: e.target.value })}
+                          className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white sm:col-span-2"
+                        />
+                        <select
+                          value={nuevoEquipo.grupo}
+                          onChange={(e) => setNuevoEquipo({ ...nuevoEquipo, grupo: e.target.value })}
+                          className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                        >
+                          {gruposDisponibles.map((g) => (
+                            <option key={g} value={g}>
+                              {g === "General" ? "Tabla General" : `Grupo ${g}`}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          type="text"
+                          placeholder="Delegado"
+                          value={nuevoEquipo.delegado}
+                          onChange={(e) => setNuevoEquipo({ ...nuevoEquipo, delegado: e.target.value })}
+                          className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                        />
+                        <button type="submit" className="py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs">
+                          + Inscribir Equipo
+                        </button>
+                      </form>
+                    )}
+
+                    {isAdmin && (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const eqId = jugadorForm.equipoId;
+                          if (!eqId || !jugadorForm.nombre || !jugadorForm.documento || !jugadorForm.eps || !jugadorForm.celular) {
+                            alert("Todos los campos (Nombre, Documento, EPS y Celular) son obligatorios.");
+                            return;
+                          }
+                          const equipoObj = teamMap[eqId];
+                          if ((equipoObj?.jugadores || []).length >= maxJugadoresEquipo) {
+                            alert(`Este equipo ya alcanzó el límite de ${maxJugadoresEquipo} jugadores.`);
+                            return;
+                          }
+                          const nuevosEquipos = (torneo.equipos || []).map((eq) => {
+                            if (eq.id !== eqId) return eq;
+                            return {
+                              ...eq,
+                              jugadores: [
+                                ...(eq.jugadores || []),
+                                {
+                                  id: `jug_${Date.now()}`,
+                                  nombre: jugadorForm.nombre.trim(),
+                                  documento: jugadorForm.documento.trim(),
+                                  eps: jugadorForm.eps.trim(),
+                                  celular: jugadorForm.celular.trim(),
+                                  dorsal: jugadorForm.dorsal || String((eq.jugadores || []).length + 1),
+                                  fotoUrl: jugadorForm.fotoUrl,
+                                  bloqueado: true
+                                }
+                              ]
+                            };
+                          });
+                          guardarTorneo({ ...torneo, equipos: nuevosEquipos });
+                          setJugadorForm({ ...jugadorForm, nombre: "", documento: "", eps: "", celular: "", dorsal: "", fotoUrl: "" });
+                          alert("Participante inscrito y blindado en planilla oficial.");
+                        }}
+                        className="rounded-2xl bg-slate-900 border border-cyan-500/30 p-4 space-y-3"
+                      >
+                        <h3 className="text-xs font-black uppercase text-cyan-400">
+                          + Inscripción Directa de Jugador (Máx. {maxJugadoresEquipo} por equipo)
+                        </h3>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <select
+                            value={jugadorForm.equipoId}
+                            onChange={(e) => setJugadorForm({ ...jugadorForm, equipoId: e.target.value })}
+                            className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                          >
+                            <option value="">Selecciona Equipo...</option>
+                            {(torneo.equipos || []).map((eq) => (
+                              <option key={eq.id} value={eq.id}>
+                                {eq.nombre} ({(eq.jugadores || []).length}/{maxJugadoresEquipo})
+                              </option>
+                            ))}
+                          </select>
+                          <input
+                            type="text"
+                            required
+                            placeholder="Nombre completo *"
+                            value={jugadorForm.nombre}
+                            onChange={(e) => setJugadorForm({ ...jugadorForm, nombre: e.target.value })}
+                            className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                          />
+                          <input
+                            type="text"
+                            required
+                            placeholder="Documento de identidad *"
+                            value={jugadorForm.documento}
+                            onChange={(e) => setJugadorForm({ ...jugadorForm, documento: e.target.value })}
+                            className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                          />
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                          <input
+                            type="text"
+                            required
+                            placeholder="EPS obligatoria *"
+                            value={jugadorForm.eps}
+                            onChange={(e) => setJugadorForm({ ...jugadorForm, eps: e.target.value })}
+                            className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                          />
+                          <input
+                            type="tel"
+                            required
+                            placeholder="Celular contacto *"
+                            value={jugadorForm.celular}
+                            onChange={(e) => setJugadorForm({ ...jugadorForm, celular: e.target.value })}
+                            className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                          />
+                          <input
+                            type="text"
+                            placeholder="Dorsal"
+                            value={jugadorForm.dorsal}
+                            onChange={(e) => setJugadorForm({ ...jugadorForm, dorsal: e.target.value })}
+                            className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                          />
+                          <button type="submit" className="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs">
+                            Guardar en Planilla
+                          </button>
+                        </div>
+                      </form>
+                    )}
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {(torneo.equipos || []).map((eq) => (
+                        <div key={eq.id} className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-3">
+                              {eq.escudoUrl && (
+                                <img src={eq.escudoUrl} alt={eq.nombre} className="w-10 h-10 rounded-xl object-cover" />
+                              )}
+                              <div>
+                                <h4 className="font-extrabold text-white text-sm">{eq.nombre}</h4>
+                                <p className="text-[11px] text-slate-400">
+                                  Grupo {eq.grupo} · Delegado: {eq.delegado || "Por definir"} · {(eq.jugadores || []).length}/{maxJugadoresEquipo} inscritos
+                                </p>
+                              </div>
+                            </div>
+
+                            {isAdmin && (
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const link = `https://torneo.live/?torneo=${initialSlug}&equipo=${eq.id}`;
+                                    navigator.clipboard?.writeText(link);
+                                    setCopiedSponsorEq(eq.id);
+                                    setTimeout(() => setCopiedSponsorEq(""), 2500);
+                                  }}
+                                  className="text-[11px] px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-bold inline-flex items-center gap-1"
+                                >
+                                  <Share2 className="w-3 h-3" />
+                                  {copiedSponsorEq === eq.id ? "¡Link Copiado!" : "Link Delegado"}
+                                </button>
+                                <label className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
+                                  Escudo
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    onChange={async (e) => {
+                                      if (!e.target.files?.[0]) return;
+                                      setUploading(true);
+                                      try {
+                                        const url = await uploadMediaToCloudinary(
+                                          e.target.files[0],
+                                          `torneosts/${initialSlug}/escudos`,
+                                          "escudo"
+                                        );
+                                        guardarTorneo({
+                                          ...torneo,
+                                          equipos: torneo.equipos.map((x) => (x.id === eq.id ? { ...x, escudoUrl: url } : x))
+                                        });
+                                      } finally {
+                                        setUploading(false);
+                                      }
+                                    }}
+                                  />
+                                </label>
+                              </div>
+                            )}
+                          </div>
+
+                          {(eq.jugadores || []).length > 0 && (
+                            <div className="pt-2.5 border-t border-slate-800 space-y-1.5">
+                              {eq.jugadores.map((jug) => (
+                                <div key={jug.id} className="flex items-center justify-between text-xs text-slate-300">
+                                  <span className="font-semibold">
+                                    #{jug.dorsal} {jug.nombre}{" "}
+                                    {isAdmin && <span className="text-slate-500">· CC {jug.documento} · {jug.eps}</span>}
+                                  </span>
+                                  {torneo.reglasJuego?.modulosActivos?.carneDigitalQR && (
+                                    <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 font-bold">
+                                      <QrCode className="w-3 h-3" /> Habilitado
+                                    </span>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
             )}
 
             {/* PESTAÑA 4: CARTELERA INFORMATIVA Y DIVULGACIÓN */}
-            {tab === "noticias" && (
+            {!esVistaDelegadoAislada && tab === "noticias" && (
               <div className="space-y-4">
                 {isAdmin && (
                   <form
@@ -2709,8 +2897,8 @@ export default function TorneosTS({
               </div>
             )}
 
-            {/* PESTAÑA 5: TESORERÍA PRO CON EDICIÓN DE REGISTROS Y MEDIOS DE INGRESO */}
-            {tab === "tesoreria" && isAdmin && (() => {
+            {/* PESTAÑA 5: TESORERÍA PRO */}
+            {!esVistaDelegadoAislada && tab === "tesoreria" && isAdmin && (() => {
               const cobroTarjetas = torneo.reglasJuego?.cobroTarjetasHabilitado ?? true;
               const tarifas = {
                 valorInscripcion: Number(torneo.reglasJuego?.tarifasTesoreria?.valorInscripcion ?? 350000),
@@ -3060,11 +3248,10 @@ export default function TorneosTS({
                     </div>
                   </div>
 
-                  {/* Historial Editable de Movimientos */}
                   {movimientos.length > 0 && (
                     <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5">
                       <h3 className="font-black text-white text-sm mb-3">
-                        Historial de Movimientos (Haz clic en Editar para modificar un valor ya registrado)
+                        Historial de Movimientos (Editable)
                       </h3>
                       <div className="space-y-2 max-h-72 overflow-y-auto text-xs">
                         {movimientos.map((m) => (
@@ -3119,24 +3306,146 @@ export default function TorneosTS({
               );
             })()}
 
-            {/* PESTAÑA 6: CONFIGURACIÓN AMPLIADA DEL TORNEO Y DIVISIÓN DE EQUIPOS */}
-            {tab === "ajustes" && isAdmin && (
+            {/* PESTAÑA 6: CONFIGURACIÓN COMPLETA DEL TORNEO Y SORTEO AUTOMÁTICO */}
+            {!esVistaDelegadoAislada && tab === "ajustes" && isAdmin && (
               <div className="space-y-6">
                 <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
-                  <h3 className="font-black text-white text-sm">Sistema de División de Equipos y Reglas de Juego</h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <label className="block text-slate-400 mb-1">División del Campeonato</label>
-                      <select
-                        value={torneo.configuracionDeportiva?.sistemaDivision || "grupos_2"}
-                        onChange={(e) => handleRedistribuirEquipos(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-emerald-500/40 text-emerald-300 font-bold"
+                      <h3 className="font-black text-white text-sm">
+                        Estructura, Categoría, División y Sorteo Automático
+                      </h3>
+                      <p className="text-[11px] text-slate-400">
+                        {torneoYaIniciado
+                          ? "🔒 El torneo ya tiene partidos jugados: la división de grupos y fases está bloqueada."
+                          : "🔓 Torneo sin iniciar: puedes modificar libremente grupos, equipos, fases y ejecutar el sorteo."}
+                      </p>
+                    </div>
+                    {!torneoYaIniciado && (
+                      <button
+                        type="button"
+                        onClick={handleEjecutarSorteoAutomatico}
+                        className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs inline-flex items-center gap-1.5 shadow-lg shadow-amber-500/20"
                       >
-                        <option value="grupos_2">2 Grupos (Grupo A y Grupo B)</option>
-                        <option value="grupos_4">4 Grupos (Grupos A, B, C y D)</option>
-                        <option value="tabla_unica">Tabla Única General</option>
+                        <Shuffle className="w-4 h-4" /> Sortear y Asignar Grupos Automáticamente
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                    <div>
+                      <label className="block text-slate-400 mb-1">Categoría Oficial</label>
+                      <select
+                        value={torneo.configuracionDeportiva?.categoria || "unica"}
+                        onChange={(e) =>
+                          guardarTorneo({
+                            ...torneo,
+                            configuracionDeportiva: {
+                              ...torneo.configuracionDeportiva,
+                              categoria: e.target.value
+                            }
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-emerald-300 font-bold"
+                      >
+                        <option value="infantil">Infantil</option>
+                        <option value="juvenil">Juvenil</option>
+                        <option value="unica">Única</option>
+                        <option value="veteranos_35">Veteranos desde 35</option>
+                        <option value="veteranos_40">Veteranos desde 40</option>
+                        <option value="master_45">Máster desde 45</option>
                       </select>
                     </div>
+
+                    <div>
+                      <label className="block text-slate-400 mb-1">Número de Grupos</label>
+                      <select
+                        disabled={torneoYaIniciado}
+                        value={numGruposConfig}
+                        onChange={(e) =>
+                          guardarTorneo({
+                            ...torneo,
+                            configuracionDeportiva: {
+                              ...torneo.configuracionDeportiva,
+                              numeroGrupos: Number(e.target.value)
+                            }
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white disabled:opacity-50"
+                      >
+                        <option value={1}>1 Grupo (Tabla Única)</option>
+                        <option value={2}>2 Grupos (A - B)</option>
+                        <option value={3}>3 Grupos (A - B - C)</option>
+                        <option value={4}>4 Grupos (A - B - C - D)</option>
+                        <option value={6}>6 Grupos (A - F)</option>
+                        <option value={8}>8 Grupos (A - H)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-slate-400 mb-1">Número de Equipos Torneo</label>
+                      <input
+                        type="number"
+                        min={2}
+                        max={torneo.suscripcion?.maxEquiposPorTorneo || 64}
+                        disabled={torneoYaIniciado}
+                        value={torneo.configuracionDeportiva?.numeroEquiposObjetivo ?? 16}
+                        onChange={(e) =>
+                          guardarTorneo({
+                            ...torneo,
+                            configuracionDeportiva: {
+                              ...torneo.configuracionDeportiva,
+                              numeroEquiposObjetivo: Number(e.target.value)
+                            }
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono disabled:opacity-50"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-slate-400 mb-1">Fases del Torneo</label>
+                      <select
+                        disabled={torneoYaIniciado}
+                        value={torneo.configuracionDeportiva?.fasesTorneo || "grupos_y_llaves_ida_vuelta"}
+                        onChange={(e) =>
+                          guardarTorneo({
+                            ...torneo,
+                            configuracionDeportiva: {
+                              ...torneo.configuracionDeportiva,
+                              fasesTorneo: e.target.value
+                            }
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white disabled:opacity-50"
+                      >
+                        <option value="grupos_y_eliminacion_directa">Grupos + Eliminación Directa</option>
+                        <option value="grupos_y_llaves_ida_vuelta">Grupos + Llaves Ida y Vuelta</option>
+                        <option value="todos_contra_todos_final">Todos contra Todos + Gran Final</option>
+                        <option value="eliminacion_directa_pura">Eliminación Directa Pura</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-slate-400 mb-1">Máx. Jugadores por Equipo</label>
+                      <input
+                        type="number"
+                        min={5}
+                        max={30}
+                        value={maxJugadoresEquipo}
+                        onChange={(e) =>
+                          guardarTorneo({
+                            ...torneo,
+                            configuracionDeportiva: {
+                              ...torneo.configuracionDeportiva,
+                              maxJugadoresPorEquipo: Number(e.target.value) || 12
+                            }
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-cyan-300 font-mono font-bold"
+                      />
+                    </div>
+
                     <div>
                       <label className="block text-slate-400 mb-1">Nombre del Torneo</label>
                       <input
@@ -3151,6 +3460,7 @@ export default function TorneosTS({
                         className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
                       />
                     </div>
+
                     <div>
                       <label className="block text-slate-400 mb-1">PIN Secreto del Organizador</label>
                       <input
@@ -3160,31 +3470,7 @@ export default function TorneosTS({
                         className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
                       />
                     </div>
-                    <div>
-                      <label className="block text-slate-400 mb-1">Ciudad</label>
-                      <input
-                        type="text"
-                        value={torneo.ciudad || ""}
-                        onChange={(e) => guardarTorneo({ ...torneo, ciudad: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-slate-400 mb-1">Cancha Principal</label>
-                      <input
-                        type="text"
-                        value={torneo.sedes?.[0]?.nombre || ""}
-                        onChange={(e) => {
-                          const sedes = [...(torneo.sedes || [])];
-                          sedes[0] = {
-                            ...(sedes[0] || { id: "sede_1", direccion: torneo.ciudad || "", mapsUrl: "", wazeUrl: "" }),
-                            nombre: e.target.value
-                          };
-                          guardarTorneo({ ...torneo, sedes });
-                        }}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
-                      />
-                    </div>
+
                     <div>
                       <label className="block text-slate-400 mb-1">Puntos Victoria / Empate / Extra</label>
                       <div className="grid grid-cols-3 gap-1.5">
@@ -3225,28 +3511,31 @@ export default function TorneosTS({
                     </div>
                   </div>
 
-                  {/* Ajuste manual de grupo por equipo */}
+                  {/* Asignación manual por equipo (editable antes de iniciar) */}
                   <div className="pt-2 border-t border-slate-800">
-                    <p className="text-xs font-bold text-slate-300 mb-2">Asignación Individual de Grupo por Equipo:</p>
+                    <p className="text-xs font-bold text-slate-300 mb-2">
+                      Distribución Actual por Grupo ({(torneo.equipos || []).length} equipos inscritos):
+                    </p>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                       {(torneo.equipos || []).map((eq) => (
                         <div key={eq.id} className="flex items-center justify-between bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
                           <span className="truncate font-semibold text-white">{eq.nombre}</span>
                           <select
-                            value={eq.grupo || "A"}
+                            disabled={torneoYaIniciado}
+                            value={eq.grupo || gruposDisponibles[0]}
                             onChange={(e) =>
                               guardarTorneo({
                                 ...torneo,
                                 equipos: torneo.equipos.map((x) => (x.id === eq.id ? { ...x, grupo: e.target.value } : x))
                               })
                             }
-                            className="ml-2 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-emerald-400 font-bold"
+                            className="ml-2 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-emerald-400 font-bold disabled:opacity-50"
                           >
-                            <option value="A">Grupo A</option>
-                            <option value="B">Grupo B</option>
-                            <option value="C">Grupo C</option>
-                            <option value="D">Grupo D</option>
-                            <option value="General">General</option>
+                            {gruposDisponibles.map((g) => (
+                              <option key={g} value={g}>
+                                {g === "General" ? "General" : `Grupo ${g}`}
+                              </option>
+                            ))}
                           </select>
                         </div>
                       ))}
@@ -3401,15 +3690,17 @@ export default function TorneosTS({
             )}
           </div>
 
-          <aside className="w-full lg:w-60 shrink-0 space-y-4">
-            <AdAndPopupEngine
-              mode="banner_vertical"
-              currentPage="torneo"
-              torneoSlug={initialSlug}
-              modalidad={torneo.configuracionDeportiva?.modalidadFutbol}
-              categoria={torneo.configuracionDeportiva?.categoria}
-            />
-          </aside>
+          {!esVistaDelegadoAislada && (
+            <aside className="w-full lg:w-60 shrink-0 space-y-4">
+              <AdAndPopupEngine
+                mode="banner_vertical"
+                currentPage="torneo"
+                torneoSlug={initialSlug}
+                modalidad={torneo.configuracionDeportiva?.modalidadFutbol}
+                categoria={torneo.configuracionDeportiva?.categoria}
+              />
+            </aside>
+          )}
         </div>
       </main>
 
