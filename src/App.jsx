@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { initAnonAuth } from "./firebase";
 import LandingPortal from "./LandingPortal";
 import TorneosTS from "./TorneosTS";
