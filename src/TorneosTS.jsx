@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { collection, doc, onSnapshot, setDoc } from "firebase/firestore";
+import { collection, deleteDoc, doc, onSnapshot, setDoc } from "firebase/firestore";
 import { db, uploadMediaToCloudinary } from "./firebase";
 import {
   Trophy,
@@ -18,7 +18,12 @@ import {
   ArrowLeft,
   Upload,
   QrCode,
-  Trash2
+  Trash2,
+  KeyRound,
+  Shuffle,
+  Edit3,
+  Plus,
+  ExternalLink
 } from "lucide-react";
 import AdAndPopupEngine from "./AdAndPopupEngine";
 
@@ -141,6 +146,8 @@ const getEmbedUrl = (url) => {
   return url;
 };
 
+const generarPinAleatorio = () => String(Math.floor(1000 + Math.random() * 9000));
+
 export default function TorneosTS({
   initialSlug = "copa-navidad-arborizadora",
   initialEquipoId = null,
@@ -149,6 +156,21 @@ export default function TorneosTS({
 }) {
   const [torneo, setTorneo] = useState(null);
   const [todosTorneos, setTodosTorneos] = useState([]);
+  const [organizadores, setOrganizadores] = useState([]);
+  const [masterTab, setMasterTab] = useState("torneos");
+  const [editTorneoMaster, setEditTorneoMaster] = useState(null);
+  const [editOrgForm, setEditOrgForm] = useState({
+    id: "",
+    nombre: "",
+    club: "",
+    celular: "",
+    correo: "",
+    pinMaestro: generarPinAleatorio(),
+    maxTorneos: 3,
+    maxEquipos: 32,
+    estado: "activo"
+  });
+
   const [tab, setTab] = useState("jornadas");
   const [isAdmin, setIsAdmin] = useState(false);
   const [pinInput, setPinInput] = useState("");
@@ -230,17 +252,24 @@ export default function TorneosTS({
     });
 
     let unsubAll = () => {};
+    let unsubOrgs = () => {};
     if (isMasterAdmin) {
       unsubAll = onSnapshot(collection(db, "tournaments"), (snap) => {
         const list = [];
         snap.forEach((d) => list.push({ slug: d.id, ...d.data() }));
         setTodosTorneos(list);
       });
+      unsubOrgs = onSnapshot(collection(db, "organizers"), (snap) => {
+        const list = [];
+        snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+        setOrganizadores(list);
+      });
     }
 
     return () => {
       unsub();
       unsubAll();
+      unsubOrgs();
     };
   }, [initialSlug, isMasterAdmin]);
 
@@ -354,7 +383,123 @@ export default function TorneosTS({
     }
   };
 
+  // =========================================================================
+  // CONSOLA MASTER SAAS (?admin=master) — CONTROL TOTAL DE TORNEOS, ADMINS Y PINS
+  // =========================================================================
   if (isMasterAdmin) {
+    const abrirNuevoTorneoMaster = () => {
+      setEditTorneoMaster({
+        esNuevo: true,
+        slug: "",
+        identidad: {
+          nombreTorneo: "",
+          organizador: "",
+          frase: "Torneo oficial en tiempo real",
+          celularContacto: "",
+          colorPrimario: "#10b981",
+          logoUrl: "",
+          redesSociales: DEMO_TOURNAMENT_DATA.identidad.redesSociales,
+          patrocinadores: []
+        },
+        ciudad: "Bogotá",
+        sedes: [{ id: "sede_1", nombre: "Cancha Principal", direccion: "Bogotá", mapsUrl: "", wazeUrl: "" }],
+        inscripcionesAbiertas: true,
+        valorInscripcion: "$350.000",
+        pinAdmin: generarPinAleatorio(),
+        configuracionDeportiva: {
+          modalidadFutbol: "banquitas",
+          categoria: "unica",
+          rama: "Masculino",
+          edadLimite: null,
+          excepcionesEdad: ""
+        },
+        reglasJuego: {
+          puntosVictoria: 3,
+          puntosEmpate: 1,
+          penaltisEnEmpate: false,
+          puntosExtraPenaltis: 1,
+          modulosActivos: {
+            tesoreria: true,
+            estadisticasPro: true,
+            planillasBlindadas: true,
+            carneDigitalQR: true
+          }
+        },
+        suscripcion: {
+          modo: "prueba_concepto",
+          estado: "activo",
+          fechaInicio: new Date().toISOString(),
+          fechaVencimiento: new Date(Date.now() + 30 * 86400000).toISOString(),
+          diasPruebaTotal: 30,
+          maxEquiposPorTorneo: 16
+        },
+        transmisionEnVivo: { activa: false, plataforma: "youtube", urlTransmision: "", tituloTransmision: "" },
+        comunicados: [],
+        equipos: [],
+        partidos: []
+      });
+    };
+
+    const handleGuardarTorneoMaster = async (e) => {
+      e.preventDefault();
+      if (!editTorneoMaster?.identidad?.nombreTorneo) return;
+      const slugFinal = editTorneoMaster.esNuevo
+        ? (editTorneoMaster.slug || editTorneoMaster.identidad.nombreTorneo)
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/(^-|-$)/g, "")
+        : editTorneoMaster.slug;
+
+      if (!slugFinal) {
+        alert("Ingresa un identificador (slug) válido para el enlace del torneo.");
+        return;
+      }
+
+      const { esNuevo, slug, ...payload } = editTorneoMaster;
+      await setDoc(doc(db, "tournaments", slugFinal), payload, { merge: true });
+      setEditTorneoMaster(null);
+      alert(`Torneo "${payload.identidad.nombreTorneo}" guardado. PIN de acceso: ${payload.pinAdmin}`);
+    };
+
+    const handleActualizarPinRapido = async (slugTorneo, nuevoPin) => {
+      if (!nuevoPin || !nuevoPin.trim()) return;
+      await setDoc(doc(db, "tournaments", slugTorneo), { pinAdmin: nuevoPin.trim() }, { merge: true });
+    };
+
+    const handleGuardarOrganizador = async (e) => {
+      e.preventDefault();
+      if (!editOrgForm.nombre.trim()) return;
+      const orgId = editOrgForm.id || `org_${Date.now()}`;
+      await setDoc(
+        doc(db, "organizers", orgId),
+        {
+          nombre: editOrgForm.nombre.trim(),
+          club: editOrgForm.club.trim(),
+          celular: editOrgForm.celular.trim(),
+          correo: editOrgForm.correo.trim(),
+          pinMaestro: editOrgForm.pinMaestro.trim() || generarPinAleatorio(),
+          maxTorneos: Number(editOrgForm.maxTorneos) || 3,
+          maxEquipos: Number(editOrgForm.maxEquipos) || 32,
+          estado: editOrgForm.estado
+        },
+        { merge: true }
+      );
+      setEditOrgForm({
+        id: "",
+        nombre: "",
+        club: "",
+        celular: "",
+        correo: "",
+        pinMaestro: generarPinAleatorio(),
+        maxTorneos: 3,
+        maxEquipos: 32,
+        estado: "activo"
+      });
+      alert("Organizador guardado en la base maestra.");
+    };
+
     const handleGuardarPopup = async (e) => {
       e.preventDefault();
       if (!popupForm.titulo) return;
@@ -392,193 +537,641 @@ export default function TorneosTS({
     };
 
     return (
-      <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+      <div className="max-w-7xl mx-auto px-4 py-8 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
           <div>
             <span className="text-xs font-black uppercase tracking-wider text-amber-400">
               Consola Maestra SaaS · tekcellcoms@gmail.com
             </span>
             <h1 className="text-2xl font-black text-white">Super Admin · TorneosTS (torneo.live)</h1>
           </div>
-          <button
-            onClick={onBackToPortal}
-            className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white"
-          >
-            ← Volver a torneo.live
-          </button>
-        </div>
-
-        <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5">
-          <h2 className="text-lg font-extrabold text-white mb-4">
-            Torneos Registrados y Control de Licencias ({todosTorneos.length})
-          </h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="text-slate-400 border-b border-slate-800">
-                <tr>
-                  <th className="py-2">Torneo / Slug</th>
-                  <th className="py-2">Organizador / Celular</th>
-                  <th className="py-2">Plan / Estado</th>
-                  <th className="py-2">Tope Equipos</th>
-                  <th className="py-2">Acciones Comerciales</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800">
-                {todosTorneos.map((t) => (
-                  <tr key={t.slug}>
-                    <td className="py-3 font-bold text-white">
-                      {t.identidad?.nombreTorneo}
-                      <span className="block text-[11px] text-slate-400 font-mono">?torneo={t.slug}</span>
-                    </td>
-                    <td className="py-3 text-slate-300">
-                      {t.identidad?.organizador} · {t.identidad?.celularContacto}
-                    </td>
-                    <td className="py-3">
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold">
-                        {t.suscripcion?.modo || "activo"} ({t.suscripcion?.estado || "activo"})
-                      </span>
-                    </td>
-                    <td className="py-3 font-mono text-white">
-                      {t.equipos?.length || 0} / {t.suscripcion?.maxEquiposPorTorneo || 16}
-                    </td>
-                    <td className="py-3 flex flex-wrap gap-2">
-                      <button
-                        onClick={async () => {
-                          await setDoc(
-                            doc(db, "tournaments", t.slug),
-                            { suscripcion: { ...t.suscripcion, maxEquiposPorTorneo: 64 } },
-                            { merge: true }
-                          );
-                        }}
-                        className="px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 font-bold hover:bg-cyan-500/30"
-                      >
-                        Ampliar a 64 Equipos
-                      </button>
-                      <button
-                        onClick={async () => {
-                          await setDoc(
-                            doc(db, "tournaments", t.slug),
-                            {
-                              suscripcion: {
-                                ...t.suscripcion,
-                                modo: "plan_pago",
-                                estado: "activo",
-                                fechaVencimiento: new Date(Date.now() + 365 * 86400000).toISOString()
-                              }
-                            },
-                            { merge: true }
-                          );
-                        }}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold hover:bg-emerald-500/30"
-                      >
-                        Activar Plan Pago (1 Año)
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={abrirNuevoTorneoMaster}
+              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-black text-slate-950 inline-flex items-center gap-1.5"
+            >
+              <Plus className="w-4 h-4" /> Crear Torneo Manual
+            </button>
+            <button
+              onClick={onBackToPortal}
+              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white"
+            >
+              ← Volver a torneo.live
+            </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <form onSubmit={handleGuardarPopup} className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
-            <h3 className="font-extrabold text-white text-base">Lanzar Pop-up Dinámico en Tiempo Real</h3>
-            <input
-              type="text"
-              required
-              placeholder="Título del Pop-up"
-              value={popupForm.titulo}
-              onChange={(e) => setPopupForm({ ...popupForm, titulo: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-            />
-            <textarea
-              required
-              placeholder="Mensaje del aviso..."
-              value={popupForm.mensaje}
-              onChange={(e) => setPopupForm({ ...popupForm, mensaje: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <select
-                value={popupForm.destino}
-                onChange={(e) => setPopupForm({ ...popupForm, destino: e.target.value })}
-                className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-              >
-                <option value="portada">Solo Portada (torneo.live)</option>
-                <option value="todos_los_torneos">Todos los Torneos</option>
-              </select>
-              <input
-                type="text"
-                placeholder="Enlace destino (https://...)"
-                value={popupForm.urlDestino}
-                onChange={(e) => setPopupForm({ ...popupForm, urlDestino: e.target.value })}
-                className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-              />
-            </div>
-            <button type="submit" className="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs">
-              Publicar Pop-up Ahora
+        {/* Pestañas internas del Master Admin */}
+        <div className="flex flex-wrap gap-2">
+          {[
+            { id: "torneos", label: `Torneos y PINs (${todosTorneos.length})` },
+            { id: "organizadores", label: `Organizadores / Clientes (${organizadores.length})` },
+            { id: "marketing", label: "Pop-ups y Pauta Publicitaria" }
+          ].map((tItem) => (
+            <button
+              key={tItem.id}
+              onClick={() => setMasterTab(tItem.id)}
+              className={`px-4 py-2 rounded-xl text-xs font-black transition ${
+                masterTab === tItem.id
+                  ? "bg-amber-500 text-slate-950"
+                  : "bg-slate-900 border border-slate-800 text-slate-300 hover:text-white"
+              }`}
+            >
+              {tItem.label}
             </button>
-          </form>
-
-          <form onSubmit={handleGuardarAd} className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
-            <h3 className="font-extrabold text-white text-base">Publicar Banner Segmentado (Tope ≤ 20%)</h3>
-            <input
-              type="text"
-              required
-              placeholder="Nombre del Anunciante"
-              value={adForm.anunciante}
-              onChange={(e) => setAdForm({ ...adForm, anunciante: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-            />
-            <input
-              type="text"
-              placeholder="Texto promocional corto"
-              value={adForm.tituloArticulo}
-              onChange={(e) => setAdForm({ ...adForm, tituloArticulo: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <select
-                value={adForm.formato}
-                onChange={(e) => setAdForm({ ...adForm, formato: e.target.value })}
-                className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-              >
-                <option value="banner_horizontal">Banner Horizontal</option>
-                <option value="banner_vertical">Banner Vertical (Lateral)</option>
-              </select>
-              <input
-                type="text"
-                placeholder="Enlace WhatsApp o Web"
-                value={adForm.urlDestino}
-                onChange={(e) => setAdForm({ ...adForm, urlDestino: e.target.value })}
-                className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-              />
-            </div>
-            <label className="flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-slate-950 border border-dashed border-slate-700 text-xs text-slate-300 cursor-pointer">
-              <Upload className="w-4 h-4 text-emerald-400" />
-              {uploading ? "Subiendo a Cloudinary..." : "Subir Banner a Cloudinary"}
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={async (e) => {
-                  if (!e.target.files?.[0]) return;
-                  setUploading(true);
-                  try {
-                    const url = await uploadMediaToCloudinary(e.target.files[0], "torneosts/publicidad", "banner");
-                    setAdForm({ ...adForm, imagenUrl: url });
-                  } finally {
-                    setUploading(false);
-                  }
-                }}
-              />
-            </label>
-            <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs">
-              Activar Pauta Segmentada
-            </button>
-          </form>
+          ))}
         </div>
+
+        {/* SECCIÓN 1: GESTIÓN TOTAL DE TORNEOS Y PINS */}
+        {masterTab === "torneos" && (
+          <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-extrabold text-white">
+                Control Maestro de Campeonatos, Módulos y Códigos PIN
+              </h2>
+              <span className="text-xs text-slate-400">
+                Haz clic en el PIN o en 🎲 para cambiar/generar clave al instante
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="text-slate-400 border-b border-slate-800">
+                  <tr>
+                    <th className="py-2.5">Torneo / Enlace</th>
+                    <th className="py-2.5">Organizador / Contacto</th>
+                    <th className="py-2.5">PIN Acceso Admin</th>
+                    <th className="py-2.5">Suscripción / Cupo</th>
+                    <th className="py-2.5">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800">
+                  {todosTorneos.map((t) => (
+                    <tr key={t.slug}>
+                      <td className="py-3 font-bold text-white">
+                        {t.identidad?.nombreTorneo}
+                        <span className="block text-[11px] text-emerald-400 font-mono">?torneo={t.slug}</span>
+                      </td>
+                      <td className="py-3 text-slate-300">
+                        <span className="font-semibold block">{t.identidad?.organizador}</span>
+                        <span className="text-slate-400">{t.identidad?.celularContacto || "Sin celular"}</span>
+                      </td>
+                      <td className="py-3">
+                        <div className="inline-flex items-center gap-1.5 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1">
+                          <KeyRound className="w-3.5 h-3.5 text-amber-400" />
+                          <span className="font-mono font-black text-amber-300 text-sm">
+                            {t.pinAdmin || "2026"}
+                          </span>
+                          <button
+                            type="button"
+                            title="Generar nuevo PIN aleatorio"
+                            onClick={() => handleActualizarPinRapido(t.slug, generarPinAleatorio())}
+                            className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                          >
+                            <Shuffle className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Escribir PIN personalizado"
+                            onClick={() => {
+                              const nuevo = prompt(`Nuevo PIN para "${t.identidad?.nombreTorneo}":`, t.pinAdmin || "2026");
+                              if (nuevo) handleActualizarPinRapido(t.slug, nuevo);
+                            }}
+                            className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                          >
+                            <Edit3 className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </td>
+                      <td className="py-3">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                            t.suscripcion?.estado === "suspendido"
+                              ? "bg-red-500/15 text-red-400"
+                              : "bg-emerald-500/15 text-emerald-400"
+                          }`}
+                        >
+                          {t.suscripcion?.modo || "activo"} · {t.suscripcion?.estado || "activo"}
+                        </span>
+                        <span className="block font-mono text-[11px] text-slate-300 mt-1">
+                          Equipos: {t.equipos?.length || 0} / {t.suscripcion?.maxEquiposPorTorneo || 16}
+                        </span>
+                      </td>
+                      <td className="py-3">
+                        <div className="flex flex-wrap gap-1.5">
+                          <button
+                            onClick={() => setEditTorneoMaster({ esNuevo: false, ...t })}
+                            className="px-2.5 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 font-bold hover:bg-amber-500/30 inline-flex items-center gap-1"
+                          >
+                            <Edit3 className="w-3 h-3" /> Editar Todo
+                          </button>
+                          <button
+                            onClick={() => {
+                              sessionStorage.setItem(`torneosts_auth_${t.slug}`, "true");
+                              window.open(`/?torneo=${t.slug}`, "_blank");
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 font-bold hover:bg-cyan-500/30 inline-flex items-center gap-1"
+                          >
+                            <ExternalLink className="w-3 h-3" /> Abrir Admin
+                          </button>
+                          <button
+                            onClick={async () => {
+                              if (confirm(`¿Seguro deseas eliminar el torneo "${t.identidad?.nombreTorneo}"?`)) {
+                                await deleteDoc(doc(db, "tournaments", t.slug));
+                              }
+                            }}
+                            className="p-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* SECCIÓN 2: GESTIÓN DE ORGANIZADORES / CLIENTES */}
+        {masterTab === "organizadores" && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <form
+              onSubmit={handleGuardarOrganizador}
+              className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3 text-xs"
+            >
+              <h3 className="font-extrabold text-white text-sm">
+                {editOrgForm.id ? "Editar Organizador" : "+ Agregar / Registrar Organizador"}
+              </h3>
+              <input
+                type="text"
+                required
+                placeholder="Nombre completo del organizador *"
+                value={editOrgForm.nombre}
+                onChange={(e) => setEditOrgForm({ ...editOrgForm, nombre: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+              />
+              <input
+                type="text"
+                placeholder="Club, cancha o empresa"
+                value={editOrgForm.club}
+                onChange={(e) => setEditOrgForm({ ...editOrgForm, club: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="tel"
+                  placeholder="Celular WhatsApp"
+                  value={editOrgForm.celular}
+                  onChange={(e) => setEditOrgForm({ ...editOrgForm, celular: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                />
+                <input
+                  type="email"
+                  placeholder="Correo electrónico"
+                  value={editOrgForm.correo}
+                  onChange={(e) => setEditOrgForm({ ...editOrgForm, correo: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="block text-slate-400 mb-1">PIN Maestro</label>
+                  <div className="flex gap-1">
+                    <input
+                      type="text"
+                      value={editOrgForm.pinMaestro}
+                      onChange={(e) => setEditOrgForm({ ...editOrgForm, pinMaestro: e.target.value })}
+                      className="w-full px-2 py-2 rounded-xl bg-slate-950 border border-slate-800 text-amber-300 font-mono font-bold"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setEditOrgForm({ ...editOrgForm, pinMaestro: generarPinAleatorio() })}
+                      className="px-2 rounded-xl bg-slate-800 text-slate-200"
+                    >
+                      🎲
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1">Max Torneos</label>
+                  <select
+                    value={editOrgForm.maxTorneos}
+                    onChange={(e) => setEditOrgForm({ ...editOrgForm, maxTorneos: Number(e.target.value) })}
+                    className="w-full px-2 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  >
+                    <option value={1}>1 (PoC)</option>
+                    <option value={3}>Hasta 3</option>
+                    <option value={6}>3 a 6</option>
+                    <option value={999}>+6 (Ilim.)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1">Max Equipos</label>
+                  <select
+                    value={editOrgForm.maxEquipos}
+                    onChange={(e) => setEditOrgForm({ ...editOrgForm, maxEquipos: Number(e.target.value) })}
+                    className="w-full px-2 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  >
+                    <option value={16}>16 (PoC)</option>
+                    <option value={32}>Hasta 32</option>
+                    <option value={64}>Hasta 64</option>
+                    <option value={999}>+64</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black">
+                {editOrgForm.id ? "Guardar Cambios" : "Guardar Organizador"}
+              </button>
+            </form>
+
+            <div className="lg:col-span-2 rounded-2xl bg-slate-900 border border-slate-800 p-5">
+              <h3 className="font-extrabold text-white text-sm mb-3">Organizadores Registrados</h3>
+              {organizadores.length === 0 ? (
+                <p className="text-xs text-slate-400">
+                  Aún no hay organizadores en el directorio. Agrega el primero desde el formulario izquierdo.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="text-slate-400 border-b border-slate-800">
+                      <tr>
+                        <th className="py-2">Organizador / Club</th>
+                        <th className="py-2">Contacto</th>
+                        <th className="py-2">PIN Maestro</th>
+                        <th className="py-2">Capacidad Plan</th>
+                        <th className="py-2">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800">
+                      {organizadores.map((org) => (
+                        <tr key={org.id}>
+                          <td className="py-2.5 font-bold text-white">
+                            {org.nombre}
+                            <span className="block text-[11px] text-slate-400 font-normal">{org.club}</span>
+                          </td>
+                          <td className="py-2.5 text-slate-300">
+                            {org.celular}
+                            <span className="block text-[11px] text-slate-400">{org.correo}</span>
+                          </td>
+                          <td className="py-2.5 font-mono font-black text-amber-300">{org.pinMaestro}</td>
+                          <td className="py-2.5 text-slate-300">
+                            {org.maxTorneos === 999 ? "+6" : org.maxTorneos} torneos ·{" "}
+                            {org.maxEquipos === 999 ? "+64" : org.maxEquipos} eq.
+                          </td>
+                          <td className="py-2.5 flex gap-2">
+                            <button
+                              onClick={() => setEditOrgForm(org)}
+                              className="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-bold"
+                            >
+                              Editar
+                            </button>
+                            <button
+                              onClick={async () => {
+                                if (confirm(`¿Eliminar organizador ${org.nombre}?`)) {
+                                  await deleteDoc(doc(db, "organizers", org.id));
+                                }
+                              }}
+                              className="p-1 rounded-lg bg-red-500/10 text-red-400"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* SECCIÓN 3: POP-UPS Y PAUTA PUBLICITARIA */}
+        {masterTab === "marketing" && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <form onSubmit={handleGuardarPopup} className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+              <h3 className="font-extrabold text-white text-base">Lanzar Pop-up Dinámico en Tiempo Real</h3>
+              <input
+                type="text"
+                required
+                placeholder="Título del Pop-up"
+                value={popupForm.titulo}
+                onChange={(e) => setPopupForm({ ...popupForm, titulo: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+              />
+              <textarea
+                required
+                placeholder="Mensaje del aviso..."
+                value={popupForm.mensaje}
+                onChange={(e) => setPopupForm({ ...popupForm, mensaje: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={popupForm.destino}
+                  onChange={(e) => setPopupForm({ ...popupForm, destino: e.target.value })}
+                  className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                >
+                  <option value="portada">Solo Portada (torneo.live)</option>
+                  <option value="todos_los_torneos">Todos los Torneos</option>
+                </select>
+                <input
+                  type="text"
+                  placeholder="Enlace destino (https://...)"
+                  value={popupForm.urlDestino}
+                  onChange={(e) => setPopupForm({ ...popupForm, urlDestino: e.target.value })}
+                  className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                />
+              </div>
+              <button type="submit" className="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs">
+                Publicar Pop-up Ahora
+              </button>
+            </form>
+
+            <form onSubmit={handleGuardarAd} className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+              <h3 className="font-extrabold text-white text-base">Publicar Banner Segmentado (Tope ≤ 20%)</h3>
+              <input
+                type="text"
+                required
+                placeholder="Nombre del Anunciante"
+                value={adForm.anunciante}
+                onChange={(e) => setAdForm({ ...adForm, anunciante: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+              />
+              <input
+                type="text"
+                placeholder="Texto promocional corto"
+                value={adForm.tituloArticulo}
+                onChange={(e) => setAdForm({ ...adForm, tituloArticulo: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={adForm.formato}
+                  onChange={(e) => setAdForm({ ...adForm, formato: e.target.value })}
+                  className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                >
+                  <option value="banner_horizontal">Banner Horizontal</option>
+                  <option value="banner_vertical">Banner Vertical (Lateral)</option>
+                </select>
+                <input
+                  type="text"
+                  placeholder="Enlace WhatsApp o Web"
+                  value={adForm.urlDestino}
+                  onChange={(e) => setAdForm({ ...adForm, urlDestino: e.target.value })}
+                  className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                />
+              </div>
+              <label className="flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-slate-950 border border-dashed border-slate-700 text-xs text-slate-300 cursor-pointer">
+                <Upload className="w-4 h-4 text-emerald-400" />
+                {uploading ? "Subiendo a Cloudinary..." : "Subir Banner a Cloudinary"}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    if (!e.target.files?.[0]) return;
+                    setUploading(true);
+                    try {
+                      const url = await uploadMediaToCloudinary(e.target.files[0], "torneosts/publicidad", "banner");
+                      setAdForm({ ...adForm, imagenUrl: url });
+                    } finally {
+                      setUploading(false);
+                    }
+                  }}
+                />
+              </label>
+              <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs">
+                Activar Pauta Segmentada
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* MODAL DE EDICIÓN / CREACIÓN COMPLETA DE TORNEO DESDE MASTER ADMIN */}
+        {editTorneoMaster && (
+          <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+            <form
+              onSubmit={handleGuardarTorneoMaster}
+              className="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-3xl p-6 space-y-4 text-xs my-8"
+            >
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 className="text-base font-black text-white">
+                  {editTorneoMaster.esNuevo ? "Crear Nuevo Torneo Manualmente" : `Editar Torneo: ${editTorneoMaster.slug}`}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setEditTorneoMaster(null)}
+                  className="text-slate-400 hover:text-white font-bold"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-400 mb-1">Nombre del Torneo *</label>
+                  <input
+                    required
+                    type="text"
+                    value={editTorneoMaster.identidad?.nombreTorneo || ""}
+                    onChange={(e) =>
+                      setEditTorneoMaster({
+                        ...editTorneoMaster,
+                        identidad: { ...editTorneoMaster.identidad, nombreTorneo: e.target.value }
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1">Identificador URL (slug) *</label>
+                  <input
+                    required
+                    disabled={!editTorneoMaster.esNuevo}
+                    type="text"
+                    placeholder="ej. copa-relampago-2026"
+                    value={editTorneoMaster.slug || ""}
+                    onChange={(e) => setEditTorneoMaster({ ...editTorneoMaster, slug: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-emerald-400 font-mono disabled:opacity-60"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1">Nombre del Organizador *</label>
+                  <input
+                    required
+                    type="text"
+                    value={editTorneoMaster.identidad?.organizador || ""}
+                    onChange={(e) =>
+                      setEditTorneoMaster({
+                        ...editTorneoMaster,
+                        identidad: { ...editTorneoMaster.identidad, organizador: e.target.value }
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1">Celular WhatsApp Organizador</label>
+                  <input
+                    type="tel"
+                    value={editTorneoMaster.identidad?.celularContacto || ""}
+                    onChange={(e) =>
+                      setEditTorneoMaster({
+                        ...editTorneoMaster,
+                        identidad: { ...editTorneoMaster.identidad, celularContacto: e.target.value }
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1">PIN de Acceso Organizador *</label>
+                  <div className="flex gap-1.5">
+                    <input
+                      required
+                      type="text"
+                      value={editTorneoMaster.pinAdmin || ""}
+                      onChange={(e) => setEditTorneoMaster({ ...editTorneoMaster, pinAdmin: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-amber-300 font-mono font-black"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setEditTorneoMaster({ ...editTorneoMaster, pinAdmin: generarPinAleatorio() })}
+                      className="px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold"
+                    >
+                      🎲 Generar
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1">Modalidad Deportiva</label>
+                  <select
+                    value={editTorneoMaster.configuracionDeportiva?.modalidadFutbol || "banquitas"}
+                    onChange={(e) =>
+                      setEditTorneoMaster({
+                        ...editTorneoMaster,
+                        configuracionDeportiva: {
+                          ...editTorneoMaster.configuracionDeportiva,
+                          modalidadFutbol: e.target.value
+                        }
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  >
+                    <option value="banquitas">Banquitas</option>
+                    <option value="microfutbol">Microfútbol / Futsal</option>
+                    <option value="futbol_5">Fútbol 5</option>
+                    <option value="futbol_6">Fútbol 6</option>
+                    <option value="futbol_7">Fútbol 7</option>
+                    <option value="futbol_8">Fútbol 8</option>
+                    <option value="futbol_11">Fútbol 11</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1">Modo y Estado Suscripción SaaS</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <select
+                      value={editTorneoMaster.suscripcion?.modo || "prueba_concepto"}
+                      onChange={(e) =>
+                        setEditTorneoMaster({
+                          ...editTorneoMaster,
+                          suscripcion: { ...editTorneoMaster.suscripcion, modo: e.target.value }
+                        })
+                      }
+                      className="px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    >
+                      <option value="prueba_concepto">Prueba 30 días</option>
+                      <option value="plan_pago">Plan Pago</option>
+                    </select>
+                    <select
+                      value={editTorneoMaster.suscripcion?.estado || "activo"}
+                      onChange={(e) =>
+                        setEditTorneoMaster({
+                          ...editTorneoMaster,
+                          suscripcion: { ...editTorneoMaster.suscripcion, estado: e.target.value }
+                        })
+                      }
+                      className="px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    >
+                      <option value="activo">Activo</option>
+                      <option value="suspendido">Suspendido</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1">Tope Máximo de Equipos</label>
+                  <select
+                    value={editTorneoMaster.suscripcion?.maxEquiposPorTorneo || 16}
+                    onChange={(e) =>
+                      setEditTorneoMaster({
+                        ...editTorneoMaster,
+                        suscripcion: {
+                          ...editTorneoMaster.suscripcion,
+                          maxEquiposPorTorneo: Number(e.target.value)
+                        }
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                  >
+                    <option value={16}>16 equipos (PoC Base)</option>
+                    <option value={32}>32 equipos</option>
+                    <option value={64}>64 equipos</option>
+                    <option value={999}>Ilimitado (+64)</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Encendido/Apagado de Módulos Contratados */}
+              <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+                <p className="font-black text-slate-300">Módulos Habilitados para este Cliente:</p>
+                <div className="flex flex-wrap gap-4">
+                  {[
+                    { key: "tesoreria", label: "Tesorería y Pagos" },
+                    { key: "estadisticasPro", label: "Estadísticas Pro" },
+                    { key: "planillasBlindadas", label: "Planillas EPS" },
+                    { key: "carneDigitalQR", label: "Carné Digital QR" }
+                  ].map((mod) => (
+                    <label key={mod.key} className="flex items-center gap-2 text-slate-200 font-bold">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(editTorneoMaster.reglasJuego?.modulosActivos?.[mod.key])}
+                        onChange={(e) =>
+                          setEditTorneoMaster({
+                            ...editTorneoMaster,
+                            reglasJuego: {
+                              ...editTorneoMaster.reglasJuego,
+                              modulosActivos: {
+                                ...editTorneoMaster.reglasJuego?.modulosActivos,
+                                [mod.key]: e.target.checked
+                              }
+                            }
+                          })
+                        }
+                      />
+                      {mod.label}
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditTorneoMaster(null)}
+                  className="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold"
+                >
+                  Cancelar
+                </button>
+                <button type="submit" className="px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black">
+                  Guardar Cambios en Tiempo Real
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
       </div>
     );
   }
