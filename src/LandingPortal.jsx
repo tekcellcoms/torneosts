@@ -12,15 +12,31 @@ import {
   ArrowRight,
   MessageCircle,
   CheckCircle2,
-  X
+  X,
+  LogIn
 } from "lucide-react";
 import AdAndPopupEngine from "./AdAndPopupEngine";
 
+const CATEGORIAS_LABELS = {
+  infantil: "Infantil",
+  juvenil: "Juvenil",
+  unica: "Única",
+  femenino: "Femenino",
+  mixto: "Mixto",
+  veteranos_35: "Veteranos +35",
+  veteranos_40: "Veteranos +40",
+  master_45: "Máster +45"
+};
+
 export default function LandingPortal({ onOpenTournament }) {
   const [torneos, setTorneos] = useState([]);
+  const [organizadores, setOrganizadores] = useState([]);
   const [busqueda, setBusqueda] = useState("");
   const [filtroModalidad, setFiltroModalidad] = useState("todas");
   const [showPocModal, setShowPocModal] = useState(false);
+  const [showLoginOrgModal, setShowLoginOrgModal] = useState(false);
+  const [loginOrgForm, setLoginOrgForm] = useState({ celular: "", pin: "" });
+  const [misTorneosLogin, setMisTorneosLogin] = useState(null);
   const [creando, setCreando] = useState(false);
 
   const [formPoc, setFormPoc] = useState({
@@ -50,11 +66,68 @@ export default function LandingPortal({ onOpenTournament }) {
       },
       () => {}
     );
-    return () => unsub();
+    const unsubOrgs = onSnapshot(
+      collection(db, "organizers"),
+      (snap) => {
+        const list = [];
+        snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+        setOrganizadores(list);
+      },
+      () => {}
+    );
+    return () => {
+      unsub();
+      unsubOrgs();
+    };
   }, []);
 
-  const torneosEnVivo = torneos.filter((t) => t.transmisionEnVivo?.activa);
+  const handleAutenticarOrganizador = (e) => {
+    e.preventDefault();
+    const userInput = loginOrgForm.celular.trim().toLowerCase();
+    const celLimpio = loginOrgForm.celular.replace(/\D/g, "");
+    const pinIngresado = loginOrgForm.pin.trim();
+    if (!userInput || !pinIngresado) return;
+
+    // Acceso exclusivo usuario "demo" con PIN "1234" al torneo demo ("cop")
+    if (userInput === "demo" && pinIngresado === "1234") {
+      sessionStorage.setItem("torneosts_auth_cop", "true");
+      sessionStorage.setItem("torneosts_auth_copa-navidad-arborizadora", "true");
+      setShowLoginOrgModal(false);
+      onOpenTournament("cop");
+      return;
+    }
+
+    const orgMatch = organizadores.find(
+      (o) => (o.celular || "").replace(/\D/g, "") === celLimpio && (o.pinMaestro || "") === pinIngresado
+    );
+
+    const torneosCoincidentes = torneos.filter((t) => {
+      if (t.slug === "cop" || t.slug === "copa-navidad-arborizadora") return false;
+      const celT = (t.identidad?.celularContacto || "").replace(/\D/g, "");
+      if (orgMatch) return celT === celLimpio || t.organizadorId === orgMatch.id;
+      return celLimpio && celT === celLimpio && (t.pinAdmin || "2026") === pinIngresado;
+    });
+
+    if (torneosCoincidentes.length === 1) {
+      const target = torneosCoincidentes[0];
+      sessionStorage.setItem(`torneosts_auth_${target.slug}`, "true");
+      setShowLoginOrgModal(false);
+      onOpenTournament(target.slug);
+    } else if (torneosCoincidentes.length > 1) {
+      torneosCoincidentes.forEach((t) => sessionStorage.setItem(`torneosts_auth_${t.slug}`, "true"));
+      setMisTorneosLogin(torneosCoincidentes);
+    } else if (orgMatch) {
+      alert(`Bienvenido ${orgMatch.nombre}. Aún no tienes torneos asignados; puedes crear tu torneo ahora.`);
+      setShowLoginOrgModal(false);
+      setShowPocModal(true);
+    } else {
+      alert("Usuario/Celular o PIN incorrectos.");
+    }
+  };
+
+  const torneosEnVivo = torneos.filter((t) => t.transmisionEnVivo?.activa && t.suscripcion?.estado === "activo");
   const torneosFiltrados = torneos.filter((t) => {
+    if (t.suscripcion?.estado === "pendiente_autorizacion") return false;
     const texto = `${t.identidad?.nombreTorneo || ""} ${t.ciudad || ""} ${t.organizador || ""}`.toLowerCase();
     const coincideTexto = texto.includes(busqueda.toLowerCase());
     const coincideMod =
@@ -64,16 +137,36 @@ export default function LandingPortal({ onOpenTournament }) {
 
   const handleCrearPoc = async (e) => {
     e.preventDefault();
-    if (!formPoc.nombreTorneo.trim() || !formPoc.organizador.trim()) return;
+    if (!formPoc.nombreTorneo.trim() || !formPoc.organizador.trim() || !formPoc.celular.trim()) return;
+
+    const celLimpio = formPoc.celular.replace(/\D/g, "");
+    const yaTienePoc = torneos.some(
+      (t) =>
+        (t.identidad?.celularContacto || "").replace(/\D/g, "") === celLimpio &&
+        t.suscripcion?.modo === "prueba_concepto"
+    );
+
+    if (yaTienePoc) {
+      alert(
+        "Este número de celular ya registró una Prueba de Concepto (PoC). Solo se permite 1 PoC por organizador. Comunícate con el administrador para activar un plan."
+      );
+      return;
+    }
+
     setCreando(true);
 
-    const baseSlug = formPoc.nombreTorneo
+    // Slug basado en las 3 primeras letras del nombre del torneo
+    const letras3 = formPoc.nombreTorneo
+      .trim()
       .toLowerCase()
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)/g, "");
-    const slug = `${baseSlug}-${Math.floor(100 + Math.random() * 900)}`;
+      .replace(/[^a-z0-9]/g, "")
+      .slice(0, 3)
+      .padEnd(3, "x");
+
+    const existeSlug = torneos.some((t) => t.slug === letras3);
+    const slug = existeSlug ? `${letras3}-${Math.floor(10 + Math.random() * 89)}` : letras3;
 
     const ahora = new Date();
     const vence = new Date(ahora.getTime() + 30 * 24 * 60 * 60 * 1000);
@@ -81,6 +174,7 @@ export default function LandingPortal({ onOpenTournament }) {
     const nuevoTorneo = {
       identidad: {
         nombreTorneo: formPoc.nombreTorneo.trim(),
+        nombreBloqueado: true,
         organizador: formPoc.organizador.trim(),
         frase: "Torneo oficial gestionado en tiempo real",
         celularContacto: formPoc.celular.trim(),
@@ -107,14 +201,27 @@ export default function LandingPortal({ onOpenTournament }) {
         modalidadFutbol: formPoc.modalidadFutbol,
         categoria: formPoc.categoria,
         rama: formPoc.rama,
-        edadLimite: null,
-        excepcionesEdad: ""
+        numeroEquiposObjetivo: 16,
+        numeroGrupos: 2,
+        fasesTorneo: "grupos_y_eliminacion_directa",
+        maxJugadoresPorEquipo: 12,
+        permitirExcepcionesEdad: false,
+        cantidadExcepcionesEdad: 2,
+        edadMinimaExcepcion: null
       },
       reglasJuego: {
         puntosVictoria: 3,
         puntosEmpate: 1,
         penaltisEnEmpate: false,
         puntosExtraPenaltis: 1,
+        cobroTarjetasHabilitado: true,
+        tarifasTesoreria: {
+          valorInscripcion: 350000,
+          valorArbitraje: 35000,
+          multaAmarilla: 5000,
+          multaAzul: 10000,
+          multaRoja: 15000
+        },
         modulosActivos: {
           tesoreria: true,
           estadisticasPro: true,
@@ -124,7 +231,7 @@ export default function LandingPortal({ onOpenTournament }) {
       },
       suscripcion: {
         modo: "prueba_concepto",
-        estado: "activo",
+        estado: "pendiente_autorizacion",
         fechaInicio: ahora.toISOString(),
         fechaVencimiento: vence.toISOString(),
         diasPruebaTotal: 30,
@@ -137,6 +244,7 @@ export default function LandingPortal({ onOpenTournament }) {
         tituloTransmision: ""
       },
       comunicados: [],
+      movimientosTesoreria: [],
       equipos: [],
       partidos: []
     };
@@ -145,6 +253,9 @@ export default function LandingPortal({ onOpenTournament }) {
       await setDoc(doc(db, "tournaments", slug), nuevoTorneo);
       sessionStorage.setItem(`torneosts_auth_${slug}`, "true");
       setShowPocModal(false);
+      alert(
+        `¡Solicitud de PoC creada!\n\nTu enlace asignado es: torneo.live/?torneo=${slug}\nEstado: Pendiente de autorización por el Master Admin. Apenas sea aprobado podrás operar durante 30 días.`
+      );
       onOpenTournament(slug);
     } catch (err) {
       alert("Error al crear el torneo: " + err.message);
@@ -195,10 +306,13 @@ export default function LandingPortal({ onOpenTournament }) {
 
           <div className="flex items-center gap-2">
             <button
-              onClick={() => onOpenTournament("torneo-demo")}
-              className="hidden sm:inline-flex px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 transition"
+              onClick={() => {
+                setMisTorneosLogin(null);
+                setShowLoginOrgModal(true);
+              }}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 inline-flex items-center gap-1.5 transition"
             >
-              Ver Demo en Vivo
+              <LogIn className="w-3.5 h-3.5 text-emerald-400" /> Soy Organizador
             </button>
             <button
               onClick={() => setShowPocModal(true)}
@@ -234,7 +348,7 @@ export default function LandingPortal({ onOpenTournament }) {
               Activar Prueba Gratis (30 Días) <ArrowRight className="w-4 h-4" />
             </button>
             <button
-              onClick={() => onOpenTournament("torneo-demo")}
+              onClick={() => onOpenTournament("cop")}
               className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-bold text-sm transition"
             >
               Explorar Torneo Ejemplo en Vivo
@@ -276,6 +390,7 @@ export default function LandingPortal({ onOpenTournament }) {
               <option value="banquitas">Banquitas</option>
               <option value="microfutbol">Microfútbol / Futsal</option>
               <option value="futbol_5">Fútbol 5</option>
+              <option value="futbol_6">Fútbol 6</option>
               <option value="futbol_7">Fútbol 7</option>
               <option value="futbol_8">Fútbol 8</option>
               <option value="futbol_11">Fútbol 11</option>
@@ -284,34 +399,33 @@ export default function LandingPortal({ onOpenTournament }) {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {/* Tarjeta Oficial del Torneo Demo ("cop") */}
           <div className="rounded-2xl bg-slate-900/90 border border-emerald-500/30 p-5 flex flex-col justify-between hover:border-emerald-400 transition">
             <div>
               <div className="flex items-center justify-between gap-2 mb-3">
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400">
-                  Demo Oficial · En Juego
+                  Demo Oficial · Usuario: demo / PIN: 1234
                 </span>
                 <span className="text-xs text-slate-400 uppercase font-semibold">Banquitas</span>
               </div>
-              <h3 className="text-lg font-extrabold text-white">
-                Copa Navidad · Arborizadora Baja
-              </h3>
+              <h3 className="text-lg font-extrabold text-white">Copa Navidad · Arborizadora Baja</h3>
               <p className="text-xs text-slate-400 mt-1">
-                16 equipos · Grupos A y B · Penaltis en empates (+1 pt) · Planillas y estadísticas en vivo.
+                16 equipos inscritos · Listo para iniciar desde cero · Acceso demo con usuario <strong>demo</strong> y PIN <strong>1234</strong>.
               </p>
               <div className="mt-4 flex items-center gap-2 text-xs text-slate-300">
                 <MapPin className="w-3.5 h-3.5 text-emerald-400" /> Bogotá · Cancha Arborizadora Baja
               </div>
             </div>
             <button
-              onClick={() => onOpenTournament("torneo-demo")}
+              onClick={() => onOpenTournament("cop")}
               className="mt-5 w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition"
             >
-              Entrar al Torneo en Vivo →
+              Entrar al Torneo Demo →
             </button>
           </div>
 
           {torneosFiltrados
-            .filter((t) => t.slug !== "torneo-demo")
+            .filter((t) => t.slug !== "cop" && t.slug !== "copa-navidad-arborizadora")
             .map((t) => (
               <div
                 key={t.slug}
@@ -341,9 +455,7 @@ export default function LandingPortal({ onOpenTournament }) {
                       />
                     )}
                     <div>
-                      <h3 className="text-base font-extrabold text-white">
-                        {t.identidad?.nombreTorneo}
-                      </h3>
+                      <h3 className="text-base font-extrabold text-white">{t.identidad?.nombreTorneo}</h3>
                       <p className="text-xs text-slate-400">Org: {t.identidad?.organizador}</p>
                     </div>
                   </div>
@@ -357,8 +469,7 @@ export default function LandingPortal({ onOpenTournament }) {
                     <div className="flex items-center gap-2">
                       <Calendar className="w-3.5 h-3.5 text-cyan-400" />
                       <span>
-                        Categoría {t.configuracionDeportiva?.categoria || "Única"} ·{" "}
-                        {t.configuracionDeportiva?.rama || "Masculino"}
+                        Categoría {CATEGORIAS_LABELS[t.configuracionDeportiva?.categoria] || t.configuracionDeportiva?.categoria || "Única"}
                       </span>
                     </div>
                   </div>
@@ -396,7 +507,7 @@ export default function LandingPortal({ onOpenTournament }) {
               Empieza Gratis Hoy y Escala Sin Migrar Tus Datos
             </h2>
             <p className="text-sm text-slate-400 mt-2">
-              Prueba la plataforma completa en tu campeonato real durante 30 días sin tarjeta de crédito.
+              Solicita tu Prueba de Concepto de 30 días sin tarjeta de crédito.
             </p>
           </div>
 
@@ -412,7 +523,7 @@ export default function LandingPortal({ onOpenTournament }) {
                 </div>
                 <ul className="mt-6 space-y-3 text-sm text-slate-300">
                   <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> 1 torneo activo hasta 16 equipos (ampliable bajo solicitud)
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> 1 torneo PoC por organizador (hasta 16 equipos base)
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> Programación inteligente, tablas y llaves ida/vuelta
@@ -421,7 +532,7 @@ export default function LandingPortal({ onOpenTournament }) {
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> Planillas blindadas con EPS, carné QR y tesorería Pro
                   </li>
                   <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> Enlace propio en torneo.live y resumen para WhatsApp
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> Activación autorizada por Master Admin sin migrar datos
                   </li>
                 </ul>
               </div>
@@ -429,7 +540,7 @@ export default function LandingPortal({ onOpenTournament }) {
                 onClick={() => setShowPocModal(true)}
                 className="mt-8 w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm transition"
               >
-                Crear Mi Torneo Gratis Ahora
+                Solicitar Mi Torneo Gratis Ahora
               </button>
             </div>
 
@@ -479,14 +590,82 @@ export default function LandingPortal({ onOpenTournament }) {
         </p>
       </footer>
 
+      {/* Modal Portal de Autenticación de Organizador */}
+      {showLoginOrgModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-lg font-black text-white">Portal de Organizadores</h3>
+                <p className="text-xs text-slate-400">Ingresa con tu celular registrado (o usuario demo) y tu PIN.</p>
+              </div>
+              <button onClick={() => setShowLoginOrgModal(false)} className="text-slate-400 hover:text-white p-1">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {!misTorneosLogin ? (
+              <form onSubmit={handleAutenticarOrganizador} className="space-y-3 text-sm">
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">Número de Celular o Usuario</label>
+                  <input
+                    required
+                    type="text"
+                    placeholder="Ej. 3001234567 o demo"
+                    value={loginOrgForm.celular}
+                    onChange={(e) => setLoginOrgForm({ ...loginOrgForm, celular: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">PIN de Acceso (Clave)</label>
+                  <input
+                    required
+                    type="password"
+                    placeholder="••••"
+                    value={loginOrgForm.pin}
+                    onChange={(e) => setLoginOrgForm({ ...loginOrgForm, pin: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono text-center text-lg"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm transition"
+                >
+                  Ingresar a Mi Panel
+                </button>
+              </form>
+            ) : (
+              <div className="space-y-2">
+                <p className="text-xs font-bold text-emerald-400">Selecciona el campeonato que deseas administrar:</p>
+                {misTorneosLogin.map((t) => (
+                  <button
+                    key={t.slug}
+                    onClick={() => {
+                      setShowLoginOrgModal(false);
+                      onOpenTournament(t.slug);
+                    }}
+                    className="w-full text-left p-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs font-bold text-white"
+                  >
+                    {t.identidad?.nombreTorneo}
+                    <span className="block text-[11px] text-slate-400 font-normal">?torneo={t.slug}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Solicitud Prueba de Concepto (30 Días · Máx 1 por organizador) */}
       {showPocModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <div className="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-lg font-black text-white">Activar Prueba Gratis (30 Días)</h3>
+                <h3 className="text-lg font-black text-white">Solicitar Prueba Gratis (30 Días)</h3>
                 <p className="text-xs text-slate-400">
-                  Crea tu campeonato ahora mismo con todas las herramientas Pro desbloqueadas.
+                  Límite de 1 PoC por organizador. El nombre del torneo no podrá modificarse luego de creado.
                 </p>
               </div>
               <button onClick={() => setShowPocModal(false)} className="text-slate-400 hover:text-white p-1">
@@ -496,7 +675,9 @@ export default function LandingPortal({ onOpenTournament }) {
 
             <form onSubmit={handleCrearPoc} className="space-y-3 text-sm">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Nombre del Torneo *</label>
+                <label className="block text-xs font-bold text-slate-300 mb-1">
+                  Nombre del Torneo * (No modificable después de guardar)
+                </label>
                 <input
                   required
                   type="text"
@@ -520,7 +701,7 @@ export default function LandingPortal({ onOpenTournament }) {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Celular WhatsApp *</label>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">Celular WhatsApp (Usuario) *</label>
                   <input
                     required
                     type="tel"
@@ -532,31 +713,49 @@ export default function LandingPortal({ onOpenTournament }) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-300 mb-1">Modalidad</label>
                   <select
                     value={formPoc.modalidadFutbol}
                     onChange={(e) => setFormPoc({ ...formPoc, modalidadFutbol: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs"
                   >
                     <option value="banquitas">Banquitas</option>
                     <option value="microfutbol">Microfútbol / Futsal</option>
                     <option value="futbol_5">Fútbol 5</option>
+                    <option value="futbol_6">Fútbol 6</option>
                     <option value="futbol_7">Fútbol 7</option>
                     <option value="futbol_8">Fútbol 8</option>
                     <option value="futbol_11">Fútbol 11</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">PIN Secreto Organizador (4 dígitos)</label>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">Categoría</label>
+                  <select
+                    value={formPoc.categoria}
+                    onChange={(e) => setFormPoc({ ...formPoc, categoria: e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs"
+                  >
+                    <option value="infantil">Infantil</option>
+                    <option value="juvenil">Juvenil</option>
+                    <option value="unica">Única</option>
+                    <option value="femenino">Femenino</option>
+                    <option value="mixto">Mixto</option>
+                    <option value="veteranos_35">Veteranos +35</option>
+                    <option value="veteranos_40">Veteranos +40</option>
+                    <option value="master_45">Máster +45</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">PIN Secreto (Clave) *</label>
                   <input
                     required
                     maxLength={6}
                     type="text"
                     value={formPoc.pin}
                     onChange={(e) => setFormPoc({ ...formPoc, pin: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono text-xs"
                   />
                 </div>
               </div>
@@ -588,7 +787,7 @@ export default function LandingPortal({ onOpenTournament }) {
                 type="submit"
                 className="mt-4 w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm transition disabled:opacity-50"
               >
-                {creando ? "Creando campeonato..." : "Lanzar Mi Campeonato Gratis →"}
+                {creando ? "Enviando solicitud..." : "Registrar PoC para Autorización →"}
               </button>
             </form>
           </div>
