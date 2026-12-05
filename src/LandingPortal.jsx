@@ -408,9 +408,9 @@ export default function LandingPortal({ onOpenTournament }) {
                 </span>
                 <span className="text-xs text-slate-400 uppercase font-semibold">Banquitas</span>
               </div>
-              <h3 className="text-lg font-extrabold text-white">Copa Navidad · Arborizadora Baja</h3>
+              <h3 className="text-lg font-extrabold text-white">Copa Demo</h3>
               <p className="text-xs text-slate-400 mt-1">
-                16 equipos inscritos · Listo para iniciar desde cero · Acceso demo con usuario <strong>demo</strong> y PIN <strong>1234</strong>.
+                16 equipos base (Equipo 1 al Equipo 16) · Listo para probar desde cero · Acceso demo con usuario <strong>demo</strong> y PIN <strong>1234</strong>.
               </p>
               <div className="mt-4 flex items-center gap-2 text-xs text-slate-300">
                 <MapPin className="w-3.5 h-3.5 text-emerald-400" /> Bogotá · Cancha Arborizadora Baja

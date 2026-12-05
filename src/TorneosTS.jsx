@@ -43,13 +43,13 @@ const CATEGORIAS_LABELS = {
 
 const CATEGORIAS_EDAD_MINIMA = ["veteranos_35", "veteranos_40", "master_45"];
 
-// Torneo Demo Oficial ("cop") — Totalmente limpio (0 equipos, 0 fechas, 0 datos) para pruebas desde cero
+// Torneo Demo Oficial ("cop") — Base definitiva: Copa Demo con Equipo 1 al Equipo 16
 const DEMO_TOURNAMENT_DATA = {
   identidad: {
-    nombreTorneo: "Torneo Demo Oficial · TorneosTS",
+    nombreTorneo: "Copa Demo",
     nombreBloqueado: true,
-    organizador: "Entorno de Pruebas",
-    frase: "Prueba libre de creación de equipos, sorteo, fechas, planillas y tesorería",
+    organizador: "TorneosTS Demo",
+    frase: "Entorno oficial de demostración · Usuario: demo / PIN: 1234",
     celularContacto: "3000000000",
     colorPrimario: "#10b981",
     logoUrl: "",
@@ -125,7 +125,24 @@ const DEMO_TOURNAMENT_DATA = {
   },
   comunicados: [],
   movimientosTesoreria: [],
-  equipos: [],
+  equipos: [
+    { id: "eq_1", nombre: "Equipo 1", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_2", nombre: "Equipo 2", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_3", nombre: "Equipo 3", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_4", nombre: "Equipo 4", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_5", nombre: "Equipo 5", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_6", nombre: "Equipo 6", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_7", nombre: "Equipo 7", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_8", nombre: "Equipo 8", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_9", nombre: "Equipo 9", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_10", nombre: "Equipo 10", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_11", nombre: "Equipo 11", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_12", nombre: "Equipo 12", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_13", nombre: "Equipo 13", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_14", nombre: "Equipo 14", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_15", nombre: "Equipo 15", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_16", nombre: "Equipo 16", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] }
+  ],
   partidos: []
 };
 
