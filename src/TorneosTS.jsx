@@ -2068,11 +2068,13 @@ export default function TorneosTS({
 
   const handleCopiarWhatsapp = () => {
     const grupos = Object.keys(tablasPorGrupo);
+    const usaPen = Boolean(torneo.reglasJuego?.penaltisEnEmpate);
     let texto = `🏆 *${torneo.identidad?.nombreTorneo}*\n`;
     grupos.forEach((g) => {
       texto += `\n📊 *GRUPO ${g}*\n`;
       (tablasPorGrupo[g] || []).forEach((eq, idx) => {
-        texto += `${idx + 1}. ${eq.nombre} — *${eq.pts} pts* (PJ:${eq.pj} DG:${eq.dg})\n`;
+        const detallePen = usaPen ? ` PGP:${eq.pgp}` : "";
+        texto += `${idx + 1}. ${eq.nombre} — *${eq.pts} pts* (PJ:${eq.pj} PG:${eq.pg}${detallePen} DG:${eq.dg})\n`;
       });
     });
     texto += `\n📲 En vivo: https://torneo.live/?torneo=${slugActivo}`;
@@ -2385,7 +2387,7 @@ export default function TorneosTS({
             {[
               { id: "tablas", label: "Tablas de Posiciones", icon: Trophy },
               { id: "jornadas", label: "Fechas y Resultados", icon: Calendar },
-              { id: "equipos", label: "Equipos y Planillas", icon: Users },
+              ...(isAdmin ? [{ id: "equipos", label: "Equipos y Planillas", icon: Users }] : []),
               { id: "noticias", label: "Divulgación y Eventos", icon: Megaphone },
               ...(isAdmin && torneo.reglasJuego?.modulosActivos?.tesoreria
                 ? [{ id: "tesoreria", label: "Tesorería", icon: DollarSign }]
@@ -2602,35 +2604,13 @@ export default function TorneosTS({
                   </div>
                 )}
 
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1">
-                  <div className="flex flex-wrap items-center gap-1.5 overflow-x-auto">
-                    {[
-                      { id: "todas", label: `Todas (${(torneo.partidos || []).length})` },
-                      { id: "pendientes", label: `Próximos (${(torneo.partidos || []).filter((p) => p.estado !== "jugado").length})` },
-                      { id: "jugados", label: `Histórico Jugados (${(torneo.partidos || []).filter((p) => p.estado === "jugado").length})` },
-                      ...jornadasUnicas.map((j) => ({ id: j, label: j }))
-                    ].map((f) => (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => setFiltroJornada(f.id)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
-                          filtroJornada === f.id
-                            ? "bg-cyan-500 text-slate-950"
-                            : "bg-slate-900 border border-slate-800 text-slate-300 hover:text-white"
-                        }`}
-                      >
-                        {f.label}
-                      </button>
-                    ))}
-                  </div>
-
+                <div className="flex justify-end pb-1">
                   <select
                     value={filtroEquipo}
                     onChange={(e) => setFiltroEquipo(e.target.value)}
-                    className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-emerald-300 focus:outline-none focus:border-emerald-500"
+                    className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-emerald-300 focus:outline-none focus:border-emerald-500"
                   >
-                    <option value="todos">⚽ Todos los equipos</option>
+                    <option value="todos">⚽ Todos los equipos ({(torneo.partidos || []).length} partidos)</option>
                     {(torneo.equipos || []).map((eq) => (
                       <option key={eq.id} value={eq.id}>
                         {eq.nombre} (Grupo {eq.grupo})
