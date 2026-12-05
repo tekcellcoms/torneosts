@@ -378,6 +378,8 @@ export default function TorneosTS({
   const [masterLoginForm, setMasterLoginForm] = useState({ usuario: "", clave: "" });
 
   const [torneo, setTorneo] = useState(null);
+  const [torneoOriginal, setTorneoOriginal] = useState(null);
+  const [hayCambiosSinGuardar, setHayCambiosSinGuardar] = useState(false);
   const [todosTorneos, setTodosTorneos] = useState([]);
   const [organizadores, setOrganizadores] = useState([]);
   const [pagosSaas, setPagosSaas] = useState([]);
@@ -494,6 +496,8 @@ export default function TorneosTS({
       if (snap.exists()) {
         const data = { slug: snap.id, ...snap.data() };
         setTorneo(data);
+        setTorneoOriginal(data);
+        setHayCambiosSinGuardar(false);
         if (initialEquipoId) {
           const eqFound = (data.equipos || []).find((x) => x.id === initialEquipoId);
           if (eqFound) {
@@ -656,14 +660,31 @@ export default function TorneosTS({
 
   const slugActivo = torneo?.slug || initialSlug;
 
-  const guardarTorneo = async (updated) => {
+  // Edita únicamente en memoria local hasta que el organizador presione "Guardar Cambios"
+  const editarBorradorTorneo = (updated) => {
+    setTorneo(updated);
+    setHayCambiosSinGuardar(true);
+  };
+
+  // Persiste definitivamente en Firebase al confirmar con el botón de guardado
+  const guardarTorneo = async (updated = torneo) => {
+    if (!updated) return;
     const { slug, ...payload } = updated;
     setTorneo(updated);
     try {
       await setDoc(doc(db, "tournaments", slugActivo), payload);
+      setTorneoOriginal(updated);
+      setHayCambiosSinGuardar(false);
     } catch (e) {
       alert("Error guardando cambios: " + e.message);
     }
+  };
+
+  const descartarCambiosBorrador = () => {
+    if (torneoOriginal) {
+      setTorneo(torneoOriginal);
+    }
+    setHayCambiosSinGuardar(false);
   };
 
   // =========================================================================
@@ -1033,7 +1054,7 @@ export default function TorneosTS({
                             <button
                               type="button"
                               title="Generar nuevo PIN"
-                              onClick={() => handleActualizarPinRapido(t.slug, generarPinAleatorio())}
+                              onClick={() => { const np = generarPinAleatorio(); if (confirm(`¿Confirmas cambiar el PIN de "${t.identidad?.nombreTorneo}" al nuevo código ${np}?`)) handleActualizarPinRapido(t.slug, np); }}
                               className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
                             >
                               <Shuffle className="w-3 h-3" />
@@ -1043,7 +1064,7 @@ export default function TorneosTS({
                               title="Editar PIN"
                               onClick={() => {
                                 const nuevo = prompt(`Nuevo PIN para "${t.identidad?.nombreTorneo}":`, t.pinAdmin || "2026");
-                                if (nuevo) handleActualizarPinRapido(t.slug, nuevo);
+                                if (nuevo && confirm(`¿Guardar el nuevo PIN "${nuevo}" para "${t.identidad?.nombreTorneo}"?`)) handleActualizarPinRapido(t.slug, nuevo);
                               }}
                               className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
                             >
@@ -1272,7 +1293,7 @@ export default function TorneosTS({
                           <button
                             onClick={async () => {
                               const nuevoEstado = org.estado === "suspendido" ? "activo" : "suspendido";
-                              await setDoc(doc(db, "organizers", org.id), { estado: nuevoEstado }, { merge: true });
+                              if (confirm(`¿Confirmas cambiar el estado de ${org.nombre} a "${nuevoEstado}"?`)) await setDoc(doc(db, "organizers", org.id), { estado: nuevoEstado }, { merge: true });
                             }}
                             className="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 font-bold"
                           >
@@ -3395,7 +3416,7 @@ export default function TorneosTS({
               const totalPendienteGlobal = estadosCuenta.reduce((s, e) => s + e.saldoTotal, 0);
 
               const actualizarTarifa = (campo, valor) => {
-                guardarTorneo({
+                editarBorradorTorneo({
                   ...torneo,
                   reglasJuego: {
                     ...torneo.reglasJuego,
@@ -3468,7 +3489,7 @@ export default function TorneosTS({
                           type="checkbox"
                           checked={cobroTarjetas}
                           onChange={(e) =>
-                            guardarTorneo({
+                            editarBorradorTorneo({
                               ...torneo,
                               reglasJuego: { ...torneo.reglasJuego, cobroTarjetasHabilitado: e.target.checked }
                             })
@@ -3766,7 +3787,7 @@ export default function TorneosTS({
                         disabled={!masterAuthenticated}
                         value={torneo.identidad?.nombreTorneo || ""}
                         onChange={(e) =>
-                          guardarTorneo({
+                          editarBorradorTorneo({
                             ...torneo,
                             identidad: { ...torneo.identidad, nombreTorneo: e.target.value }
                           })
@@ -3780,7 +3801,7 @@ export default function TorneosTS({
                       <select
                         value={categoriaActual}
                         onChange={(e) =>
-                          guardarTorneo({
+                          editarBorradorTorneo({
                             ...torneo,
                             configuracionDeportiva: {
                               ...torneo.configuracionDeportiva,
@@ -3807,7 +3828,7 @@ export default function TorneosTS({
                         disabled={bloquearEstructuraPorInicio}
                         value={numGruposConfig}
                         onChange={(e) =>
-                          guardarTorneo({
+                          editarBorradorTorneo({
                             ...torneo,
                             configuracionDeportiva: {
                               ...torneo.configuracionDeportiva,
@@ -3832,7 +3853,7 @@ export default function TorneosTS({
                         disabled={bloquearEstructuraPorInicio}
                         value={torneo.configuracionDeportiva?.fasesTorneo || "grupos_y_llaves_ida_vuelta"}
                         onChange={(e) =>
-                          guardarTorneo({
+                          editarBorradorTorneo({
                             ...torneo,
                             configuracionDeportiva: {
                               ...torneo.configuracionDeportiva,
@@ -3858,7 +3879,7 @@ export default function TorneosTS({
                         disabled={bloquearEstructuraPorInicio}
                         value={torneo.configuracionDeportiva?.numeroEquiposObjetivo ?? 16}
                         onChange={(e) =>
-                          guardarTorneo({
+                          editarBorradorTorneo({
                             ...torneo,
                             configuracionDeportiva: {
                               ...torneo.configuracionDeportiva,
@@ -3878,7 +3899,7 @@ export default function TorneosTS({
                         max={30}
                         value={maxJugadoresEquipo}
                         onChange={(e) =>
-                          guardarTorneo({
+                          editarBorradorTorneo({
                             ...torneo,
                             configuracionDeportiva: {
                               ...torneo.configuracionDeportiva,
@@ -3895,7 +3916,7 @@ export default function TorneosTS({
                       <input
                         type="text"
                         value={torneo.pinAdmin || "2026"}
-                        onChange={(e) => guardarTorneo({ ...torneo, pinAdmin: e.target.value })}
+                        onChange={(e) => editarBorradorTorneo({ ...torneo, pinAdmin: e.target.value })}
                         className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
                       />
                     </div>
@@ -3907,7 +3928,7 @@ export default function TorneosTS({
                           type="number"
                           value={torneo.reglasJuego?.puntosVictoria ?? 3}
                           onChange={(e) =>
-                            guardarTorneo({
+                            editarBorradorTorneo({
                               ...torneo,
                               reglasJuego: { ...torneo.reglasJuego, puntosVictoria: Number(e.target.value) }
                             })
@@ -3918,7 +3939,7 @@ export default function TorneosTS({
                           type="number"
                           value={torneo.reglasJuego?.puntosEmpate ?? 1}
                           onChange={(e) =>
-                            guardarTorneo({
+                            editarBorradorTorneo({
                               ...torneo,
                               reglasJuego: { ...torneo.reglasJuego, puntosEmpate: Number(e.target.value) }
                             })
@@ -3929,7 +3950,7 @@ export default function TorneosTS({
                           type="number"
                           value={torneo.reglasJuego?.puntosExtraPenaltis ?? 1}
                           onChange={(e) =>
-                            guardarTorneo({
+                            editarBorradorTorneo({
                               ...torneo,
                               reglasJuego: { ...torneo.reglasJuego, puntosExtraPenaltis: Number(e.target.value) }
                             })
@@ -3949,7 +3970,7 @@ export default function TorneosTS({
                             type="checkbox"
                             checked={Boolean(torneo.configuracionDeportiva?.permitirExcepcionesEdad)}
                             onChange={(e) =>
-                              guardarTorneo({
+                              editarBorradorTorneo({
                                 ...torneo,
                                 configuracionDeportiva: {
                                   ...torneo.configuracionDeportiva,
@@ -3974,7 +3995,7 @@ export default function TorneosTS({
                               max={10}
                               value={torneo.configuracionDeportiva?.cantidadExcepcionesEdad ?? 2}
                               onChange={(e) =>
-                                guardarTorneo({
+                                editarBorradorTorneo({
                                   ...torneo,
                                   configuracionDeportiva: {
                                     ...torneo.configuracionDeportiva,
@@ -3995,7 +4016,7 @@ export default function TorneosTS({
                               max={60}
                               value={torneo.configuracionDeportiva?.edadMinimaExcepcion ?? 38}
                               onChange={(e) =>
-                                guardarTorneo({
+                                editarBorradorTorneo({
                                   ...torneo,
                                   configuracionDeportiva: {
                                     ...torneo.configuracionDeportiva,
@@ -4024,7 +4045,7 @@ export default function TorneosTS({
                             disabled={bloquearEstructuraPorInicio}
                             value={eq.grupo || gruposDisponibles[0]}
                             onChange={(e) =>
-                              guardarTorneo({
+                              editarBorradorTorneo({
                                 ...torneo,
                                 equipos: torneo.equipos.map((x) => (x.id === eq.id ? { ...x, grupo: e.target.value } : x))
                               })
@@ -4048,7 +4069,7 @@ export default function TorneosTS({
                         type="checkbox"
                         checked={Boolean(torneo.reglasJuego?.penaltisEnEmpate)}
                         onChange={(e) =>
-                          guardarTorneo({
+                          editarBorradorTorneo({
                             ...torneo,
                             reglasJuego: { ...torneo.reglasJuego, penaltisEnEmpate: e.target.checked }
                           })
@@ -4061,7 +4082,7 @@ export default function TorneosTS({
                         type="checkbox"
                         checked={Boolean(torneo.reglasJuego?.modulosActivos?.carneDigitalQR)}
                         onChange={(e) =>
-                          guardarTorneo({
+                          editarBorradorTorneo({
                             ...torneo,
                             reglasJuego: {
                               ...torneo.reglasJuego,
@@ -4079,7 +4100,7 @@ export default function TorneosTS({
                       <input
                         type="checkbox"
                         checked={Boolean(torneo.inscripcionesAbiertas)}
-                        onChange={(e) => guardarTorneo({ ...torneo, inscripcionesAbiertas: e.target.checked })}
+                        onChange={(e) => editarBorradorTorneo({ ...torneo, inscripcionesAbiertas: e.target.checked })}
                       />
                       Mostrar en directorio de Inscripciones Abiertas
                     </label>
@@ -4093,7 +4114,7 @@ export default function TorneosTS({
                       type="checkbox"
                       checked={Boolean(torneo.transmisionEnVivo?.activa)}
                       onChange={(e) =>
-                        guardarTorneo({
+                        editarBorradorTorneo({
                           ...torneo,
                           transmisionEnVivo: { ...torneo.transmisionEnVivo, activa: e.target.checked }
                         })
@@ -4106,7 +4127,7 @@ export default function TorneosTS({
                     placeholder="Pega aquí el enlace del video en vivo (https://youtube.com/...)"
                     value={torneo.transmisionEnVivo?.urlTransmision || ""}
                     onChange={(e) =>
-                      guardarTorneo({
+                      editarBorradorTorneo({
                         ...torneo,
                         transmisionEnVivo: { ...torneo.transmisionEnVivo, urlTransmision: e.target.value }
                       })
@@ -4129,7 +4150,7 @@ export default function TorneosTS({
                         setUploading(true);
                         try {
                           const url = await uploadMediaToCloudinary(e.target.files[0], `torneosts/${slugActivo}/logo`, "logo");
-                          guardarTorneo({ ...torneo, identidad: { ...torneo.identidad, logoUrl: url } });
+                          editarBorradorTorneo({ ...torneo, identidad: { ...torneo.identidad, logoUrl: url } });
                         } finally {
                           setUploading(false);
                         }
@@ -4148,7 +4169,7 @@ export default function TorneosTS({
                               type="checkbox"
                               checked={Boolean(actual.activa)}
                               onChange={(e) =>
-                                guardarTorneo({
+                                editarBorradorTorneo({
                                   ...torneo,
                                   identidad: {
                                     ...torneo.identidad,
@@ -4167,7 +4188,7 @@ export default function TorneosTS({
                               placeholder={`https://${red}.com/...`}
                               value={actual.url || ""}
                               onChange={(e) =>
-                                guardarTorneo({
+                                editarBorradorTorneo({
                                   ...torneo,
                                   identidad: {
                                     ...torneo.identidad,
@@ -4186,6 +4207,27 @@ export default function TorneosTS({
                     })}
                   </div>
                 </div>
+                <div className="flex justify-end gap-3 pt-2">
+                  {hayCambiosSinGuardar && (
+                    <button
+                      type="button"
+                      onClick={descartarCambiosBorrador}
+                      className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300"
+                    >
+                      Descartar Cambios
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await guardarTorneo(torneo);
+                      alert("✓ Configuración del torneo guardada.");
+                    }}
+                    className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black shadow-lg shadow-emerald-500/20"
+                  >
+                    💾 Guardar Configuración del Torneo
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -4203,6 +4245,36 @@ export default function TorneosTS({
           )}
         </div>
       </main>
+
+      
+      {/* Barra Flotante de Guardado Confirmado (Evita cambios accidentales) */}
+      {isAdmin && hayCambiosSinGuardar && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[95%] max-w-xl bg-slate-900 border-2 border-amber-500 rounded-2xl px-4 py-3 shadow-2xl flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs">
+            <p className="font-black text-amber-400">Tienes cambios sin guardar</p>
+            <p className="text-slate-300 text-[11px]">Confirma para aplicar las modificaciones en el torneo.</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={descartarCambiosBorrador}
+              className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300"
+            >
+              Descartar
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await guardarTorneo(torneo);
+                alert("✓ Cambios guardados correctamente.");
+              }}
+              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black shadow-lg shadow-emerald-500/20"
+            >
+              💾 Guardar Cambios
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Modal Autenticación Organizador / Usuario Demo */}
       {showPinModal && (
@@ -4259,7 +4331,7 @@ export default function TorneosTS({
               const actualizados = (torneo.movimientosTesoreria || []).map((m) =>
                 m.id === editMovModal.id ? { ...editMovModal, monto: Number(editMovModal.monto) } : m
               );
-              guardarTorneo({ ...torneo, movimientosTesoreria: actualizados });
+              editarBorradorTorneo({ ...torneo, movimientosTesoreria: actualizados });
               setEditMovModal(null);
             }}
             className="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-6 space-y-3 text-xs"
@@ -4387,7 +4459,7 @@ export default function TorneosTS({
                   const actualizados = (torneo.partidos || []).map((p) =>
                     p.id === marcadorModal.id ? { ...marcadorModal, estado: "jugado" } : p
                   );
-                  guardarTorneo({ ...torneo, partidos: actualizados });
+                  editarBorradorTorneo({ ...torneo, partidos: actualizados });
                   setMarcadorModal(null);
                 }}
                 className="flex-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black"
