@@ -146,6 +146,192 @@ const DEMO_TOURNAMENT_DATA = {
   partidos: []
 };
 
+
+// Torneo Oficial en Producción (?torneo=copa-navidad-arborizadora) — Datos reales extraídos del fixture
+const COPA_NAVIDAD_DATA = {
+  identidad: {
+    nombreTorneo: "Copa Navidad · Cancha Arborizadora Baja",
+    nombreBloqueado: true,
+    organizador: "William Ortegón y Jackson Cruz (Torneos WJ)",
+    frase: "Honestidad, Seriedad y Cumplimiento · Deporte, Amistad y Pasión",
+    celularContacto: "3017610238",
+    celularSecundario: "3142803516",
+    colorPrimario: "#10b981",
+    logoUrl: "",
+    redesSociales: {
+      instagram: { activa: false, url: "" },
+      facebook: { activa: true, url: "https://facebook.com" },
+      tiktok: { activa: true, url: "https://tiktok.com" },
+      youtube: { activa: false, url: "" },
+      x_twitter: { activa: false, url: "" },
+      kick_twitch: { activa: false, url: "" }
+    },
+    patrocinadores: [
+      { id: "pat_silky", nombre: "Silky Sport", logoUrl: "", enlaceWhatsapp: "" }
+    ]
+  },
+  ciudad: "Bogotá",
+  sedes: [
+    {
+      id: "sede_arb",
+      nombre: "Cancha Arborizadora Baja",
+      direccion: "Arborizadora Baja, Ciudad Bolívar, Bogotá",
+      mapsUrl: "https://maps.google.com/?q=Arborizadora+Baja+Bogota",
+      wazeUrl: "https://waze.com/ul?q=Arborizadora+Baja+Bogota"
+    }
+  ],
+  inscripcionesAbiertas: false,
+  valorInscripcion: "$400.000",
+  pinAdmin: "2026",
+  configuracionDeportiva: {
+    modalidadFutbol: "banquitas",
+    categoria: "veteranos_35",
+    rama: "Masculino",
+    numeroEquiposObjetivo: 16,
+    numeroGrupos: 2,
+    fasesTorneo: "grupos_y_llaves_ida_vuelta",
+    maxJugadoresPorEquipo: 12,
+    permitirExcepcionesEdad: false,
+    cantidadExcepcionesEdad: 0,
+    edadMinimaExcepcion: null
+  },
+  reglasJuego: {
+    puntosVictoria: 3,
+    puntosEmpate: 1,
+    penaltisEnEmpate: true,
+    puntosExtraPenaltis: 1,
+    cobroTarjetasHabilitado: true,
+    tarifasTesoreria: {
+      valorInscripcion: 400000,
+      valorArbitraje: 35000,
+      multaAmarilla: 5000,
+      multaAzul: 10000,
+      multaRoja: 15000
+    },
+    modulosActivos: {
+      tesoreria: true,
+      estadisticasPro: true,
+      planillasBlindadas: true,
+      carneDigitalQR: true
+    }
+  },
+  suscripcion: {
+    modo: "plan_pago",
+    estado: "activo",
+    fechaInicio: "2026-11-01T00:00:00Z",
+    fechaVencimiento: "2027-11-01T00:00:00Z",
+    diasPruebaTotal: 30,
+    maxEquiposPorTorneo: 32
+  },
+  transmisionEnVivo: {
+    activa: false,
+    plataforma: "facebook",
+    urlTransmision: "",
+    tituloTransmision: "Copa Navidad · Cancha Arborizadora Baja"
+  },
+  comunicados: [
+    {
+      id: "com_cn_1",
+      categoria: "Reglamento",
+      titulo: "Premiación Oficial, Tarifas y Cierre 18 de Diciembre",
+      descripcion:
+        "Inscripción: $400.000 | Arbitraje: $70.000 por encuentro ($35.000 por equipo). Premiación: Campeón $6.000.000 · Subcampeón $2.500.000 · Tercer puesto $1.000.000 · Cuarto puesto $1.000.000. Equipo con 2 W queda eliminado. Cierre proyectado el 18 de diciembre; presentarse uniformados con camiseta numerada.",
+      fechaEvento: "2026-12-18",
+      destacado: true
+    },
+    {
+      id: "com_cn_2",
+      categoria: "Fecha Especial",
+      titulo: "Sistema de Clasificación: Primera Ronda (12), Tercera Ronda (6) y Tapazo",
+      descripcion:
+        "Clasifican 6 equipos por grupo a Primera Ronda (Ida y Vuelta: 1°A vs 6°B, 2°A vs 5°B, 3°A vs 4°B, 4°A vs 3°B, 5°A vs 2°B, 6°A vs 1°B). Luego Tercera Ronda (6 equipos ida y vuelta): los 3 ganadores avanzan directo y los 3 perdedores disputan un Tapazo (sale 1 eliminado y los 2 restantes juegan partido extra por el 4° cupo a Cruzados).",
+      fechaEvento: "2026-12-12",
+      destacado: true
+    }
+  ],
+  movimientosTesoreria: [],
+  equipos: [
+    { id: "eq_a1", nombre: "Foráneos", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_a2", nombre: "La Recocha", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_a3", nombre: "Evolución", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_a4", nombre: "Los de Lain", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_a5", nombre: "Azafatas Club Venecia", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_a6", nombre: "Importaciones Fénix", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_a7", nombre: "Juventus FC", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_a8", nombre: "Los Z FC", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_b1", nombre: "Angel Lujos", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_b2", nombre: "La Suprema G E R-Y", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_b3", nombre: "Q Antico", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_b4", nombre: "Bremen", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_b5", nombre: "Yellows Cars", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_b6", nombre: "Combo de Carlos", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_b7", nombre: "Combo de Jhon's", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_b8", nombre: "La Concordia", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_vg", nombre: "Vieja Guardia", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] }
+  ],
+  partidos: [
+    // FECHA 1 (10 al 13 de Noviembre de 2026)
+    { id: "cn_f1_01", jornada: "Fecha 1", grupo: "B", fecha: "2026-11-10", hora: "19:20", cancha: "Cancha Arborizadora Baja", localId: "eq_b7", visitanteId: "eq_b4", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_02", jornada: "Fecha 1", grupo: "A", fecha: "2026-11-10", hora: "20:10", cancha: "Cancha Arborizadora Baja", localId: "eq_a1", visitanteId: "eq_a2", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_03", jornada: "Fecha 1", grupo: "A", fecha: "2026-11-10", hora: "21:00", cancha: "Cancha Arborizadora Baja", localId: "eq_a1", visitanteId: "eq_vg", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_04", jornada: "Fecha 1", grupo: "A", fecha: "2026-11-11", hora: "19:20", cancha: "Cancha Arborizadora Baja", localId: "eq_a5", visitanteId: "eq_a4", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_05", jornada: "Fecha 1", grupo: "A", fecha: "2026-11-11", hora: "20:10", cancha: "Cancha Arborizadora Baja", localId: "eq_a3", visitanteId: "eq_a7", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_06", jornada: "Fecha 1", grupo: "B", fecha: "2026-11-11", hora: "21:00", cancha: "Cancha Arborizadora Baja", localId: "eq_b6", visitanteId: "eq_b8", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_07", jornada: "Fecha 1", grupo: "B", fecha: "2026-11-12", hora: "19:20", cancha: "Cancha Arborizadora Baja", localId: "eq_b5", visitanteId: "eq_b3", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_08", jornada: "Fecha 1", grupo: "A", fecha: "2026-11-12", hora: "20:10", cancha: "Cancha Arborizadora Baja", localId: "eq_a6", visitanteId: "eq_a3", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_09", jornada: "Fecha 1", grupo: "A", fecha: "2026-11-12", hora: "21:00", cancha: "Cancha Arborizadora Baja", localId: "eq_a6", visitanteId: "eq_vg", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_10", jornada: "Fecha 1", grupo: "A", fecha: "2026-11-13", hora: "19:20", cancha: "Cancha Arborizadora Baja", localId: "eq_a2", visitanteId: "eq_a7", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_11", jornada: "Fecha 1", grupo: "B", fecha: "2026-11-13", hora: "20:10", cancha: "Cancha Arborizadora Baja", localId: "eq_b6", visitanteId: "eq_b2", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_12", jornada: "Fecha 1", grupo: "B", fecha: "2026-11-13", hora: "21:00", cancha: "Cancha Arborizadora Baja", localId: "eq_b4", visitanteId: "eq_b1", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+
+    // FECHA 2 (17 al 20 de Noviembre de 2026)
+    { id: "cn_f2_01", jornada: "Fecha 2", grupo: "A", fecha: "2026-11-17", hora: "19:20", cancha: "Cancha Arborizadora Baja", localId: "eq_a2", visitanteId: "eq_a4", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f2_02", jornada: "Fecha 2", grupo: "A", fecha: "2026-11-17", hora: "20:10", cancha: "Cancha Arborizadora Baja", localId: "eq_a7", visitanteId: "eq_a4", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f2_03", jornada: "Fecha 2", grupo: "B", fecha: "2026-11-17", hora: "21:00", cancha: "Cancha Arborizadora Baja", localId: "eq_b1", visitanteId: "eq_b3", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f2_04", jornada: "Fecha 2", grupo: "B", fecha: "2026-11-18", hora: "19:20", cancha: "Cancha Arborizadora Baja", localId: "eq_b6", visitanteId: "eq_b4", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f2_05", jornada: "Fecha 2", grupo: "A", fecha: "2026-11-18", hora: "20:10", cancha: "Cancha Arborizadora Baja", localId: "eq_a3", visitanteId: "eq_a1", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f2_06", jornada: "Fecha 2", grupo: "A", fecha: "2026-11-18", hora: "21:00", cancha: "Cancha Arborizadora Baja", localId: "eq_a7", visitanteId: "eq_a1", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f2_07", jornada: "Fecha 2", grupo: "A", fecha: "2026-11-19", hora: "19:20", cancha: "Cancha Arborizadora Baja", localId: "eq_a6", visitanteId: "eq_a2", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f2_08", jornada: "Fecha 2", grupo: "B", fecha: "2026-11-19", hora: "20:10", cancha: "Cancha Arborizadora Baja", localId: "eq_b1", visitanteId: "eq_b2", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f2_09", jornada: "Fecha 2", grupo: "B", fecha: "2026-11-19", hora: "21:00", cancha: "Cancha Arborizadora Baja", localId: "eq_b7", visitanteId: "eq_b2", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f2_10", jornada: "Fecha 2", grupo: "A", fecha: "2026-11-20", hora: "19:10", cancha: "Cancha Arborizadora Baja", localId: "eq_a5", visitanteId: "eq_a6", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f2_11", jornada: "Fecha 2", grupo: "A", fecha: "2026-11-20", hora: "20:00", cancha: "Cancha Arborizadora Baja", localId: "eq_a5", visitanteId: "eq_a8", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f2_12", jornada: "Fecha 2", grupo: "B", fecha: "2026-11-20", hora: "20:50", cancha: "Cancha Arborizadora Baja", localId: "eq_b5", visitanteId: "eq_b8", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f2_13", jornada: "Fecha 2", grupo: "B", fecha: "2026-11-20", hora: "21:40", cancha: "Cancha Arborizadora Baja", localId: "eq_b5", visitanteId: "eq_b7", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+
+    // FECHA 3 (24 al 27 de Noviembre de 2026)
+    { id: "cn_f3_01", jornada: "Fecha 3", grupo: "B", fecha: "2026-11-24", hora: "19:20", cancha: "Cancha Arborizadora Baja", localId: "eq_b2", visitanteId: "eq_b4", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f3_02", jornada: "Fecha 3", grupo: "B", fecha: "2026-11-24", hora: "20:10", cancha: "Cancha Arborizadora Baja", localId: "eq_b2", visitanteId: "eq_b8", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f3_03", jornada: "Fecha 3", grupo: "A", fecha: "2026-11-24", hora: "21:00", cancha: "Cancha Arborizadora Baja", localId: "eq_a6", visitanteId: "eq_a7", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f3_04", jornada: "Fecha 3", grupo: "B", fecha: "2026-11-25", hora: "19:20", cancha: "Cancha Arborizadora Baja", localId: "eq_b6", visitanteId: "eq_b3", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f3_05", jornada: "Fecha 3", grupo: "A", fecha: "2026-11-25", hora: "20:10", cancha: "Cancha Arborizadora Baja", localId: "eq_a3", visitanteId: "eq_a2", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f3_06", jornada: "Fecha 3", grupo: "A", fecha: "2026-11-25", hora: "21:00", cancha: "Cancha Arborizadora Baja", localId: "eq_a4", visitanteId: "eq_a1", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f3_07", jornada: "Fecha 3", grupo: "B", fecha: "2026-11-26", hora: "19:20", cancha: "Cancha Arborizadora Baja", localId: "eq_b3", visitanteId: "eq_b4", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f3_08", jornada: "Fecha 3", grupo: "A", fecha: "2026-11-26", hora: "20:10", cancha: "Cancha Arborizadora Baja", localId: "eq_a2", visitanteId: "eq_a8", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f3_09", jornada: "Fecha 3", grupo: "B", fecha: "2026-11-26", hora: "21:00", cancha: "Cancha Arborizadora Baja", localId: "eq_b7", visitanteId: "eq_b8", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f3_10", jornada: "Fecha 3", grupo: "A", fecha: "2026-11-27", hora: "19:20", cancha: "Cancha Arborizadora Baja", localId: "eq_a5", visitanteId: "eq_a7", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f3_11", jornada: "Fecha 3", grupo: "A", fecha: "2026-11-27", hora: "20:10", cancha: "Cancha Arborizadora Baja", localId: "eq_a5", visitanteId: "eq_a3", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f3_12", jornada: "Fecha 3", grupo: "B", fecha: "2026-11-27", hora: "21:00", cancha: "Cancha Arborizadora Baja", localId: "eq_b5", visitanteId: "eq_b1", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+
+    // FECHA 4 (1 al 4 de Diciembre de 2026)
+    { id: "cn_f4_01", jornada: "Fecha 4", grupo: "B", fecha: "2026-12-01", hora: "19:20", cancha: "Cancha Arborizadora Baja", localId: "eq_b6", visitanteId: "eq_b7", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f4_02", jornada: "Fecha 4", grupo: "A", fecha: "2026-12-01", hora: "20:10", cancha: "Cancha Arborizadora Baja", localId: "eq_a1", visitanteId: "eq_a6", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f4_03", jornada: "Fecha 4", grupo: "A", fecha: "2026-12-01", hora: "21:00", cancha: "Cancha Arborizadora Baja", localId: "eq_a1", visitanteId: "eq_a8", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f4_04", jornada: "Fecha 4", grupo: "B", fecha: "2026-12-02", hora: "19:10", cancha: "Cancha Arborizadora Baja", localId: "eq_b2", visitanteId: "eq_b3", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f4_05", jornada: "Fecha 4", grupo: "B", fecha: "2026-12-02", hora: "20:00", cancha: "Cancha Arborizadora Baja", localId: "eq_b2", visitanteId: "eq_b5", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f4_06", jornada: "Fecha 4", grupo: "A", fecha: "2026-12-02", hora: "20:50", cancha: "Cancha Arborizadora Baja", localId: "eq_a3", visitanteId: "eq_a4", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f4_07", jornada: "Fecha 4", grupo: "A", fecha: "2026-12-02", hora: "21:40", cancha: "Cancha Arborizadora Baja", localId: "eq_a6", visitanteId: "eq_a4", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f4_08", jornada: "Fecha 4", grupo: "A", fecha: "2026-12-03", hora: "19:10", cancha: "Cancha Arborizadora Baja", localId: "eq_a2", visitanteId: "eq_a5", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f4_09", jornada: "Fecha 4", grupo: "A", fecha: "2026-12-03", hora: "20:00", cancha: "Cancha Arborizadora Baja", localId: "eq_a7", visitanteId: "eq_a8", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f4_10", jornada: "Fecha 4", grupo: "B", fecha: "2026-12-03", hora: "20:50", cancha: "Cancha Arborizadora Baja", localId: "eq_b8", visitanteId: "eq_b1", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f4_11", jornada: "Fecha 4", grupo: "B", fecha: "2026-12-03", hora: "21:40", cancha: "Cancha Arborizadora Baja", localId: "eq_b8", visitanteId: "eq_b4", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f4_12", jornada: "Fecha 4", grupo: "B", fecha: "2026-12-04", hora: "19:10", cancha: "Cancha Arborizadora Baja", localId: "eq_b6", visitanteId: "eq_b5", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f4_13", jornada: "Fecha 4", grupo: "A", fecha: "2026-12-04", hora: "20:00", cancha: "Cancha Arborizadora Baja", localId: "eq_a3", visitanteId: "eq_a8", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f4_14", jornada: "Fecha 4", grupo: "B", fecha: "2026-12-04", hora: "20:50", cancha: "Cancha Arborizadora Baja", localId: "eq_b3", visitanteId: "eq_b7", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f4_15", jornada: "Fecha 4", grupo: "B", fecha: "2026-12-04", hora: "21:40", cancha: "Cancha Arborizadora Baja", localId: "eq_b1", visitanteId: "eq_b7", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" }
+  ]
+};
+
 const getEmbedUrl = (url) => {
   if (!url) return "";
   if (url.includes("youtube.com/watch?v=")) {
@@ -320,6 +506,9 @@ export default function TorneosTS({
       } else if (slugNormalizado === "cop") {
         await setDoc(ref, DEMO_TOURNAMENT_DATA);
         setTorneo({ slug: "cop", ...DEMO_TOURNAMENT_DATA });
+      } else if (slugNormalizado === "copa-navidad-arborizadora") {
+        await setDoc(ref, COPA_NAVIDAD_DATA);
+        setTorneo({ slug: "copa-navidad-arborizadora", ...COPA_NAVIDAD_DATA });
       } else {
         setTorneo({
           slug: slugNormalizado,
@@ -751,6 +940,16 @@ export default function TorneosTS({
               className="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-xs font-black text-cyan-300"
             >
               ↺ Limpiar Demo (?torneo=cop)
+            </button>
+            <button
+              onClick={async () => {
+                if (!confirm("¿Cargar/Actualizar toda la programación oficial (Fechas 1 a 4 y equipos) en ?torneo=copa-navidad-arborizadora?")) return;
+                await setDoc(doc(db, "tournaments", "copa-navidad-arborizadora"), COPA_NAVIDAD_DATA);
+                alert("¡Copa Navidad · Arborizadora Baja actualizada en producción con todas las fechas y equipos!");
+              }}
+              className="px-3.5 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-xs font-black text-indigo-300"
+            >
+              🏆 Cargar Datos Copa Navidad
             </button>
             <button
               onClick={abrirNuevoTorneoMaster}
