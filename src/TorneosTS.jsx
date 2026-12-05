@@ -43,21 +43,21 @@ const CATEGORIAS_LABELS = {
 
 const CATEGORIAS_EDAD_MINIMA = ["veteranos_35", "veteranos_40", "master_45"];
 
-// Torneo Demo Oficial ("cop") con fechas, resultados y puntuaciones limpiados desde cero
+// Torneo Demo Oficial ("cop") — Totalmente limpio (0 equipos, 0 fechas, 0 datos) para pruebas desde cero
 const DEMO_TOURNAMENT_DATA = {
   identidad: {
-    nombreTorneo: "Copa Navidad · Arborizadora Baja",
+    nombreTorneo: "Torneo Demo Oficial · TorneosTS",
     nombreBloqueado: true,
-    organizador: "TorneosTS Demo",
-    frase: "Banquitas · Cancha Arborizadora Baja",
+    organizador: "Entorno de Pruebas",
+    frase: "Prueba libre de creación de equipos, sorteo, fechas, planillas y tesorería",
     celularContacto: "3000000000",
     colorPrimario: "#10b981",
     logoUrl: "",
     redesSociales: {
-      instagram: { activa: true, url: "https://instagram.com" },
-      facebook: { activa: true, url: "https://facebook.com" },
+      instagram: { activa: false, url: "" },
+      facebook: { activa: false, url: "" },
       tiktok: { activa: false, url: "" },
-      youtube: { activa: true, url: "https://youtube.com" },
+      youtube: { activa: false, url: "" },
       x_twitter: { activa: false, url: "" },
       kick_twitch: { activa: false, url: "" }
     },
@@ -66,11 +66,11 @@ const DEMO_TOURNAMENT_DATA = {
   ciudad: "Bogotá",
   sedes: [
     {
-      id: "sede_arb",
-      nombre: "Cancha Arborizadora Baja",
-      direccion: "Ciudad Bolívar, Bogotá",
-      mapsUrl: "https://maps.google.com/?q=Arborizadora+Baja+Bogota",
-      wazeUrl: "https://waze.com/ul?q=Arborizadora+Baja+Bogota"
+      id: "sede_demo",
+      nombre: "Cancha Principal Demo",
+      direccion: "Bogotá",
+      mapsUrl: "",
+      wazeUrl: ""
     }
   ],
   inscripcionesAbiertas: true,
@@ -79,13 +79,13 @@ const DEMO_TOURNAMENT_DATA = {
   usuarioDemo: "demo",
   configuracionDeportiva: {
     modalidadFutbol: "banquitas",
-    categoria: "veteranos_40",
+    categoria: "unica",
     rama: "Masculino",
     numeroEquiposObjetivo: 16,
     numeroGrupos: 2,
     fasesTorneo: "grupos_y_llaves_ida_vuelta",
     maxJugadoresPorEquipo: 12,
-    permitirExcepcionesEdad: true,
+    permitirExcepcionesEdad: false,
     cantidadExcepcionesEdad: 2,
     edadMinimaExcepcion: 38
   },
@@ -121,28 +121,11 @@ const DEMO_TOURNAMENT_DATA = {
     activa: false,
     plataforma: "youtube",
     urlTransmision: "",
-    tituloTransmision: "Jornada Dominical en Vivo · Arborizadora Baja"
+    tituloTransmision: ""
   },
   comunicados: [],
   movimientosTesoreria: [],
-  equipos: [
-    { id: "eq_a1", nombre: "Foráneos", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_a2", nombre: "La Recocha", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_a3", nombre: "Evolución", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_a4", nombre: "Los de Lain", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_a5", nombre: "Azafatas Club Venecia", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_a6", nombre: "Importaciones Fénix", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_a7", nombre: "Juventus FC", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_a8", nombre: "Los Z FC", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_b1", nombre: "Angel Lujos", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_b2", nombre: "La Suprema G E R-Y", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_b3", nombre: "Q Antico", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_b4", nombre: "Bremen", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_b5", nombre: "Yellows Cars", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_b6", nombre: "Combo de Carlos", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_b7", nombre: "Combo de Jhon's", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_b8", nombre: "La Concordia", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] }
-  ],
+  equipos: [],
   partidos: []
 };
 
@@ -297,7 +280,7 @@ export default function TorneosTS({
   });
 
   useEffect(() => {
-    const slugNormalizado = initialSlug === "copa-navidad-arborizadora" ? "cop" : initialSlug;
+    const slugNormalizado = initialSlug;
     const savedAuth =
       sessionStorage.getItem(`torneosts_auth_${slugNormalizado}`) ||
       sessionStorage.getItem("torneosts_master_auth");
@@ -465,7 +448,7 @@ export default function TorneosTS({
     return all.filter((p) => p.jornada === filtroJornada);
   }, [torneo, filtroJornada]);
 
-  const slugActivo = torneo?.slug || (initialSlug === "copa-navidad-arborizadora" ? "cop" : initialSlug);
+  const slugActivo = torneo?.slug || initialSlug;
 
   const guardarTorneo = async (updated) => {
     const { slug, ...payload } = updated;
@@ -750,7 +733,7 @@ export default function TorneosTS({
               onClick={handleReiniciarDemoDesdeCero}
               className="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-xs font-black text-cyan-300"
             >
-              ↺ Limpiar Demo Copa Navidad
+              ↺ Limpiar Demo (?torneo=cop)
             </button>
             <button
               onClick={abrirNuevoTorneoMaster}
