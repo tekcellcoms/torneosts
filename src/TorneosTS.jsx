@@ -451,7 +451,8 @@ export default function TorneosTS({
     categoria: "Fecha Especial",
     titulo: "",
     descripcion: "",
-    fechaEvento: ""
+    fechaEvento: "",
+    imagenUrl: ""
   });
   const [jugadorForm, setJugadorForm] = useState({
     equipoId: initialEquipoId || "",
@@ -1715,6 +1716,7 @@ export default function TorneosTS({
                   >
                     <option value="grupos_y_eliminacion_directa">Grupos + Eliminación Directa</option>
                     <option value="grupos_y_llaves_ida_vuelta">Grupos + Llaves Ida y Vuelta</option>
+                    <option value="liga_partidos_aleatorios">Liga (Tabla Única · X Partidos Aleatorios)</option>
                     <option value="todos_contra_todos_final">Todos contra Todos + Gran Final</option>
                     <option value="eliminacion_directa_pura">Eliminación Directa Pura</option>
                   </select>
@@ -2094,36 +2096,98 @@ export default function TorneosTS({
   const generarFechasSugeridas = () => {
     const partidosAll = torneo.partidos || [];
     const equiposAll = torneo.equipos || [];
-    const gruposMap = {};
-    equiposAll.forEach((eq) => {
-      const g = eq.grupo || "General";
-      if (!gruposMap[g]) gruposMap[g] = [];
-      gruposMap[g].push(eq);
-    });
+    if (equiposAll.length < 2) {
+      alert("Inscribe al menos 2 equipos para generar programación sugerida.");
+      return;
+    }
+
+    const esLigaAleatoria =
+      torneo.configuracionDeportiva?.fasesTorneo === "liga_partidos_aleatorios" ||
+      (equiposAll.length > 20 && Number(torneo.configuracionDeportiva?.numeroGrupos ?? 2) === 1);
+    const metaPartidosLiga = Number(torneo.configuracionDeportiva?.partidosPorEquipoLiga ?? 10);
 
     const paresExistentes = new Set();
+    const conteoPartidosEquipo = {};
+    const historialHorasEquipo = {};
+
+    equiposAll.forEach((eq) => {
+      conteoPartidosEquipo[eq.id] = 0;
+      historialHorasEquipo[eq.id] = {};
+    });
+
     partidosAll.forEach((p) => {
       const key = [p.localId, p.visitanteId].sort().join("_");
       paresExistentes.add(key);
-    });
-
-    const faltantes = [];
-    Object.entries(gruposMap).forEach(([g, lista]) => {
-      for (let i = 0; i < lista.length; i++) {
-        for (let j = i + 1; j < lista.length; j++) {
-          const a = lista[i];
-          const b = lista[j];
-          const key = [a.id, b.id].sort().join("_");
-          if (!paresExistentes.has(key)) {
-            faltantes.push({ grupo: g, localId: a.id, visitanteId: b.id });
-            paresExistentes.add(key);
-          }
+      if (conteoPartidosEquipo[p.localId] !== undefined) conteoPartidosEquipo[p.localId] += 1;
+      if (conteoPartidosEquipo[p.visitanteId] !== undefined) conteoPartidosEquipo[p.visitanteId] += 1;
+      if (p.hora) {
+        if (historialHorasEquipo[p.localId]) {
+          historialHorasEquipo[p.localId][p.hora] = (historialHorasEquipo[p.localId][p.hora] || 0) + 1;
+        }
+        if (historialHorasEquipo[p.visitanteId]) {
+          historialHorasEquipo[p.visitanteId][p.hora] = (historialHorasEquipo[p.visitanteId][p.hora] || 0) + 1;
         }
       }
     });
 
+    const faltantes = [];
+
+    if (esLigaAleatoria) {
+      // Modo Liga: cada equipo completa hasta metaPartidosLiga (ej. 10) partidos aleatorios sin repetir rival
+      const candidatos = [...equiposAll];
+      let progreso = true;
+      while (progreso) {
+        progreso = false;
+        candidatos.sort((a, b) => (conteoPartidosEquipo[a.id] || 0) - (conteoPartidosEquipo[b.id] || 0));
+        for (let i = 0; i < candidatos.length; i++) {
+          const a = candidatos[i];
+          if ((conteoPartidosEquipo[a.id] || 0) >= metaPartidosLiga) continue;
+
+          const posiblesRivales = candidatos
+            .filter((b) => {
+              if (b.id === a.id) return false;
+              if ((conteoPartidosEquipo[b.id] || 0) >= metaPartidosLiga) return false;
+              const key = [a.id, b.id].sort().join("_");
+              return !paresExistentes.has(key);
+            })
+            .sort(() => Math.random() - 0.5);
+
+          if (posiblesRivales.length > 0) {
+            const b = posiblesRivales[0];
+            const key = [a.id, b.id].sort().join("_");
+            paresExistentes.add(key);
+            conteoPartidosEquipo[a.id] = (conteoPartidosEquipo[a.id] || 0) + 1;
+            conteoPartidosEquipo[b.id] = (conteoPartidosEquipo[b.id] || 0) + 1;
+            faltantes.push({ grupo: "General", localId: a.id, visitanteId: b.id });
+            progreso = true;
+          }
+        }
+      }
+    } else {
+      const gruposMap = {};
+      equiposAll.forEach((eq) => {
+        const g = eq.grupo || "General";
+        if (!gruposMap[g]) gruposMap[g] = [];
+        gruposMap[g].push(eq);
+      });
+
+      Object.entries(gruposMap).forEach(([g, lista]) => {
+        for (let i = 0; i < lista.length; i++) {
+          for (let j = i + 1; j < lista.length; j++) {
+            const a = lista[i];
+            const b = lista[j];
+            const key = [a.id, b.id].sort().join("_");
+            if (!paresExistentes.has(key)) {
+              faltantes.push({ grupo: g, localId: a.id, visitanteId: b.id });
+              paresExistentes.add(key);
+            }
+          }
+        }
+      });
+    }
+
     if (faltantes.length === 0) {
-      alert("No hay cruces pendientes por sugerir en los grupos actuales.");
+      alert("No hay cruces pendientes por sugerir con la configuración actual.");
       return;
     }
 
@@ -2132,31 +2196,94 @@ export default function TorneosTS({
       return m ? Math.max(max, Number(m[0])) : max;
     }, 0);
 
-    const porPartidoTurno = 4;
-    const turnos = ["19:20", "20:10", "21:00", "21:40"];
-    const baseDate = new Date();
-    const sedeDef = torneo.sedes?.[0]?.nombre || "Cancha Principal";
+    // Horarios oficiales cada 50 minutos según el día de la semana:
+    // Martes (2) a Viernes (5): 19:00, 19:50, 20:40, 21:30
+    // Sábado (6): 17:00, 17:50, 18:40, 19:30, 20:20, 21:10, 22:00
+    // Domingo (0): 09:00, 09:50, 10:40, 11:30, 12:20, 13:10, 14:00, 14:50, 15:40, 16:30, 17:20
+    const obtenerTurnosPorDiaSemana = (dayOfWeek) => {
+      if (dayOfWeek === 6) {
+        return ["17:00", "17:50", "18:40", "19:30", "20:20", "21:10", "22:00"];
+      }
+      if (dayOfWeek === 0) {
+        return ["09:00", "09:50", "10:40", "11:30", "12:20", "13:10", "14:00", "14:50", "15:40", "16:30", "17:20"];
+      }
+      return ["19:00", "19:50", "20:40", "21:30"];
+    };
 
-    const sugeridos = faltantes.map((item, idx) => {
-      const bloqueIdx = Math.floor(idx / porPartidoTurno);
-      const slotIdx = idx % porPartidoTurno;
-      const fechaObj = new Date(baseDate.getTime() + (bloqueIdx + 1) * 7 * 86400000);
-      return {
-        id: `sug_${Date.now()}_${idx}`,
-        jornada: `Fecha ${maxNumFecha + bloqueIdx + 1} (Sugerida)`,
-        jornadaOficial: `Fecha ${maxNumFecha + bloqueIdx + 1}`,
-        grupo: item.grupo,
-        fecha: fechaObj.toISOString().split("T")[0],
-        hora: turnos[slotIdx] || "20:00",
+    // Generar calendario de días válidos (Martes a Domingo) a partir de mañana
+    const diasCalendario = [];
+    let cursorFecha = new Date();
+    cursorFecha.setDate(cursorFecha.getDate() + 1);
+    while (diasCalendario.length < 40) {
+      const dow = cursorFecha.getDay();
+      if (dow !== 1) {
+        diasCalendario.push({
+          fechaStr: cursorFecha.toISOString().split("T")[0],
+          turnosLibres: [...obtenerTurnosPorDiaSemana(dow)]
+        });
+      }
+      cursorFecha.setDate(cursorFecha.getDate() + 1);
+    }
+
+    const sedeDef = torneo.sedes?.[0]?.nombre || "Cancha Principal";
+    const pendientes = [...faltantes];
+    const sugeridos = [];
+    let diaIdx = 0;
+    let contadorFecha = maxNumFecha + 1;
+    let partidosEnFechaActual = 0;
+
+    while (pendientes.length > 0 && diaIdx < diasCalendario.length) {
+      const diaActual = diasCalendario[diaIdx];
+      if (diaActual.turnosLibres.length === 0) {
+        diaIdx += 1;
+        continue;
+      }
+
+      const partido = pendientes.shift();
+
+      // Rotación de horarios: elegir entre los turnos libres del día aquel en que ambos equipos hayan jugado menos veces
+      let mejorTurnoIdx = 0;
+      let menorRepeticion = Infinity;
+      diaActual.turnosLibres.forEach((horaCandidata, idxTurno) => {
+        const repLocal = historialHorasEquipo[partido.localId]?.[horaCandidata] || 0;
+        const repVis = historialHorasEquipo[partido.visitanteId]?.[horaCandidata] || 0;
+        const puntaje = repLocal + repVis;
+        if (puntaje < menorRepeticion) {
+          menorRepeticion = puntaje;
+          mejorTurnoIdx = idxTurno;
+        }
+      });
+
+      const horaAsignada = diaActual.turnosLibres.splice(mejorTurnoIdx, 1)[0];
+      if (historialHorasEquipo[partido.localId]) {
+        historialHorasEquipo[partido.localId][horaAsignada] = (historialHorasEquipo[partido.localId][horaAsignada] || 0) + 1;
+      }
+      if (historialHorasEquipo[partido.visitanteId]) {
+        historialHorasEquipo[partido.visitanteId][horaAsignada] = (historialHorasEquipo[partido.visitanteId][horaAsignada] || 0) + 1;
+      }
+
+      sugeridos.push({
+        id: `sug_${Date.now()}_${sugeridos.length}`,
+        jornada: `Fecha ${contadorFecha} (Sugerida)`,
+        jornadaOficial: `Fecha ${contadorFecha}`,
+        grupo: partido.grupo,
+        fecha: diaActual.fechaStr,
+        hora: horaAsignada,
         cancha: sedeDef,
-        localId: item.localId,
-        visitanteId: item.visitanteId,
+        localId: partido.localId,
+        visitanteId: partido.visitanteId,
         golesLocal: null,
         golesVisitante: null,
         ganadorPenaltisId: "",
         estado: "pendiente"
-      };
-    });
+      });
+
+      partidosEnFechaActual += 1;
+      if (partidosEnFechaActual >= Math.max(4, Math.floor(equiposAll.length / 2))) {
+        contadorFecha += 1;
+        partidosEnFechaActual = 0;
+      }
+    }
 
     setFechasSugeridas(sugeridos);
   };
@@ -3280,7 +3407,7 @@ export default function TorneosTS({
               </div>
             )}
 
-            {/* PESTAÑA 4: CARTELERA INFORMATIVA */}
+            {/* PESTAÑA 4: CARTELERA INFORMATIVA CON IMÁGENES Y FLYERS */}
             {!esVistaDelegadoAislada && tab === "noticias" && (
               <div className="space-y-4">
                 {isAdmin && (
@@ -3290,12 +3417,18 @@ export default function TorneosTS({
                       if (!nuevoComunicado.titulo) return;
                       const item = { id: `com_${Date.now()}`, ...nuevoComunicado, destacado: true };
                       guardarTorneo({ ...torneo, comunicados: [item, ...(torneo.comunicados || [])] });
-                      setNuevoComunicado({ categoria: "Fecha Especial", titulo: "", descripcion: "", fechaEvento: "" });
+                      setNuevoComunicado({
+                        categoria: "Fecha Especial",
+                        titulo: "",
+                        descripcion: "",
+                        fechaEvento: "",
+                        imagenUrl: ""
+                      });
                     }}
                     className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3"
                   >
                     <h3 className="text-xs font-black uppercase text-emerald-400">
-                      + Publicar Fecha Especial, Evento o Comunicado Oficial
+                      + Publicar Flyer, Imagen, Fecha Especial o Comunicado Oficial
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <select
@@ -3303,6 +3436,7 @@ export default function TorneosTS({
                         onChange={(e) => setNuevoComunicado({ ...nuevoComunicado, categoria: e.target.value })}
                         className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
                       >
+                        <option value="Flyer Oficial">Flyer / Afiche Oficial</option>
                         <option value="Fecha Especial">Fecha Especial</option>
                         <option value="Evento">Evento / Inauguración</option>
                         <option value="Premiación">Premiación</option>
@@ -3311,7 +3445,7 @@ export default function TorneosTS({
                       <input
                         type="text"
                         required
-                        placeholder="Título del comunicado"
+                        placeholder="Título del flyer o comunicado"
                         value={nuevoComunicado.titulo}
                         onChange={(e) => setNuevoComunicado({ ...nuevoComunicado, titulo: e.target.value })}
                         className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white sm:col-span-2"
@@ -3324,19 +3458,75 @@ export default function TorneosTS({
                       onChange={(e) => setNuevoComunicado({ ...nuevoComunicado, descripcion: e.target.value })}
                       className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
                     />
-                    <button type="submit" className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs">
-                      Publicar en Cartelera
-                    </button>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-950 border border-dashed border-slate-700 text-xs text-slate-200 cursor-pointer hover:border-emerald-500">
+                        <Upload className="w-4 h-4 text-emerald-400"/>
+                        {uploading
+                          ? "Subiendo flyer..."
+                          : nuevoComunicado.imagenUrl
+                            ? "Flyer / Imagen cargada ✓"
+                            : "Adjuntar Imagen o Flyer"}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={async (e) => {
+                            if (!e.target.files?.[0]) return;
+                            setUploading(true);
+                            try {
+                              const url = await uploadMediaToCloudinary(
+                                e.target.files[0],
+                                `torneosts/${slugActivo}/flyers`,
+                                "banner"
+                              );
+                              setNuevoComunicado({ ...nuevoComunicado, imagenUrl: url });
+                            } finally {
+                              setUploading(false);
+                            }
+                          }}
+                        />
+                      </label>
+                      <button type="submit" className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs">
+                        Publicar en Cartelera
+                      </button>
+                    </div>
                   </form>
                 )}
 
                 {(torneo.comunicados || []).map((com) => (
-                  <div key={com.id} className="rounded-2xl bg-slate-900 border border-slate-800 p-5">
-                    <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 text-[10px] font-black uppercase">
-                      {com.categoria} {com.fechaEvento ? `· ${com.fechaEvento}` : ""}
-                    </span>
-                    <h4 className="text-base font-extrabold text-white mt-2">{com.titulo}</h4>
-                    <p className="text-xs text-slate-300 mt-1 leading-relaxed">{com.descripcion}</p>
+                  <div key={com.id} className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
+                    {com.imagenUrl && (
+                      <a href={com.imagenUrl} target="_blank" rel="noreferrer" className="block bg-slate-950">
+                        <img
+                          src={com.imagenUrl}
+                          alt={com.titulo}
+                          className="w-full max-h-[520px] object-contain mx-auto"
+                        />
+                      </a>
+                    )}
+                    <div className="p-5 flex items-start justify-between gap-3">
+                      <div>
+                        <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 text-[10px] font-black uppercase">
+                          {com.categoria} {com.fechaEvento ? `· ${com.fechaEvento}` : ""}
+                        </span>
+                        <h4 className="text-base font-extrabold text-white mt-2">{com.titulo}</h4>
+                        <p className="text-xs text-slate-300 mt-1 leading-relaxed whitespace-pre-line">{com.descripcion}</p>
+                      </div>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            guardarTorneo({
+                              ...torneo,
+                              comunicados: (torneo.comunicados || []).filter((x) => x.id !== com.id)
+                            })
+                          }
+                          className="p-2 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4"/>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -3929,10 +4119,38 @@ export default function TorneosTS({
                       >
                         <option value="grupos_y_eliminacion_directa">Grupos + Eliminación Directa</option>
                         <option value="grupos_y_llaves_ida_vuelta">Grupos + Llaves Ida y Vuelta</option>
-                        <option value="todos_contra_todos_final">Todos contra Todos + Gran Final</option>
+                        <option value="liga_partidos_aleatorios">Liga (Tabla Única · X Partidos Aleatorios)</option>
+                        <option value="liga_partidos_aleatorios">Liga (Tabla Única · X Partidos Aleatorios)</option>
+                    <option value="todos_contra_todos_final">Todos contra Todos + Gran Final</option>
                         <option value="eliminacion_directa_pura">Eliminación Directa Pura</option>
                       </select>
                     </div>
+
+                    {(torneo.configuracionDeportiva?.fasesTorneo === "liga_partidos_aleatorios" ||
+                      Number(torneo.configuracionDeportiva?.numeroEquiposObjetivo ?? 16) > 20) && (
+                      <div>
+                        <label className="block text-cyan-300 mb-1">
+                          Partidos Aleatorios por Equipo (Liga &gt;20 eq.)
+                        </label>
+                        <input
+                          type="number"
+                          min={2}
+                          max={30}
+                          disabled={bloquearEstructuraPorInicio}
+                          value={torneo.configuracionDeportiva?.partidosPorEquipoLiga ?? 10}
+                          onChange={(e) =>
+                            editarBorradorTorneo({
+                              ...torneo,
+                              configuracionDeportiva: {
+                                ...torneo.configuracionDeportiva,
+                                partidosPorEquipoLiga: Number(e.target.value) || 10
+                              }
+                            })
+                          }
+                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-cyan-500/40 text-cyan-300 font-mono font-bold disabled:opacity-50"
+                        />
+                      </div>
+                    )}
 
                     <div>
                       <label className="block text-slate-400 mb-1">Número de Equipos Torneo</label>
