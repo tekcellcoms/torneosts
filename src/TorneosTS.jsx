@@ -368,13 +368,27 @@ export default function TorneosTS({
   initialSlug = "cop",
   initialEquipoId = null,
   isMasterAdmin = false,
-  onBackToPortal
+  onBackToPortal,
+  onNavigateVista
 }) {
   // Autenticación de Consola Master Admin (Usuario + Contraseña)
   const [masterAuthenticated, setMasterAuthenticated] = useState(
     () => sessionStorage.getItem("torneosts_master_auth") === "true"
   );
   const [masterCreds, setMasterCreds] = useState({ usuario: "admin", clave: "TorneosTS2026*" });
+  const [contactoMasterForm, setContactoMasterForm] = useState({
+    empresa: "Tekcellcon Solutions",
+    correo: "tekcellcoms@gmail.com",
+    celularWhatsapp: "3000000000",
+    telefonoAlterno: "",
+    ciudad: "Bogotá, Colombia",
+    horario: "Lunes a Domingo · 8:00 AM - 9:00 PM",
+    instagram: "",
+    facebook: "",
+    tiktok: "",
+    youtube: "",
+    linkedin: ""
+  });
   const [masterLoginForm, setMasterLoginForm] = useState({ usuario: "", clave: "" });
 
   const [torneo, setTorneo] = useState(null);
@@ -529,6 +543,11 @@ export default function TorneosTS({
         setMasterCreds({ usuario: snap.data().usuario, clave: snap.data().clave });
       }
     });
+    const unsubContactoMaster = onSnapshot(doc(db, "configuracion_web", "contacto_master"), (snap) => {
+      if (snap.exists()) {
+        setContactoMasterForm((prev) => ({ ...prev, ...snap.data() }));
+      }
+    });
 
     const unsubOrgs = onSnapshot(collection(db, "organizers"), (snap) => {
       const list = [];
@@ -554,6 +573,7 @@ export default function TorneosTS({
     return () => {
       unsub();
       unsubCreds();
+      unsubContactoMaster();
       unsubOrgs();
       unsubAll();
       unsubPagosSaas();
@@ -1020,6 +1040,7 @@ export default function TorneosTS({
             { id: "organizadores", label: `Organizadores (${organizadores.length})` },
             { id: "tesoreria_saas", label: "Tesorería Plataforma" },
             { id: "marketing", label: "Pop-ups y Pauta" },
+            { id: "contacto_master", label: "Contacto y Redes Master" },
             { id: "seguridad_master", label: "Usuario y Clave Master" }
           ].map((tItem) => (
             <button
@@ -1511,6 +1532,115 @@ export default function TorneosTS({
               </button>
             </form>
           </div>
+        )}
+
+                {/* SECCIÓN 4B: CONFIGURAR INFORMACIÓN DE CONTACTO Y REDES DEL MASTER */}
+        {masterTab === "contacto_master" && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await setDoc(doc(db, "configuracion_web", "contacto_master"), contactoMasterForm, { merge: true });
+              alert("✓ Información de contacto y redes de Tekcellcon Solutions guardada en tiempo real.");
+            }}
+            className="max-w-3xl rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4 text-xs"
+          >
+            <div>
+              <h3 className="font-extrabold text-white text-base">
+                Información Oficial de Contacto y Redes Sociales (Página Contáctenos)
+              </h3>
+              <p className="text-slate-400 mt-0.5">
+                Estos datos se muestran automáticamente en la página Contáctenos y en los botones de cotización de Planes.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-slate-400 mb-1">Nombre Empresa / Marca</label>
+                <input
+                  type="text"
+                  required
+                  value={contactoMasterForm.empresa}
+                  onChange={(e) => setContactoMasterForm({ ...contactoMasterForm, empresa: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-400 mb-1">Correo Electrónico Oficial *</label>
+                <input
+                  type="email"
+                  required
+                  value={contactoMasterForm.correo}
+                  onChange={(e) => setContactoMasterForm({ ...contactoMasterForm, correo: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-400 mb-1">Celular / WhatsApp Principal *</label>
+                <input
+                  type="tel"
+                  required
+                  value={contactoMasterForm.celularWhatsapp}
+                  onChange={(e) => setContactoMasterForm({ ...contactoMasterForm, celularWhatsapp: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-emerald-300 font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-400 mb-1">Teléfono Adicional (Opcional)</label>
+                <input
+                  type="tel"
+                  value={contactoMasterForm.telefonoAlterno}
+                  onChange={(e) => setContactoMasterForm({ ...contactoMasterForm, telefonoAlterno: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-400 mb-1">Ciudad / Ubicación</label>
+                <input
+                  type="text"
+                  value={contactoMasterForm.ciudad}
+                  onChange={(e) => setContactoMasterForm({ ...contactoMasterForm, ciudad: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-400 mb-1">Horario de Atención</label>
+                <input
+                  type="text"
+                  value={contactoMasterForm.horario}
+                  onChange={(e) => setContactoMasterForm({ ...contactoMasterForm, horario: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                />
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-slate-800 space-y-2">
+              <p className="font-bold text-slate-300">Enlaces de Redes Sociales (Deja vacío si no aplica):</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {[
+                  { key: "instagram", label: "Instagram (https://...)" },
+                  { key: "facebook", label: "Facebook (https://...)" },
+                  { key: "tiktok", label: "TikTok (https://...)" },
+                  { key: "youtube", label: "YouTube (https://...)" },
+                  { key: "linkedin", label: "LinkedIn / X (https://...)" }
+                ].map((red) => (
+                  <div key={red.key}>
+                    <label className="block text-slate-400 mb-1">{red.label}</label>
+                    <input
+                      type="url"
+                      placeholder="https://..."
+                      value={contactoMasterForm[red.key] || ""}
+                      onChange={(e) => setContactoMasterForm({ ...contactoMasterForm, [red.key]: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <button type="submit" className="px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black">
+              💾 Guardar Información de Contacto
+            </button>
+          </form>
         )}
 
         {/* SECCIÓN 5: CONFIGURAR USUARIO Y CONTRASEÑA DE ACCESO MASTER */}
@@ -4527,6 +4657,31 @@ export default function TorneosTS({
           )}
         </div>
       </main>
+
+      {/* Pie de Página Global en Todas las Páginas: Tekcellcon Solutions + Copyright 2026 */}
+      <footer className="mt-auto border-t border-slate-800/80 bg-slate-950 py-6 px-4 text-xs text-slate-400">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+          <div>
+            <p className="text-slate-300 font-bold">
+              TorneosTS (<span className="text-emerald-400">torneo.live</span>) · Plataforma diseñada y desarrollada por{" "}
+              <span className="text-white font-black">Tekcellcon Solutions</span>.
+            </p>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              © 2026 Tekcellcon Solutions. Todos los derechos reservados.
+            </p>
+          </div>
+          {onNavigateVista && (
+            <div className="flex items-center gap-4 font-bold">
+              <button onClick={() => onNavigateVista("planes")} className="hover:text-emerald-400 transition">
+                Planes Disponibles
+              </button>
+              <button onClick={() => onNavigateVista("contacto")} className="hover:text-emerald-400 transition">
+                Contáctenos
+              </button>
+            </div>
+          )}
+        </div>
+      </footer>
 
       
       {/* Barra Flotante de Guardado Confirmado (Evita cambios accidentales) */}

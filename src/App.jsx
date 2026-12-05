@@ -8,7 +8,8 @@ export default function App() {
   const [routeState, setRouteState] = useState({
     torneoSlug: null,
     equipoId: null,
-    isMasterAdmin: false
+    isMasterAdmin: false,
+    vistaPortal: "inicio"
   });
 
   useEffect(() => {
@@ -19,7 +20,8 @@ export default function App() {
       setRouteState({
         torneoSlug: params.get("torneo"),
         equipoId: params.get("equipo"),
-        isMasterAdmin: params.get("admin") === "master"
+        isMasterAdmin: params.get("admin") === "master",
+        vistaPortal: params.get("vista") || "inicio"
       });
     };
 
@@ -37,7 +39,8 @@ export default function App() {
     setRouteState({
       torneoSlug: params.get("torneo"),
       equipoId: params.get("equipo"),
-      isMasterAdmin: params.get("admin") === "master"
+      isMasterAdmin: params.get("admin") === "master",
+      vistaPortal: params.get("vista") || "inicio"
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -58,9 +61,14 @@ export default function App() {
           initialEquipoId={routeState.equipoId}
           isMasterAdmin={routeState.isMasterAdmin}
           onBackToPortal={() => navigateTo("")}
+          onNavigateVista={(vista) => navigateTo(vista === "inicio" ? "" : `?vista=${vista}`)}
         />
       ) : (
-        <LandingPortal onOpenTournament={(slug) => navigateTo(`?torneo=${slug}`)} />
+        <LandingPortal
+          vistaActual={routeState.vistaPortal}
+          onChangeVista={(vista) => navigateTo(vista === "inicio" ? "" : `?vista=${vista}`)}
+          onOpenTournament={(slug) => navigateTo(`?torneo=${slug}`)}
+        />
       )}
     </div>
   );
