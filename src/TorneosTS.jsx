@@ -97,7 +97,7 @@ const DEMO_TOURNAMENT_DATA = {
     cobroTarjetasHabilitado: true,
     tarifasTesoreria: {
       valorInscripcion: 350000,
-      valorArbitraje: 35000,
+      valorArbitraje: 70000,
       multaAmarilla: 5000,
       multaAzul: 10000,
       multaRoja: 15000
@@ -203,7 +203,7 @@ const COPA_NAVIDAD_DATA = {
     cobroTarjetasHabilitado: true,
     tarifasTesoreria: {
       valorInscripcion: 400000,
-      valorArbitraje: 35000,
+      valorArbitraje: 70000,
       multaAmarilla: 5000,
       multaAzul: 10000,
       multaRoja: 15000
@@ -962,16 +962,7 @@ export default function TorneosTS({
             >
               ↺ Limpiar Demo (?torneo=cop)
             </button>
-            <button
-              onClick={async () => {
-                if (!confirm("¿Cargar/Actualizar toda la programación oficial (Fechas 1 a 4 y equipos) en ?torneo=copa-navidad-arborizadora?")) return;
-                await setDoc(doc(db, "tournaments", "copa-navidad-arborizadora"), COPA_NAVIDAD_DATA);
-                alert("¡Copa Navidad · Arborizadora Baja actualizada en producción con todas las fechas y equipos!");
-              }}
-              className="px-3.5 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-xs font-black text-indigo-300"
-            >
-              🏆 Cargar Datos Copa Navidad
-            </button>
+
             <button
               onClick={abrirNuevoTorneoMaster}
               className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-black text-slate-950 inline-flex items-center gap-1.5"
@@ -3351,7 +3342,7 @@ export default function TorneosTS({
               const cobroTarjetas = torneo.reglasJuego?.cobroTarjetasHabilitado ?? true;
               const tarifas = {
                 valorInscripcion: Number(torneo.reglasJuego?.tarifasTesoreria?.valorInscripcion ?? 350000),
-                valorArbitraje: Number(torneo.reglasJuego?.tarifasTesoreria?.valorArbitraje ?? 35000),
+                valorArbitraje: Number(torneo.reglasJuego?.tarifasTesoreria?.valorArbitraje ?? 70000),
                 multaAmarilla: Number(torneo.reglasJuego?.tarifasTesoreria?.multaAmarilla ?? 5000),
                 multaAzul: Number(torneo.reglasJuego?.tarifasTesoreria?.multaAzul ?? 10000),
                 multaRoja: Number(torneo.reglasJuego?.tarifasTesoreria?.multaRoja ?? 15000)
@@ -3367,6 +3358,8 @@ export default function TorneosTS({
                 return acc;
               }, {});
 
+              const partidosJugados = (torneo.partidos || []).filter((p) => p.estado === "jugado");
+
               const estadosCuenta = (torneo.equipos || []).map((eq) => {
                 const movsEq = movimientos.filter((m) => m.equipoId === eq.id);
                 const inscripcionPactada = Number(eq.valorInscripcionEquipo ?? tarifas.valorInscripcion);
@@ -3376,9 +3369,18 @@ export default function TorneosTS({
                     .filter((m) => m.tipo === "ingreso" && m.concepto === "anticipo_inscripcion")
                     .reduce((s, m) => s + Number(m.monto || 0), 0);
 
-                const cargosArbitraje = movsEq
+                // Cuenta automáticamente los partidos ya jugados por este equipo
+                const cantPartidosJugados = partidosJugados.filter(
+                  (p) => p.localId === eq.id || p.visitanteId === eq.id
+                ).length;
+                const arbitrajeAutoPartidos = cantPartidosJugados * tarifas.valorArbitraje;
+
+                const cargosArbitrajeManual = movsEq
                   .filter((m) => m.tipo === "cargo" && m.concepto === "cargo_arbitraje")
                   .reduce((s, m) => s + Number(m.monto || 0), 0);
+
+                const totalArbitrajeCausado = arbitrajeAutoPartidos + cargosArbitrajeManual;
+
                 const pagosArbitraje = movsEq
                   .filter((m) => m.tipo === "ingreso" && m.concepto === "pago_arbitraje")
                   .reduce((s, m) => s + Number(m.monto || 0), 0);
@@ -3395,7 +3397,7 @@ export default function TorneosTS({
                   : 0;
 
                 const saldoInscripcion = Math.max(0, inscripcionPactada - anticiposInsc);
-                const saldoArbitraje = Math.max(0, cargosArbitraje - pagosArbitraje);
+                const saldoArbitraje = Math.max(0, totalArbitrajeCausado - pagosArbitraje);
                 const saldoTarjetas = cobroTarjetas ? Math.max(0, cargosTarjetas - pagosTarjetas) : 0;
                 const saldoTotal = saldoInscripcion + saldoArbitraje + saldoTarjetas;
                 const totalPagadoEquipo = anticiposInsc + pagosArbitraje + pagosTarjetas;
@@ -3404,6 +3406,11 @@ export default function TorneosTS({
                   ...eq,
                   inscripcionPactada,
                   anticiposInsc,
+                  cantPartidosJugados,
+                  totalArbitrajeCausado,
+                  pagosArbitraje,
+                  cargosTarjetas,
+                  pagosTarjetas,
                   saldoInscripcion,
                   saldoArbitraje,
                   saldoTarjetas,
@@ -3411,6 +3418,41 @@ export default function TorneosTS({
                   totalPagadoEquipo
                 };
               });
+
+              const enviarEstadoCuentaWhatsapp = (eq) => {
+                const fechaHoy = new Date().toLocaleDateString("es-CO");
+                let msg = `🏆 *${torneo.identidad?.nombreTorneo}*\n`;
+                msg += `📋 *ESTADO DE CUENTA A LA FECHA (${fechaHoy})*\n`;
+                msg += `⚽ Equipo: *${eq.nombre}* (Grupo ${eq.grupo})\n`;
+                if (eq.delegado) msg += `👤 Delegado / Patrocinador: ${eq.delegado}\n`;
+                msg += `\n1️⃣ *INSCRIPCIÓN:*\n`;
+                msg += `   • Valor Torneo: $${eq.inscripcionPactada.toLocaleString()}\n`;
+                msg += `   • Abonado: $${eq.anticiposInsc.toLocaleString()}\n`;
+                msg += `   • Saldo Inscripción: *$${eq.saldoInscripcion.toLocaleString()}*\n`;
+                msg += `\n2️⃣ *ARBITRAJES (${eq.cantPartidosJugados} partido(s) jugado(s)):*\n`;
+                msg += `   • Total Causado: $${eq.totalArbitrajeCausado.toLocaleString()}\n`;
+                msg += `   • Pagado: $${eq.pagosArbitraje.toLocaleString()}\n`;
+                msg += `   • Saldo Arbitrajes: *$${eq.saldoArbitraje.toLocaleString()}*\n`;
+                if (cobroTarjetas) {
+                  msg += `\n3️⃣ *MULTAS POR TARJETAS:*\n`;
+                  msg += `   • Total Multas: $${eq.cargosTarjetas.toLocaleString()}\n`;
+                  msg += `   • Pagado: $${eq.pagosTarjetas.toLocaleString()}\n`;
+                  msg += `   • Saldo Tarjetas: *$${eq.saldoTarjetas.toLocaleString()}*\n`;
+                }
+                msg += `\n💰 *TOTAL SALDO PENDIENTE A PAGAR: $${eq.saldoTotal.toLocaleString()}*\n`;
+                msg += `\nMedios de pago: Efectivo, Nequi, Bre-B o Daviplata.\n📲 Consulta resultados en vivo: https://torneo.live/?torneo=${slugActivo}`;
+
+                const telLimpio = (eq.telefono || "").replace(/\D/g, "");
+                if (telLimpio.length >= 10) {
+                  const prefijo = telLimpio.startsWith("57") ? telLimpio : `57${telLimpio}`;
+                  window.open(`https://wa.me/${prefijo}?text=${encodeURIComponent(msg)}`, "_blank");
+                } else {
+                  navigator.clipboard?.writeText(msg);
+                  alert(
+                    `El equipo "${eq.nombre}" aún no tiene celular de delegado registrado.\n\n✓ El estado de cuenta discriminado se copió al portapapeles para que lo pegues directamente en WhatsApp.`
+                  );
+                }
+              };
 
               const totalRecaudadoGlobal = estadosCuenta.reduce((s, e) => s + e.totalPagadoEquipo, 0);
               const totalPendienteGlobal = estadosCuenta.reduce((s, e) => s + e.saldoTotal, 0);
@@ -3625,19 +3667,29 @@ export default function TorneosTS({
                             <th className="py-2">Equipo</th>
                             <th className="py-2">Anticipos Insc.</th>
                             <th className="py-2">Saldo Insc.</th>
-                            <th className="py-2">Saldo Arbitraje</th>
+                            <th className="py-2">Saldo Arbitraje (Auto PJ)</th>
                             {cobroTarjetas && <th className="py-2">Saldo Tarjetas</th>}
                             <th className="py-2">Saldo Total</th>
-                            <th className="py-2">Cargar Deuda Rápida</th>
+                            <th className="py-2">Estado Cuenta / Cargos</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-800">
                           {estadosCuenta.map((eq) => (
                             <tr key={eq.id}>
-                              <td className="py-3 font-bold text-white">{eq.nombre}</td>
+                              <td className="py-3 font-bold text-white">
+                                {eq.nombre}
+                                <span className="block text-[10px] text-slate-400 font-normal">
+                                  {eq.cantPartidosJugados} PJ jugados
+                                </span>
+                              </td>
                               <td className="py-3 font-mono text-emerald-400">${eq.anticiposInsc.toLocaleString()}</td>
                               <td className="py-3 font-mono text-slate-300">${eq.saldoInscripcion.toLocaleString()}</td>
-                              <td className="py-3 font-mono text-slate-300">${eq.saldoArbitraje.toLocaleString()}</td>
+                              <td className="py-3 font-mono text-slate-300">
+                                ${eq.saldoArbitraje.toLocaleString()}
+                                <span className="block text-[10px] text-slate-500">
+                                  Causado: ${eq.totalArbitrajeCausado.toLocaleString()}
+                                </span>
+                              </td>
                               {cobroTarjetas && (
                                 <td className="py-3 font-mono text-slate-300">${eq.saldoTarjetas.toLocaleString()}</td>
                               )}
@@ -3650,8 +3702,15 @@ export default function TorneosTS({
                                 <div className="flex flex-wrap gap-1">
                                   <button
                                     type="button"
+                                    onClick={() => enviarEstadoCuentaWhatsapp(eq)}
+                                    className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[11px] font-black text-slate-950 inline-flex items-center gap-1"
+                                  >
+                                    <MessageCircle className="w-3 h-3" /> WhatsApp Cuenta
+                                  </button>
+                                  <button
+                                    type="button"
                                     onClick={() =>
-                                      registrarCargoRapido(eq.id, "cargo_arbitraje", tarifas.valorArbitraje, "Arbitraje jornada")
+                                      registrarCargoRapido(eq.id, "cargo_arbitraje", tarifas.valorArbitraje, "Arbitraje extra")
                                     }
                                     className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200"
                                   >
