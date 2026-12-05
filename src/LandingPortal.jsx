@@ -34,7 +34,7 @@ const CATEGORIAS_LABELS = {
 };
 
 const DEFAULT_MASTER_CONTACTO = {
-  empresa: "Tekcellcon Solutions",
+  empresa: "TEKCELLCOM Solutions",
   correo: "tekcellcoms@gmail.com",
   celularWhatsapp: "3000000000",
   telefonoAlterno: "",
@@ -479,7 +479,7 @@ export default function LandingPortal({
                 </ul>
               </div>
               <a
-                href={waMasterLink("Hola Tekcellcon Solutions, me interesa cotizar el Plan 1 a 3 Torneos en torneo.live")}
+                href={waMasterLink("Hola TEKCELLCOM Solutions, me interesa cotizar el Plan 1 a 3 Torneos en torneo.live")}
                 target="_blank"
                 rel="noreferrer"
                 className="mt-6 w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-black text-xs text-center block transition"
@@ -514,7 +514,7 @@ export default function LandingPortal({
                 </ul>
               </div>
               <a
-                href={waMasterLink("Hola Tekcellcon Solutions, me interesa cotizar el Plan 3 a 6 Torneos en torneo.live")}
+                href={waMasterLink("Hola TEKCELLCOM Solutions, me interesa cotizar el Plan 3 a 6 Torneos en torneo.live")}
                 target="_blank"
                 rel="noreferrer"
                 className="mt-6 w-full py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs text-center block transition"
@@ -549,7 +549,7 @@ export default function LandingPortal({
                 </ul>
               </div>
               <a
-                href={waMasterLink("Hola Tekcellcon Solutions, me interesa cotizar el Plan Corporativo (+6 Torneos) en torneo.live")}
+                href={waMasterLink("Hola TEKCELLCOM Solutions, me interesa cotizar el Plan Corporativo (+6 Torneos) en torneo.live")}
                 target="_blank"
                 rel="noreferrer"
                 className="mt-6 w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-black text-xs text-center block transition"
@@ -643,7 +643,7 @@ export default function LandingPortal({
 
               <div className="space-y-4 text-sm">
                 <a
-                  href={waMasterLink("Hola Tekcellcon Solutions, quiero información sobre TorneosTS (torneo.live)")}
+                  href={waMasterLink("Hola TEKCELLCOM Solutions, quiero información sobre TorneosTS (torneo.live)")}
                   target="_blank"
                   rel="noreferrer"
                   className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 transition"
@@ -974,16 +974,16 @@ export default function LandingPortal({
         </>
       )}
 
-      {/* PIE DE PÁGINA GLOBAL: TEKCELLCON SOLUTIONS + COPYRIGHT 2026 */}
+      {/* PIE DE PÁGINA GLOBAL: TEKCELLCOM SOLUTIONS + COPYRIGHT 2026 */}
       <footer className="mt-auto border-t border-slate-800/80 bg-slate-950 py-8 px-4 text-xs text-slate-400">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
           <div>
             <p className="text-slate-300 font-bold">
               TorneosTS (<span className="text-emerald-400">torneo.live</span>) · Plataforma diseñada y desarrollada por{" "}
-              <span className="text-white font-black">Tekcellcon Solutions</span>.
+              <span className="text-white font-black">TEKCELLCOM Solutions</span>.
             </p>
             <p className="text-[11px] text-slate-500 mt-1">
-              © 2026 Tekcellcon Solutions. Todos los derechos reservados. Prohibida su reproducción total o parcial sin autorización.
+              © 2026 TEKCELLCOM Solutions. Todos los derechos reservados. Prohibida su reproducción total o parcial sin autorización.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-bold">

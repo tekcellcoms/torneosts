@@ -377,7 +377,7 @@ export default function TorneosTS({
   );
   const [masterCreds, setMasterCreds] = useState({ usuario: "admin", clave: "TorneosTS2026*" });
   const [contactoMasterForm, setContactoMasterForm] = useState({
-    empresa: "Tekcellcon Solutions",
+    empresa: "TEKCELLCOM Solutions",
     correo: "tekcellcoms@gmail.com",
     celularWhatsapp: "3000000000",
     telefonoAlterno: "",
@@ -1540,7 +1540,7 @@ export default function TorneosTS({
             onSubmit={async (e) => {
               e.preventDefault();
               await setDoc(doc(db, "configuracion_web", "contacto_master"), contactoMasterForm, { merge: true });
-              alert("✓ Información de contacto y redes de Tekcellcon Solutions guardada en tiempo real.");
+              alert("✓ Información de contacto y redes de TEKCELLCOM Solutions guardada en tiempo real.");
             }}
             className="max-w-3xl rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4 text-xs"
           >
@@ -4658,16 +4658,16 @@ export default function TorneosTS({
         </div>
       </main>
 
-      {/* Pie de Página Global en Todas las Páginas: Tekcellcon Solutions + Copyright 2026 */}
+      {/* Pie de Página Global en Todas las Páginas: TEKCELLCOM Solutions + Copyright 2026 */}
       <footer className="mt-auto border-t border-slate-800/80 bg-slate-950 py-6 px-4 text-xs text-slate-400">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
           <div>
             <p className="text-slate-300 font-bold">
               TorneosTS (<span className="text-emerald-400">torneo.live</span>) · Plataforma diseñada y desarrollada por{" "}
-              <span className="text-white font-black">Tekcellcon Solutions</span>.
+              <span className="text-white font-black">TEKCELLCOM Solutions</span>.
             </p>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              © 2026 Tekcellcon Solutions. Todos los derechos reservados.
+              © 2026 TEKCELLCOM Solutions. Todos los derechos reservados.
             </p>
           </div>
           {onNavigateVista && (
