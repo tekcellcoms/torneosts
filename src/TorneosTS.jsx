@@ -409,7 +409,7 @@ export default function TorneosTS({
     nota: ""
   });
 
-  const [tab, setTab] = useState(initialEquipoId ? "equipos" : "jornadas");
+  const [tab, setTab] = useState(initialEquipoId ? "equipos" : "tablas");
   const [isAdmin, setIsAdmin] = useState(false);
   const [loginCelInput, setLoginCelInput] = useState("");
   const [pinInput, setPinInput] = useState("");
@@ -419,6 +419,7 @@ export default function TorneosTS({
   const [uploading, setUploading] = useState(false);
 
   const [filtroJornada, setFiltroJornada] = useState("todas");
+  const [filtroEquipo, setFiltroEquipo] = useState("todos");
   const [fechasSugeridas, setFechasSugeridas] = useState([]);
   const [rondaSiguienteForm, setRondaSiguienteForm] = useState({
     nombreRonda: "Cuartos de Final",
@@ -651,12 +652,37 @@ export default function TorneosTS({
   }, [torneo]);
 
   const partidosFiltrados = useMemo(() => {
-    const all = torneo?.partidos || [];
-    if (filtroJornada === "todas") return all;
-    if (filtroJornada === "jugados") return all.filter((p) => p.estado === "jugado");
-    if (filtroJornada === "pendientes") return all.filter((p) => p.estado !== "jugado");
-    return all.filter((p) => p.jornada === filtroJornada);
-  }, [torneo, filtroJornada]);
+    let lista = [...(torneo?.partidos || [])];
+
+    if (filtroEquipo !== "todos") {
+      lista = lista.filter((p) => p.localId === filtroEquipo || p.visitanteId === filtroEquipo);
+    }
+
+    if (filtroJornada === "jugados") {
+      lista = lista.filter((p) => p.estado === "jugado");
+    } else if (filtroJornada === "pendientes") {
+      lista = lista.filter((p) => p.estado !== "jugado");
+    } else if (filtroJornada !== "todas") {
+      lista = lista.filter((p) => p.jornada === filtroJornada);
+    }
+
+    return lista.sort((a, b) => {
+      const aPend = a.estado !== "jugado";
+      const bPend = b.estado !== "jugado";
+      // Próximas programadas primero
+      if (aPend !== bPend) return aPend ? -1 : 1;
+
+      const fechaA = `${a.fecha || ""} ${a.hora || "00:00"}`;
+      const fechaB = `${b.fecha || ""} ${b.hora || "00:00"}`;
+
+      if (aPend && bPend) {
+        // Próximas ordenadas de la más cercana a la más lejana
+        return fechaA.localeCompare(fechaB);
+      }
+      // Resultados jugados ordenados del más reciente al más antiguo
+      return fechaB.localeCompare(fechaA);
+    });
+  }, [torneo, filtroJornada, filtroEquipo]);
 
   const slugActivo = torneo?.slug || initialSlug;
 
@@ -2350,31 +2376,15 @@ export default function TorneosTS({
           )}
         </div>
 
-        {!esVistaDelegadoAislada && torneo.transmisionEnVivo?.activa && torneo.transmisionEnVivo?.urlTransmision && (
-          <div className="max-w-4xl mx-auto mt-6 rounded-2xl overflow-hidden border border-red-500/40 bg-slate-950 shadow-2xl">
-            <div className="bg-red-600/20 border-b border-red-500/30 px-4 py-2 flex items-center justify-between">
-              <span className="inline-flex items-center gap-2 text-xs font-black text-red-400 animate-pulse">
-                <Radio className="w-4 h-4" /> TRANSMISIÓN EN VIVO · {torneo.transmisionEnVivo.tituloTransmision}
-              </span>
-            </div>
-            <div className="aspect-video w-full bg-black">
-              <iframe
-                src={getEmbedUrl(torneo.transmisionEnVivo.urlTransmision)}
-                title="Transmisión en vivo"
-                className="w-full h-full"
-                allowFullScreen
-              />
-            </div>
-          </div>
-        )}
+
       </section>
 
       {!esVistaDelegadoAislada && (
         <div className="border-b border-slate-800 bg-slate-950 sticky top-14 z-30">
           <div className="max-w-7xl mx-auto px-4 flex overflow-x-auto gap-1 py-2">
             {[
-              { id: "jornadas", label: "Fechas y Resultados", icon: Calendar },
               { id: "tablas", label: "Tablas de Posiciones", icon: Trophy },
+              { id: "jornadas", label: "Fechas y Resultados", icon: Calendar },
               { id: "equipos", label: "Equipos y Planillas", icon: Users },
               { id: "noticias", label: "Divulgación y Eventos", icon: Megaphone },
               ...(isAdmin && torneo.reglasJuego?.modulosActivos?.tesoreria
@@ -2592,26 +2602,41 @@ export default function TorneosTS({
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center gap-1.5 overflow-x-auto pb-1">
-                  {[
-                    { id: "todas", label: `Todas (${(torneo.partidos || []).length})` },
-                    { id: "jugados", label: `Histórico Jugados (${(torneo.partidos || []).filter((p) => p.estado === "jugado").length})` },
-                    { id: "pendientes", label: `Próximos (${(torneo.partidos || []).filter((p) => p.estado !== "jugado").length})` },
-                    ...jornadasUnicas.map((j) => ({ id: j, label: j }))
-                  ].map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setFiltroJornada(f.id)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
-                        filtroJornada === f.id
-                          ? "bg-cyan-500 text-slate-950"
-                          : "bg-slate-900 border border-slate-800 text-slate-300 hover:text-white"
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  ))}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1">
+                  <div className="flex flex-wrap items-center gap-1.5 overflow-x-auto">
+                    {[
+                      { id: "todas", label: `Todas (${(torneo.partidos || []).length})` },
+                      { id: "pendientes", label: `Próximos (${(torneo.partidos || []).filter((p) => p.estado !== "jugado").length})` },
+                      { id: "jugados", label: `Histórico Jugados (${(torneo.partidos || []).filter((p) => p.estado === "jugado").length})` },
+                      ...jornadasUnicas.map((j) => ({ id: j, label: j }))
+                    ].map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setFiltroJornada(f.id)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
+                          filtroJornada === f.id
+                            ? "bg-cyan-500 text-slate-950"
+                            : "bg-slate-900 border border-slate-800 text-slate-300 hover:text-white"
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <select
+                    value={filtroEquipo}
+                    onChange={(e) => setFiltroEquipo(e.target.value)}
+                    className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-emerald-300 focus:outline-none focus:border-emerald-500"
+                  >
+                    <option value="todos">⚽ Todos los equipos</option>
+                    {(torneo.equipos || []).map((eq) => (
+                      <option key={eq.id} value={eq.id}>
+                        {eq.nombre} (Grupo {eq.grupo})
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 {partidosFiltrados.length === 0 ? (
