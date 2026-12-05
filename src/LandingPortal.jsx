@@ -425,7 +425,7 @@ export default function LandingPortal({ onOpenTournament }) {
           </div>
 
           {torneosFiltrados
-            .filter((t) => t.slug !== "cop" && t.slug !== "copa-navidad-arborizadora")
+            .filter((t) => t.slug !== "cop")
             .map((t) => (
               <div
                 key={t.slug}
