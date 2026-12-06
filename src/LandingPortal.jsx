@@ -416,6 +416,8 @@ export default function LandingPortal({
           </nav>
 
           <div className="flex items-center gap-2">
+            <button type="button" onClick={toggleModoCancha} title="Modo Cancha (Sol / Noche)" className="px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 text-amber-400">{modoCancha ? "🌙" : "☀️"}</button>
+            <button type="button" onClick={handleInstalarApp} title="Instalar App PWA" className="px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-cyan-500/40 text-cyan-300">📲 <span className="hidden md:inline">App</span></button>
             <button
               onClick={() => {
                 setMisTorneosLogin(null);
