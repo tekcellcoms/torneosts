@@ -69,6 +69,44 @@ export default function LandingPortal({
     asunto: "Información de Planes",
     mensaje: ""
   });
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [modoCancha, setModoCancha] = useState(() => document.documentElement.classList.contains("modo-cancha"));
+  const [calcPlanBase, setCalcPlanBase] = useState("esencial");
+  const [calcPeriodo, setCalcPeriodo] = useState("mensual");
+  const [calcAddons, setCalcAddons] = useState({
+    tesoreria: false,
+    juegoLimpio: false,
+    carneQR: false,
+    estadisticasPro: false,
+    ampliacion64: false,
+    publicidadPropia: false,
+    setupLlaveEnMano: false
+  });
+
+  useEffect(() => {
+    const handler = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    window.addEventListener("beforeinstallprompt", handler);
+    return () => window.removeEventListener("beforeinstallprompt", handler);
+  }, []);
+
+  const toggleModoCancha = () => {
+    const next = !modoCancha;
+    setModoCancha(next);
+    document.documentElement.classList.toggle("modo-cancha", next);
+  };
+
+  const handleInstalarApp = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      setDeferredPrompt(null);
+    } else {
+      alert("📲 Para instalar TorneosTS como App:\n\n• Android (Chrome): Menú (⋮) → 'Instalar aplicación'.\n• iPhone (Safari): Compartir (□↑) → 'Agregar a pantalla de inicio'.");
+    }
+  };
 
   const [formPoc, setFormPoc] = useState({
     nombreTorneo: "",
@@ -403,218 +441,218 @@ export default function LandingPortal({
       {/* VISTA EXCLUSIVA 1: PÁGINA DE PLANES DISPONIBLES (?vista=planes)       */}
       {/* ===================================================================== */}
       {vistaActual === "planes" && (
-        <section className="max-w-7xl mx-auto w-full px-4 py-12 space-y-12 flex-1">
-          <div className="text-center max-w-3xl mx-auto">
-            <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-black uppercase">
-              Licenciamiento Flexible SaaS · torneo.live
-            </span>
-            <h1 className="text-3xl sm:text-5xl font-black text-white mt-4">
-              Planes Diseñados para Cada Cancha, Liga o Federación
-            </h1>
-            <p className="text-sm sm:text-base text-slate-400 mt-3">
-              Comienza con nuestra Prueba de Concepto gratuita de 30 días y escala en cualquier momento sin migrar datos ni cambiar tus enlaces.
-            </p>
-          </div>
+        <section className="max-w-6xl mx-auto w-full px-4 py-12 space-y-10">
+          {(() => {
+            const PLANES_BASE = {
+              poc: { nombre: "PoC Prueba 30 Días", torneos: "1 torneo (16 eq.)", mensual: 0, trimestral: 0 },
+              esencial: { nombre: "Plan Esencial", torneos: "1 torneo (32 eq.)", mensual: 39900, trimestral: 99000 },
+              cancha: { nombre: "Plan Cancha", torneos: "1 a 3 torneos (32 eq.)", mensual: 69900, trimestral: 179000 },
+              liga: { nombre: "Plan Liga", torneos: "3 a 6 torneos (64 eq.)", mensual: 119900, trimestral: 299000 },
+              corporativo: { nombre: "Plan Corporativo", torneos: "+6 torneos (+64 eq.)", mensual: 199900, trimestral: 499000 }
+            };
 
-          {/* Tarjetas Principales de Planes */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {/* Plan 0: Prueba de Concepto */}
-            <div className="rounded-3xl bg-slate-900 border-2 border-emerald-500 p-6 flex flex-col justify-between">
-              <div>
-                <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-[11px] font-black">
-                  PRUEBA DE CONCEPTO
-                </span>
-                <h3 className="text-xl font-black text-white mt-3">Plan PoC 30 Días</h3>
-                <div className="mt-3 flex items-baseline gap-1">
-                  <span className="text-3xl font-black text-white">$0</span>
-                  <span className="text-xs text-slate-400">/ 30 días calendario</span>
+            const ADDONS_LISTA = [
+              { id: "tesoreria", nombre: "Tesorería Pro (Nequi, Bre-B, Arbitrajes y Multas)", mensual: 19900, trimestral: 49900 },
+              { id: "juegoLimpio", nombre: "Juego Limpio y Disciplina (Tarjetas, Sanciones y Boletín)", mensual: 12900, trimestral: 32900 },
+              { id: "carneQR", nombre: "Carné Digital QR y Verificación en Cancha", mensual: 9900, trimestral: 24900 },
+              { id: "estadisticasPro", nombre: "Estadísticas Pro (Goleadores y Valla Menos Vencida)", mensual: 9900, trimestral: 24900 },
+              { id: "ampliacion64", nombre: "Ampliación de Cupo (32 → 64 Equipos)", mensual: 20000, trimestral: 49000 },
+              { id: "publicidadPropia", nombre: "Gestión de Publicidad y Patrocinadores Propios", mensual: 14900, trimestral: 36900 }
+            ];
+
+            const baseSel = PLANES_BASE[calcPlanBase] || PLANES_BASE.esencial;
+            const costoBase = calcPeriodo === "mensual" ? baseSel.mensual : baseSel.trimestral;
+            const costoAddons = ADDONS_LISTA.reduce(
+              (acc, item) => acc + (calcAddons[item.id] ? (calcPeriodo === "mensual" ? item.mensual : item.trimestral) : 0),
+              0
+            );
+            const costoSetup = calcAddons.setupLlaveEnMano ? 60000 : 0;
+            const totalCalculado = costoBase + costoAddons + costoSetup;
+            const formatCOP = (v) => `$${Number(v || 0).toLocaleString("es-CO")}`;
+
+            return (
+              <div className="space-y-10">
+                <div className="text-center max-w-3xl mx-auto">
+                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-black uppercase">
+                    Planes 100% Modulares · Escala Sin Migrar Tus Datos
+                  </span>
+                  <h1 className="text-3xl sm:text-4xl font-black text-white mt-3">
+                    Arma tu Plan a la Medida de tu Campeonato
+                  </h1>
+                  <p className="text-sm sm:text-base text-slate-400 mt-3">
+                    Todos los planes incluyen <strong>Tablas en Tiempo Real, Programación Inteligente, Resumen WhatsApp</strong>{" "}
+                    y <strong>Planilla de Inscripción gratuita para Delegados</strong> (validación EPS y anti-duplicidad).
+                  </p>
                 </div>
-                <p className="text-xs text-slate-400 mt-2">
-                  Ideal para validar la plataforma en un torneo real antes de comprar.
-                </p>
-                <ul className="mt-5 space-y-2.5 text-xs text-slate-300">
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> 1 torneo activo (1 por organizador)
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> Hasta 16 equipos (ampliable a 64 por Master)
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> Acceso total a todos los módulos Pro
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> Activación autorizada sin migrar datos
-                  </li>
-                </ul>
-              </div>
-              <button
-                onClick={() => setShowPocModal(true)}
-                className="mt-6 w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition"
-              >
-                Solicitar Prueba Gratis
-              </button>
-            </div>
 
-            {/* Plan 1: Emprendedor / Cancha (1 a 3 Torneos) */}
-            <div className="rounded-3xl bg-slate-900/90 border border-slate-800 p-6 flex flex-col justify-between">
-              <div>
-                <span className="px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-400 text-[11px] font-black">
-                  NIVEL 1 · CANCHA / BARRIO
-                </span>
-                <h3 className="text-xl font-black text-white mt-3">Plan 1 a 3 Torneos</h3>
-                <p className="text-xs text-slate-400 mt-2">
-                  Para organizadores independientes o canchas sintéticas con hasta 3 categorías simultáneas.
-                </p>
-                <ul className="mt-5 space-y-2.5 text-xs text-slate-300">
-                  <li className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0" /> Hasta 3 torneos simultáneos
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0" /> Capacidad: Hasta 32 o 64 equipos/torneo
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0" /> Elección de módulos (Base, Pro o Full Tesorería)
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0" /> Enlace propio en torneo.live + WhatsApp
-                  </li>
-                </ul>
-              </div>
-              <a
-                href={waMasterLink("Hola TEKCELLCOM Solutions, me interesa cotizar el Plan 1 a 3 Torneos en torneo.live")}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-6 w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-black text-xs text-center block transition"
-              >
-                Cotizar Plan 1-3 Torneos
-              </a>
-            </div>
+                {/* Tarjeta Destacada Plan Esencial 1 Torneo */}
+                <div className="rounded-3xl bg-gradient-to-r from-slate-900 via-slate-900 to-emerald-950/30 border border-emerald-500/40 p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                  <div className="space-y-2.5 max-w-2xl">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-[11px] font-black uppercase">
+                        Plan Esencial · 1 Torneo
+                      </span>
+                      <span className="px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 text-[11px] font-bold">
+                        Hasta 32 equipos · Ampliable a 64
+                      </span>
+                    </div>
+                    <h3 className="text-2xl font-black text-white">
+                      Plan Esencial Individual — <span className="text-emerald-400">$39.900 / mes</span>{" "}
+                      <span className="text-xs font-normal text-slate-400">(o $99.000 / trimestre)</span>
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                      Diseñado para <strong>1 campeonato de hasta 32 equipos</strong> con planilla de delegados incluida sin
+                      costo adicional. Amplíalo hasta <strong>64 equipos por +$20.000/mes</strong> y súmale módulos como
+                      Tesorería o Juego Limpio cuando los necesites.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCalcPlanBase("esencial");
+                      const msg = encodeURIComponent("Hola Tekcellcom Solutions, quiero activar el Plan Esencial (1 Torneo hasta 32 equipos - $39.900/mes) en torneo.live");
+                      window.open(`https://wa.me/57${(contactoMaster?.whatsapp || "3000000000").replace(/\D/g, "")}?text=${msg}`, "_blank");
+                    }}
+                    className="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition shrink-0"
+                  >
+                    Activar Plan Esencial (32 eq.)
+                  </button>
+                </div>
 
-            {/* Plan 2: Liga / Complejo (3 a 6 Torneos) */}
-            <div className="rounded-3xl bg-slate-900/90 border border-amber-500/40 p-6 flex flex-col justify-between">
-              <div>
-                <span className="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 text-[11px] font-black">
-                  NIVEL 2 · COMPLEJO DEPORTIVO
-                </span>
-                <h3 className="text-xl font-black text-white mt-3">Plan 3 a 6 Torneos</h3>
-                <p className="text-xs text-slate-400 mt-2">
-                  Diseñado para complejos multicancha o ligas locales con múltiples divisiones y ramas.
-                </p>
-                <ul className="mt-5 space-y-2.5 text-xs text-slate-300">
-                  <li className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" /> De 3 hasta 6 torneos simultáneos
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" /> Capacidad: 32, 64 o +64 equipos por torneo
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" /> Tesorería Pro + Arbitrajes + Multas tarjetas
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" /> Planillas blindadas con EPS y Carné QR
-                  </li>
-                </ul>
-              </div>
-              <a
-                href={waMasterLink("Hola TEKCELLCOM Solutions, me interesa cotizar el Plan 3 a 6 Torneos en torneo.live")}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-6 w-full py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs text-center block transition"
-              >
-                Cotizar Plan 3-6 Torneos
-              </a>
-            </div>
+                {/* CALCULADOR MODULAR INTERACTIVO */}
+                <div className="rounded-3xl bg-slate-900 border border-emerald-500/30 p-6 sm:p-8 space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+                    <div>
+                      <span className="text-[11px] font-black uppercase text-emerald-400">Cotizador Modular a la Medida</span>
+                      <h2 className="text-2xl font-black text-white">Configura tu Plan + Complementos</h2>
+                    </div>
+                    <div className="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800 text-xs font-bold">
+                      <button
+                        type="button"
+                        onClick={() => setCalcPeriodo("mensual")}
+                        className={`px-3.5 py-1.5 rounded-lg transition ${calcPeriodo === "mensual" ? "bg-emerald-500 text-slate-950" : "text-slate-400"}`}
+                      >
+                        Pago Mensual
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCalcPeriodo("trimestral")}
+                        className={`px-3.5 py-1.5 rounded-lg transition ${calcPeriodo === "trimestral" ? "bg-emerald-500 text-slate-950" : "text-slate-400"}`}
+                      >
+                        Trimestral (Ahorro ~15%)
+                      </button>
+                    </div>
+                  </div>
 
-            {/* Plan 3: Corporativo / Federación (+6 Torneos) */}
-            <div className="rounded-3xl bg-slate-900/90 border border-slate-800 p-6 flex flex-col justify-between">
-              <div>
-                <span className="px-2.5 py-1 rounded-full bg-purple-500/15 text-purple-400 text-[11px] font-black">
-                  NIVEL 3 · FEDERACIÓN / EMPRESA
-                </span>
-                <h3 className="text-xl font-black text-white mt-3">Plan +6 Torneos (Ilimitado)</h3>
-                <p className="text-xs text-slate-400 mt-2">
-                  Para grandes organizadores, cajas de compensación, empresas y torneos intermunicipales.
-                </p>
-                <ul className="mt-5 space-y-2.5 text-xs text-slate-300">
-                  <li className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-purple-400 shrink-0" /> Más de 6 torneos activos sin límite
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-purple-400 shrink-0" /> Mega-torneos de +64 equipos (Modalidad Liga)
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-purple-400 shrink-0" /> Todos los módulos y soporte prioritario
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-purple-400 shrink-0" /> Espacios para patrocinadores y marca blanca
-                  </li>
-                </ul>
-              </div>
-              <a
-                href={waMasterLink("Hola TEKCELLCOM Solutions, me interesa cotizar el Plan Corporativo (+6 Torneos) en torneo.live")}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-6 w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-black text-xs text-center block transition"
-              >
-                Cotizar Plan +6 Torneos
-              </a>
-            </div>
-          </div>
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div className="lg:col-span-2 space-y-4 text-xs">
+                      <div>
+                        <label className="block font-bold text-slate-300 mb-2">1. Elige tu Plan Base:</label>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {Object.entries(PLANES_BASE).map(([key, p]) => (
+                            <button
+                              key={key}
+                              type="button"
+                              onClick={() => setCalcPlanBase(key)}
+                              className={`p-3 rounded-xl border text-left transition ${calcPlanBase === key ? "bg-emerald-500/15 border-emerald-500 text-white" : "bg-slate-950 border-slate-800 text-slate-300"}`}
+                            >
+                              <span className="block font-black">{p.nombre}</span>
+                              <span className="text-[11px] text-slate-400">
+                                {p.torneos} · {formatCOP(calcPeriodo === "mensual" ? p.mensual : p.trimestral)}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
 
-          {/* Tabla Comparativa de Módulos Contratables */}
-          <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6 overflow-x-auto">
-            <h2 className="text-lg font-black text-white mb-4">
-              Módulos Funcionales Disponibles (Configurables según tu Plan)
-            </h2>
-            <table className="w-full text-left text-xs">
-              <thead className="text-slate-400 border-b border-slate-800">
-                <tr>
-                  <th className="py-3">Módulo / Funcionalidad</th>
-                  <th className="py-3 text-center">Plan Esencial</th>
-                  <th className="py-3 text-center">Plan Competencia</th>
-                  <th className="py-3 text-center text-emerald-400">Plan Full / Pro</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800 text-slate-200">
-                <tr>
-                  <td className="py-3 font-semibold">Tablas de Posiciones en Tiempo Real y Resumen WhatsApp</td>
-                  <td className="py-3 text-center text-emerald-400 font-bold">✓</td>
-                  <td className="py-3 text-center text-emerald-400 font-bold">✓</td>
-                  <td className="py-3 text-center text-emerald-400 font-bold">✓</td>
-                </tr>
-                <tr>
-                  <td className="py-3 font-semibold">Programación Inteligente (Rotación cada 50 min) y Llaves</td>
-                  <td className="py-3 text-center text-emerald-400 font-bold">✓</td>
-                  <td className="py-3 text-center text-emerald-400 font-bold">✓</td>
-                  <td className="py-3 text-center text-emerald-400 font-bold">✓</td>
-                </tr>
-                <tr>
-                  <td className="py-3 font-semibold">Cartelera de Flyers, Divulgación y Ubicación GPS Canchas</td>
-                  <td className="py-3 text-center text-emerald-400 font-bold">✓</td>
-                  <td className="py-3 text-center text-emerald-400 font-bold">✓</td>
-                  <td className="py-3 text-center text-emerald-400 font-bold">✓</td>
-                </tr>
-                <tr>
-                  <td className="py-3 font-semibold">Planillas Blindadas (EPS/Documento) y Link Privado Delegados</td>
-                  <td className="py-3 text-center text-slate-600">—</td>
-                  <td className="py-3 text-center text-emerald-400 font-bold">✓</td>
-                  <td className="py-3 text-center text-emerald-400 font-bold">✓</td>
-                </tr>
-                <tr>
-                  <td className="py-3 font-semibold">Carné Digital QR y Control de Excepciones de Edad</td>
-                  <td className="py-3 text-center text-slate-600">—</td>
-                  <td className="py-3 text-center text-emerald-400 font-bold">✓</td>
-                  <td className="py-3 text-center text-emerald-400 font-bold">✓</td>
-                </tr>
-                <tr>
-                  <td className="py-3 font-semibold">Tesorería Pro (Anticipos, Arbitrajes Auto, Multas Tarjetas y Estado Cuenta WA)</td>
-                  <td className="py-3 text-center text-slate-600">—</td>
-                  <td className="py-3 text-center text-slate-600">—</td>
-                  <td className="py-3 text-center text-emerald-400 font-bold">✓</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+                      <div>
+                        <label className="block font-bold text-slate-300 mb-2">2. Agrega Complementos Opcionales (Add-ons):</label>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {ADDONS_LISTA.map((ad) => (
+                            <label
+                              key={ad.id}
+                              className={`p-3 rounded-xl border flex items-start justify-between gap-2 cursor-pointer transition ${calcAddons[ad.id] ? "bg-cyan-500/15 border-cyan-500 text-white" : "bg-slate-950 border-slate-800 text-slate-300"}`}
+                            >
+                              <div className="flex items-start gap-2">
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(calcAddons[ad.id])}
+                                  onChange={(e) => setCalcAddons({ ...calcAddons, [ad.id]: e.target.checked })}
+                                  className="mt-0.5"
+                                />
+                                <span className="font-bold leading-snug">{ad.nombre}</span>
+                              </div>
+                              <span className="font-mono font-bold text-cyan-300 shrink-0">
+                                +{formatCOP(calcPeriodo === "mensual" ? ad.mensual : ad.trimestral)}
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+
+                      <label className="p-3 rounded-xl bg-slate-950 border border-amber-500/30 flex items-center justify-between gap-2 cursor-pointer">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(calcAddons.setupLlaveEnMano)}
+                            onChange={(e) => setCalcAddons({ ...calcAddons, setupLlaveEnMano: e.target.checked })}
+                          />
+                          <div>
+                            <span className="block font-bold text-amber-300">Servicio Opcional: Setup "Llave en Mano" (Pago único)</span>
+                            <span className="text-[11px] text-slate-400">Cargamos por ti todos los equipos, escudos y calendario inicial en menos de 24 horas.</span>
+                          </div>
+                        </div>
+                        <span className="font-mono font-bold text-amber-300 shrink-0">+$60.000</span>
+                      </label>
+                    </div>
+
+                    <div className="rounded-2xl bg-slate-950 border border-slate-800 p-5 flex flex-col justify-between space-y-4">
+                      <div className="space-y-2 text-xs">
+                        <span className="text-[10px] font-black uppercase text-slate-400">Resumen de tu Configuración</span>
+                        <h4 className="text-lg font-black text-white">{baseSel.nombre}</h4>
+                        <p className="text-slate-400">{baseSel.torneos}</p>
+                        <div className="pt-3 border-t border-slate-800 space-y-1.5">
+                          <div className="flex justify-between">
+                            <span className="text-slate-400">Plan Base ({calcPeriodo}):</span>
+                            <span className="font-mono font-bold text-white">{formatCOP(costoBase)}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-400">Complementos activos:</span>
+                            <span className="font-mono font-bold text-cyan-300">{formatCOP(costoAddons)}</span>
+                          </div>
+                          {costoSetup > 0 && (
+                            <div className="flex justify-between">
+                              <span className="text-slate-400">Setup Llave en Mano:</span>
+                              <span className="font-mono font-bold text-amber-300">{formatCOP(costoSetup)}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="pt-4 border-t border-slate-800 space-y-3">
+                        <div>
+                          <span className="block text-[11px] text-slate-400">Inversión Total Estimada:</span>
+                          <span className="text-3xl font-black text-emerald-400">{formatCOP(totalCalculado)}</span>
+                          <span className="text-xs text-slate-400"> COP / {calcPeriodo}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const seleccionados = ADDONS_LISTA.filter((a) => calcAddons[a.id]).map((a) => a.nombre).join(", ");
+                            const msg = encodeURIComponent(`Hola Tekcellcom Solutions, armé mi plan en torneo.live:\n• Base: *${baseSel.nombre}* (${calcPeriodo})\n• Complementos: ${seleccionados || "Ninguno (Plan Base)"}\n${calcAddons.setupLlaveEnMano ? "• Incluye Setup Llave en Mano ($60.000)\n" : ""}• Total estimado: *${formatCOP(totalCalculado)} COP*`);
+                            window.open(`https://wa.me/57${(contactoMaster?.whatsapp || "3000000000").replace(/\D/g, "")}?text=${msg}`, "_blank");
+                          }}
+                          className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition"
+                        >
+                          Solicitar Activación por WhatsApp →
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </section>
       )}
 
