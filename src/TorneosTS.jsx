@@ -3092,7 +3092,17 @@ export default function TorneosTS({
                 {Object.keys(tablasPorGrupo).map((grupo) => (
                   <div key={grupo} className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
                     <div className="px-4 py-3 bg-slate-950/60 border-b border-slate-800 flex items-center justify-between">
-                      <h3 className="font-black text-white text-sm">Grupo {grupo}</h3>
+                      <div className="flex items-center gap-2.5">
+                        <h3 className="font-black text-white text-sm">Grupo {grupo}</h3>
+                        <button
+                          type="button"
+                          onClick={() => generarPlacaTablaCanvas(torneo, grupo, tablasPorGrupo[grupo] || [])}
+                          title="Descargar placa gráfica PNG para WhatsApp / Instagram"
+                          className="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-[11px] font-extrabold inline-flex items-center gap-1 transition"
+                        >
+                          🖼️ Imagen Tabla
+                        </button>
+                      </div>
                       <span className="text-[11px] text-slate-400">
                         Vic: {torneo.reglasJuego?.puntosVictoria ?? 3} pts · Emp: {torneo.reglasJuego?.puntosEmpate ?? 1} pt
                       </span>
