@@ -446,11 +446,41 @@ export default function LandingPortal({
         <section className="max-w-6xl mx-auto w-full px-4 py-12 space-y-10">
           {(() => {
             const PLANES_BASE = {
-              poc: { nombre: "PoC Prueba 30 Días", torneos: "1 torneo (16 eq.)", mensual: 0, trimestral: 0 },
-              esencial: { nombre: "Plan Esencial", torneos: "1 torneo (32 eq.)", mensual: 39900, trimestral: 99000 },
-              cancha: { nombre: "Plan Cancha", torneos: "1 a 3 torneos (32 eq.)", mensual: 69900, trimestral: 179000 },
-              liga: { nombre: "Plan Liga", torneos: "3 a 6 torneos (64 eq.)", mensual: 119900, trimestral: 299000 },
-              corporativo: { nombre: "Plan Corporativo", torneos: "+6 torneos (+64 eq.)", mensual: 199900, trimestral: 499000 }
+              poc: {
+                nombre: "PoC Prueba 30 Días",
+                torneos: "1 torneo (16 eq.)",
+                mensual: 0,
+                trimestral: 0,
+                incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "publicidadPropia"]
+              },
+              esencial: {
+                nombre: "Plan Esencial",
+                torneos: "1 torneo (32 eq.)",
+                mensual: 39900,
+                trimestral: 99000,
+                incluidos: []
+              },
+              cancha: {
+                nombre: "Plan Cancha",
+                torneos: "1 a 3 torneos (32 eq.)",
+                mensual: 69900,
+                trimestral: 179000,
+                incluidos: ["juegoLimpio", "estadisticasPro"]
+              },
+              liga: {
+                nombre: "Plan Liga",
+                torneos: "3 a 6 torneos (64 eq.)",
+                mensual: 119900,
+                trimestral: 299000,
+                incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "ampliacion64", "publicidadPropia"]
+              },
+              corporativo: {
+                nombre: "Plan Corporativo",
+                torneos: "+6 torneos (+64 eq.)",
+                mensual: 199900,
+                trimestral: 499000,
+                incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "ampliacion64", "publicidadPropia"]
+              }
             };
 
             const ADDONS_LISTA = [
@@ -463,11 +493,14 @@ export default function LandingPortal({
             ];
 
             const baseSel = PLANES_BASE[calcPlanBase] || PLANES_BASE.esencial;
+            const incluidosPlan = baseSel.incluidos || [];
             const costoBase = calcPeriodo === "mensual" ? baseSel.mensual : baseSel.trimestral;
-            const costoAddons = ADDONS_LISTA.reduce(
-              (acc, item) => acc + (calcAddons[item.id] ? (calcPeriodo === "mensual" ? item.mensual : item.trimestral) : 0),
-              0
-            );
+
+            const costoAddons = ADDONS_LISTA.reduce((acc, item) => {
+              if (incluidosPlan.includes(item.id)) return acc;
+              return acc + (calcAddons[item.id] ? (calcPeriodo === "mensual" ? item.mensual : item.trimestral) : 0);
+            }, 0);
+
             const costoSetup = calcAddons.setupLlaveEnMano ? 60000 : 0;
             const totalCalculado = costoBase + costoAddons + costoSetup;
             const formatCOP = (v) => `$${Number(v || 0).toLocaleString("es-CO")}`;
@@ -568,27 +601,56 @@ export default function LandingPortal({
                       </div>
 
                       <div>
-                        <label className="block font-bold text-slate-300 mb-2">2. Agrega Complementos Opcionales (Add-ons):</label>
+                        <label className="block font-bold text-slate-300 mb-2">
+                          2. Complementos del Plan y Opcionales (Add-ons):
+                        </label>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          {ADDONS_LISTA.map((ad) => (
-                            <label
-                              key={ad.id}
-                              className={`p-3 rounded-xl border flex items-start justify-between gap-2 cursor-pointer transition ${calcAddons[ad.id] ? "bg-cyan-500/15 border-cyan-500 text-white" : "bg-slate-950 border-slate-800 text-slate-300"}`}
-                            >
-                              <div className="flex items-start gap-2">
-                                <input
-                                  type="checkbox"
-                                  checked={Boolean(calcAddons[ad.id])}
-                                  onChange={(e) => setCalcAddons({ ...calcAddons, [ad.id]: e.target.checked })}
-                                  className="mt-0.5"
-                                />
-                                <span className="font-bold leading-snug">{ad.nombre}</span>
-                              </div>
-                              <span className="font-mono font-bold text-cyan-300 shrink-0">
-                                +{formatCOP(calcPeriodo === "mensual" ? ad.mensual : ad.trimestral)}
-                              </span>
-                            </label>
-                          ))}
+                          {ADDONS_LISTA.map((ad) => {
+                            const yaIncluido = incluidosPlan.includes(ad.id);
+                            const estaMarcado = yaIncluido || Boolean(calcAddons[ad.id]);
+                            return (
+                              <label
+                                key={ad.id}
+                                className={`p-3 rounded-xl border flex items-start justify-between gap-2 transition ${
+                                  yaIncluido
+                                    ? "bg-emerald-500/15 border-emerald-500/60 text-white cursor-not-allowed"
+                                    : estaMarcado
+                                    ? "bg-cyan-500/15 border-cyan-500 text-white cursor-pointer"
+                                    : "bg-slate-950 border-slate-800 text-slate-300 cursor-pointer"
+                                }`}
+                              >
+                                <div className="flex items-start gap-2">
+                                  <input
+                                    type="checkbox"
+                                    checked={estaMarcado}
+                                    disabled={yaIncluido}
+                                    onChange={(e) => {
+                                      if (yaIncluido) return;
+                                      setCalcAddons({ ...calcAddons, [ad.id]: e.target.checked });
+                                    }}
+                                    className="mt-0.5 accent-emerald-500 disabled:opacity-90"
+                                  />
+                                  <div>
+                                    <span className="font-bold leading-snug block">{ad.nombre}</span>
+                                    {yaIncluido && (
+                                      <span className="text-[10px] font-black uppercase text-emerald-400">
+                                        ✓ Incluido en {baseSel.nombre}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                                <span
+                                  className={`font-mono font-bold shrink-0 ${
+                                    yaIncluido ? "text-emerald-400" : "text-cyan-300"
+                                  }`}
+                                >
+                                  {yaIncluido
+                                    ? "Incluido"
+                                    : `+${formatCOP(calcPeriodo === "mensual" ? ad.mensual : ad.trimestral)}`}
+                                </span>
+                              </label>
+                            );
+                          })}
                         </div>
                       </div>
 
@@ -619,7 +681,11 @@ export default function LandingPortal({
                             <span className="font-mono font-bold text-white">{formatCOP(costoBase)}</span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-slate-400">Complementos activos:</span>
+                            <span className="text-slate-400">Incluidos sin costo:</span>
+                            <span className="font-mono font-bold text-emerald-400">{incluidosPlan.length} módulo(s)</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-400">Add-ons adicionales:</span>
                             <span className="font-mono font-bold text-cyan-300">{formatCOP(costoAddons)}</span>
                           </div>
                           {costoSetup > 0 && (
@@ -640,8 +706,16 @@ export default function LandingPortal({
                         <button
                           type="button"
                           onClick={() => {
-                            const seleccionados = ADDONS_LISTA.filter((a) => calcAddons[a.id]).map((a) => a.nombre).join(", ");
-                            const msg = encodeURIComponent(`Hola Tekcellcom Solutions, armé mi plan en torneo.live:\n• Base: *${baseSel.nombre}* (${calcPeriodo})\n• Complementos: ${seleccionados || "Ninguno (Plan Base)"}\n${calcAddons.setupLlaveEnMano ? "• Incluye Setup Llave en Mano ($60.000)\n" : ""}• Total estimado: *${formatCOP(totalCalculado)} COP*`);
+                            const incluidosNombres = ADDONS_LISTA.filter((a) => incluidosPlan.includes(a.id)).map((a) => a.nombre).join(", ");
+                            const extrasNombres = ADDONS_LISTA.filter((a) => !incluidosPlan.includes(a.id) && calcAddons[a.id]).map((a) => a.nombre).join(", ");
+                            const msg = encodeURIComponent(
+                              `Hola Tekcellcom Solutions, armé mi plan en torneo.live:\n` +
+                              `• Base: *${baseSel.nombre}* (${calcPeriodo})\n` +
+                              `${incluidosNombres ? `• Incluidos en el plan: ${incluidosNombres}\n` : ""}` +
+                              `• Complementos extra: ${extrasNombres || "Ninguno"}\n` +
+                              `${calcAddons.setupLlaveEnMano ? "• Incluye Setup Llave en Mano ($60.000)\n" : ""}` +
+                              `• Total estimado: *${formatCOP(totalCalculado)} COP*`
+                            );
                             window.open(`https://wa.me/57${(contactoMaster?.whatsapp || "3000000000").replace(/\D/g, "")}?text=${msg}`, "_blank");
                           }}
                           className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition"
