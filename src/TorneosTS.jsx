@@ -1553,6 +1553,69 @@ export default function TorneosTS({
         )}
 
                 {/* SECCIÓN 4B: CONFIGURAR INFORMACIÓN DE CONTACTO Y REDES DEL MASTER */}
+        {masterTab === "analitica_master" && (
+          <div className="space-y-6 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+                <span className="text-[11px] font-bold uppercase text-slate-400">Visitas Portada torneo.live</span>
+                <p className="text-3xl font-black text-emerald-400 mt-1">{analiticaPortal.visitasPortada || 0}</p>
+              </div>
+              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+                <span className="text-[11px] font-bold uppercase text-slate-400">Visitas Totales en Torneos</span>
+                <p className="text-3xl font-black text-cyan-400 mt-1">
+                  {Object.values(analiticaPortal.visitasPorTorneo || {}).reduce((a, b) => a + (Number(b) || 0), 0)}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+                <span className="text-[11px] font-bold uppercase text-slate-400">Sesiones de Organizadores</span>
+                <p className="text-3xl font-black text-amber-400 mt-1">{(analiticaPortal.logsAcceso || []).length}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+                <h3 className="font-extrabold text-white text-sm">Tráfico por Campeonato</h3>
+                <div className="space-y-2">
+                  {todosTorneos.map((t) => (
+                    <div
+                      key={t.slug}
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800"
+                    >
+                      <span className="font-bold text-slate-200">{t.identidad?.nombreTorneo || t.slug}</span>
+                      <span className="font-mono font-black text-emerald-400">
+                        {analiticaPortal.visitasPorTorneo?.[t.slug] || 0} visitas
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+                <h3 className="font-extrabold text-white text-sm">Últimos Accesos de Organizadores</h3>
+                <div className="space-y-2 max-h-72 overflow-y-auto">
+                  {[...(analiticaPortal.logsAcceso || [])]
+                    .reverse()
+                    .slice(0, 20)
+                    .map((log, i) => (
+                      <div
+                        key={i}
+                        className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800"
+                      >
+                        <div>
+                          <span className="font-bold text-cyan-300">{log.torneo}</span>
+                          <span className="block text-[10px] text-slate-400">{log.rol}</span>
+                        </div>
+                        <span className="font-mono text-[11px] text-slate-400">
+                          {new Date(log.fecha).toLocaleString("es-CO")}
+                        </span>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {masterTab === "contacto_master" && (
           <form
             onSubmit={async (e) => {
