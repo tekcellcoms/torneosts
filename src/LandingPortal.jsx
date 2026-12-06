@@ -321,7 +321,9 @@ export default function LandingPortal({
           <span className="inline-flex items-center gap-1.5 animate-pulse">
             <Radio className="w-4 h-4" /> EN VIVO AHORA:
           </span>
-          <button
+          <button type="button" onClick={toggleModoCancha} title="Modo Cancha (Sol / Noche)" className="px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 text-amber-400">{modoCancha ? "🌙" : "☀️"}</button>
+            <button type="button" onClick={handleInstalarApp} title="Instalar App PWA" className="px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-cyan-500/40 text-cyan-300">📲 <span className="hidden md:inline">App</span></button>
+            <button
             onClick={() => onOpenTournament(torneosEnVivo[0].slug)}
             className="underline hover:text-slate-100 truncate"
           >
