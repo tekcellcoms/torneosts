@@ -671,29 +671,75 @@ export default function LandingPortal({
                     </div>
 
                     <div className="rounded-2xl bg-slate-950 border border-slate-800 p-5 flex flex-col justify-between space-y-4">
-                      <div className="space-y-2 text-xs">
-                        <span className="text-[10px] font-black uppercase text-slate-400">Resumen de tu Configuración</span>
-                        <h4 className="text-lg font-black text-white">{baseSel.nombre}</h4>
-                        <p className="text-slate-400">{baseSel.torneos}</p>
-                        <div className="pt-3 border-t border-slate-800 space-y-1.5">
-                          <div className="flex justify-between">
-                            <span className="text-slate-400">Plan Base ({calcPeriodo}):</span>
+                      <div className="space-y-3 text-xs">
+                        <div>
+                          <span className="text-[10px] font-black uppercase text-slate-400">Resumen de tu Configuración</span>
+                          <h4 className="text-lg font-black text-white mt-0.5">{baseSel.nombre}</h4>
+                          <p className="text-slate-400">{baseSel.torneos}</p>
+                        </div>
+
+                        <div className="pt-3 border-t border-slate-800 space-y-2">
+                          <div className="flex justify-between items-center">
+                            <span className="text-slate-300 font-bold">Plan Base ({calcPeriodo}):</span>
                             <span className="font-mono font-bold text-white">{formatCOP(costoBase)}</span>
                           </div>
-                          <div className="flex justify-between">
-                            <span className="text-slate-400">Incluidos sin costo:</span>
-                            <span className="font-mono font-bold text-emerald-400">{incluidosPlan.length} módulo(s)</span>
+
+                          <div className="pt-2 border-t border-slate-800/70">
+                            <span className="block text-[10px] font-black uppercase text-slate-400 mb-1.5">
+                              Detalle de Complementos:
+                            </span>
+                            {(() => {
+                              const itemsActivos = ADDONS_LISTA.filter(
+                                (ad) => incluidosPlan.includes(ad.id) || Boolean(calcAddons[ad.id])
+                              );
+                              if (itemsActivos.length === 0 && !calcAddons.setupLlaveEnMano) {
+                                return (
+                                  <p className="text-[11px] text-slate-500 italic">
+                                    Sin complementos adicionales seleccionados.
+                                  </p>
+                                );
+                              }
+                              return (
+                                <div className="space-y-1.5 max-h-52 overflow-y-auto pr-1">
+                                  {itemsActivos.map((ad) => {
+                                    const esIncluido = incluidosPlan.includes(ad.id);
+                                    const valorItem = esIncluido
+                                      ? 0
+                                      : calcPeriodo === "mensual"
+                                      ? ad.mensual
+                                      : ad.trimestral;
+                                    const nombreCorto = ad.nombre.split(" (")[0];
+                                    return (
+                                      <div
+                                        key={ad.id}
+                                        className="flex items-start justify-between gap-2 text-[11px]"
+                                      >
+                                        <span className="text-slate-300 leading-tight">
+                                          {esIncluido ? "✓" : "+"} {nombreCorto}
+                                        </span>
+                                        <span
+                                          className={`font-mono font-bold shrink-0 ${
+                                            esIncluido ? "text-emerald-400" : "text-cyan-300"
+                                          }`}
+                                        >
+                                          {esIncluido ? "$0 (Incluido)" : formatCOP(valorItem)}
+                                        </span>
+                                      </div>
+                                    );
+                                  })}
+
+                                  {calcAddons.setupLlaveEnMano && (
+                                    <div className="flex items-start justify-between gap-2 text-[11px] pt-1 border-t border-slate-800/60">
+                                      <span className="text-amber-300 leading-tight">+ Setup "Llave en Mano"</span>
+                                      <span className="font-mono font-bold text-amber-300 shrink-0">
+                                        {formatCOP(costoSetup)}
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })()}
                           </div>
-                          <div className="flex justify-between">
-                            <span className="text-slate-400">Add-ons adicionales:</span>
-                            <span className="font-mono font-bold text-cyan-300">{formatCOP(costoAddons)}</span>
-                          </div>
-                          {costoSetup > 0 && (
-                            <div className="flex justify-between">
-                              <span className="text-slate-400">Setup Llave en Mano:</span>
-                              <span className="font-mono font-bold text-amber-300">{formatCOP(costoSetup)}</span>
-                            </div>
-                          )}
                         </div>
                       </div>
 
@@ -706,14 +752,21 @@ export default function LandingPortal({
                         <button
                           type="button"
                           onClick={() => {
-                            const incluidosNombres = ADDONS_LISTA.filter((a) => incluidosPlan.includes(a.id)).map((a) => a.nombre).join(", ");
-                            const extrasNombres = ADDONS_LISTA.filter((a) => !incluidosPlan.includes(a.id) && calcAddons[a.id]).map((a) => a.nombre).join(", ");
+                            const itemsActivos = ADDONS_LISTA.filter(
+                              (ad) => incluidosPlan.includes(ad.id) || Boolean(calcAddons[ad.id])
+                            );
+                            const detalleLineas = itemsActivos
+                              .map((ad) => {
+                                const esInc = incluidosPlan.includes(ad.id);
+                                const val = esInc ? "$0 (Incluido)" : formatCOP(calcPeriodo === "mensual" ? ad.mensual : ad.trimestral);
+                                return `  - ${ad.nombre.split(" (")[0]}: ${val}`;
+                              })
+                              .join("\n");
                             const msg = encodeURIComponent(
                               `Hola Tekcellcom Solutions, armé mi plan en torneo.live:\n` +
-                              `• Base: *${baseSel.nombre}* (${calcPeriodo})\n` +
-                              `${incluidosNombres ? `• Incluidos en el plan: ${incluidosNombres}\n` : ""}` +
-                              `• Complementos extra: ${extrasNombres || "Ninguno"}\n` +
-                              `${calcAddons.setupLlaveEnMano ? "• Incluye Setup Llave en Mano ($60.000)\n" : ""}` +
+                              `• Base: *${baseSel.nombre}* (${calcPeriodo}) - ${formatCOP(costoBase)}\n` +
+                              `${detalleLineas ? `• Complementos:\n${detalleLineas}\n` : "• Complementos: Ninguno\n"}` +
+                              `${calcAddons.setupLlaveEnMano ? "• Setup Llave en Mano (Pago único): $60.000\n" : ""}` +
                               `• Total estimado: *${formatCOP(totalCalculado)} COP*`
                             );
                             window.open(`https://wa.me/57${(contactoMaster?.whatsapp || "3000000000").replace(/\D/g, "")}?text=${msg}`, "_blank");
