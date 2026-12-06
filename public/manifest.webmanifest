@@ -1,0 +1,18 @@
+{
+  "name": "TorneosTS · Gestión Deportiva en Tiempo Real",
+  "short_name": "TorneosTS",
+  "description": "Plataforma SaaS para gestión de torneos de fútbol, banquitas y futsal en tiempo real.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#020617",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "/icon-ts.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
