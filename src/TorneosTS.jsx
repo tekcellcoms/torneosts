@@ -3267,22 +3267,51 @@ export default function TorneosTS({
                                 onChange={(e) => setJugadorForm({ ...jugadorForm, nombre: e.target.value })}
                                 className="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
                               />
-                              <input
-                                type="text"
-                                required
-                                placeholder="Documento de identidad *"
-                                value={jugadorForm.documento}
-                                onChange={(e) => setJugadorForm({ ...jugadorForm, documento: e.target.value })}
-                                className="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
-                              />
-                              <input
-                                type="text"
-                                required
-                                placeholder="EPS activa obligatoria *"
-                                value={jugadorForm.eps}
-                                onChange={(e) => setJugadorForm({ ...jugadorForm, eps: e.target.value })}
-                                className="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
-                              />
+                    <div className="flex gap-1.5">
+                      <select
+                        value={nuevoJugador.tipoDocumento || "CC"}
+                        onChange={(e) => setNuevoJugador({ ...nuevoJugador, tipoDocumento: e.target.value })}
+                        className="px-2.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-cyan-300"
+                      >
+                        <option value="CC">CC</option>
+                        <option value="TI">TI</option>
+                        <option value="CE">CE</option>
+                        <option value="PPT">PPT</option>
+                      </select>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        required
+                        maxLength={12}
+                        placeholder="N° Documento *"
+                        value={nuevoJugador.documento}
+                        onChange={(e) => setNuevoJugador({ ...nuevoJugador, documento: e.target.value.replace(/\D/g, "") })}
+                        className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono"
+                      />
+                    </div>
+                    <select
+                      required
+                      value={nuevoJugador.eps}
+                      onChange={(e) => setNuevoJugador({ ...nuevoJugador, eps: e.target.value })}
+                      className="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                    >
+                      <option value="">Selecciona EPS Activa en Colombia *</option>
+                      <optgroup label="Régimen Contributivo">
+                        {EPS_COLOMBIA.contributivo.map((eps) => (
+                          <option key={eps} value={eps}>{eps}</option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Régimen Subsidiado">
+                        {EPS_COLOMBIA.subsidiado.map((eps) => (
+                          <option key={eps} value={eps}>{eps}</option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Regímenes Especiales">
+                        {EPS_COLOMBIA.especiales.map((eps) => (
+                          <option key={eps} value={eps}>{eps}</option>
+                        ))}
+                      </optgroup>
+                    </select>
                               <input
                                 type="tel"
                                 required
@@ -3494,14 +3523,28 @@ export default function TorneosTS({
                             onChange={(e) => setJugadorForm({ ...jugadorForm, nombre: e.target.value })}
                             className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
                           />
-                          <input
-                            type="text"
-                            required
-                            placeholder="Documento de identidad *"
-                            value={jugadorForm.documento}
-                            onChange={(e) => setJugadorForm({ ...jugadorForm, documento: e.target.value })}
-                            className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                          />
+                    <div className="flex gap-1.5">
+                      <select
+                        value={nuevoJugador.tipoDocumento || "CC"}
+                        onChange={(e) => setNuevoJugador({ ...nuevoJugador, tipoDocumento: e.target.value })}
+                        className="px-2.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-cyan-300"
+                      >
+                        <option value="CC">CC</option>
+                        <option value="TI">TI</option>
+                        <option value="CE">CE</option>
+                        <option value="PPT">PPT</option>
+                      </select>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        required
+                        maxLength={12}
+                        placeholder="N° Documento *"
+                        value={nuevoJugador.documento}
+                        onChange={(e) => setNuevoJugador({ ...nuevoJugador, documento: e.target.value.replace(/\D/g, "") })}
+                        className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono"
+                      />
+                    </div>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
                           <input
