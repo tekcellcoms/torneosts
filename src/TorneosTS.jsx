@@ -3264,13 +3264,13 @@ export default function TorneosTS({
                                 required
                                 placeholder="Nombre completo del jugador *"
                                 value={jugadorForm.nombre}
-                                onChange={(e) => setJugadorForm({ ...jugadorForm, nombre: e.target.value })}
+                                onChange={(e) => setJugadorForm({ ...jugadorForm, nombre: e.target.value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s]/g, "") })}
                                 className="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
                               />
                     <div className="flex gap-1.5">
                       <select
-                        value={nuevoJugador.tipoDocumento || "CC"}
-                        onChange={(e) => setNuevoJugador({ ...nuevoJugador, tipoDocumento: e.target.value })}
+                        value={jugadorForm.tipoDocumento || "CC"}
+                        onChange={(e) => setJugadorForm({ ...jugadorForm, tipoDocumento: e.target.value })}
                         className="px-2.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-cyan-300"
                       >
                         <option value="CC">CC</option>
@@ -3283,16 +3283,16 @@ export default function TorneosTS({
                         inputMode="numeric"
                         required
                         maxLength={12}
-                        placeholder="N° Documento *"
-                        value={nuevoJugador.documento}
-                        onChange={(e) => setNuevoJugador({ ...nuevoJugador, documento: e.target.value.replace(/\D/g, "") })}
+                        placeholder="No. Documento *"
+                        value={jugadorForm.documento}
+                        onChange={(e) => setJugadorForm({ ...jugadorForm, documento: e.target.value.replace(/\D/g, "") })}
                         className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono"
                       />
                     </div>
                     <select
                       required
-                      value={nuevoJugador.eps}
-                      onChange={(e) => setNuevoJugador({ ...nuevoJugador, eps: e.target.value })}
+                      value={jugadorForm.eps}
+                      onChange={(e) => setJugadorForm({ ...jugadorForm, eps: e.target.value })}
                       className="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
                     >
                       <option value="">Selecciona EPS Activa en Colombia *</option>
@@ -3317,7 +3317,7 @@ export default function TorneosTS({
                                 required
                                 placeholder="Celular del jugador *"
                                 value={jugadorForm.celular}
-                                onChange={(e) => setJugadorForm({ ...jugadorForm, celular: e.target.value })}
+                                onChange={(e) => setJugadorForm({ ...jugadorForm, celular: e.target.value.replace(/\D/g, "").slice(0, 10) })}
                                 className="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
                               />
                               <input
@@ -3520,13 +3520,13 @@ export default function TorneosTS({
                             required
                             placeholder="Nombre completo *"
                             value={jugadorForm.nombre}
-                            onChange={(e) => setJugadorForm({ ...jugadorForm, nombre: e.target.value })}
+                            onChange={(e) => setJugadorForm({ ...jugadorForm, nombre: e.target.value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s]/g, "") })}
                             className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
                           />
                     <div className="flex gap-1.5">
                       <select
-                        value={nuevoJugador.tipoDocumento || "CC"}
-                        onChange={(e) => setNuevoJugador({ ...nuevoJugador, tipoDocumento: e.target.value })}
+                        value={jugadorForm.tipoDocumento || "CC"}
+                        onChange={(e) => setJugadorForm({ ...jugadorForm, tipoDocumento: e.target.value })}
                         className="px-2.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-cyan-300"
                       >
                         <option value="CC">CC</option>
@@ -3539,9 +3539,9 @@ export default function TorneosTS({
                         inputMode="numeric"
                         required
                         maxLength={12}
-                        placeholder="N° Documento *"
-                        value={nuevoJugador.documento}
-                        onChange={(e) => setNuevoJugador({ ...nuevoJugador, documento: e.target.value.replace(/\D/g, "") })}
+                        placeholder="No. Documento *"
+                        value={jugadorForm.documento}
+                        onChange={(e) => setJugadorForm({ ...jugadorForm, documento: e.target.value.replace(/\D/g, "") })}
                         className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono"
                       />
                     </div>
@@ -3560,7 +3560,7 @@ export default function TorneosTS({
                             required
                             placeholder="Celular contacto *"
                             value={jugadorForm.celular}
-                            onChange={(e) => setJugadorForm({ ...jugadorForm, celular: e.target.value })}
+                            onChange={(e) => setJugadorForm({ ...jugadorForm, celular: e.target.value.replace(/\D/g, "").slice(0, 10) })}
                             className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
                           />
                           <input
