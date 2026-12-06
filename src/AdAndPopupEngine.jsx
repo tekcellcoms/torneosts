@@ -1,36 +1,40 @@
 import React, { useEffect, useState } from "react";
-import { doc, onSnapshot } from "firebase/firestore";
+import { collection, doc, onSnapshot } from "firebase/firestore";
 import { db } from "./firebase";
-import { X, ExternalLink, Megaphone } from "lucide-react";
+import { Megaphone, ExternalLink, Sparkles, X } from "lucide-react";
 
 export default function AdAndPopupEngine({
   mode = "banner_horizontal",
   currentPage = "portada",
-  torneoSlug = null,
-  modalidad = "todas",
-  categoria = "todas",
-  isLiveActive = false
+  torneo = null
 }) {
-  const [ads, setAds] = useState([]);
-  const [popups, setPopups] = useState([]);
-  const [activePopup, setActivePopup] = useState(null);
+  const [adsGlobales, setAdsGlobales] = useState([]);
+  const [contactoMaster, setContactoMaster] = useState({
+    empresa: "Tekcellcom Solutions",
+    whatsapp: "3000000000"
+  });
+  const [indiceCarrusel, setIndiceCarrusel] = useState(0);
+  const [popupCerrado, setPopupCerrado] = useState(false);
 
   useEffect(() => {
     const unsubAds = onSnapshot(
-      doc(db, "configuracion_web", "publicidad"),
+      collection(db, "publicidad_global"),
       (snap) => {
-        if (snap.exists() && Array.isArray(snap.data().campanas)) {
-          setAds(snap.data().campanas.filter((c) => c.activa));
-        }
+        const list = [];
+        snap.forEach((d) => {
+          const item = d.data();
+          if (item.activo) list.push({ id: d.id, ...item });
+        });
+        setAdsGlobales(list);
       },
       () => {}
     );
 
-    const unsubPopups = onSnapshot(
-      doc(db, "configuracion_web", "popups"),
+    const unsubContact = onSnapshot(
+      doc(db, "configuracion_web", "contacto_plataforma"),
       (snap) => {
-        if (snap.exists() && Array.isArray(snap.data().lista)) {
-          setPopups(snap.data().lista.filter((p) => p.activo));
+        if (snap.exists()) {
+          setContactoMaster((prev) => ({ ...prev, ...snap.data() }));
         }
       },
       () => {}
@@ -38,198 +42,179 @@ export default function AdAndPopupEngine({
 
     return () => {
       unsubAds();
-      unsubPopups();
+      unsubContact();
     };
   }, []);
 
-  useEffect(() => {
-    if (mode !== "popup" || popups.length === 0) return;
+  const permitePublicidadPropia = Boolean(
+    torneo?.reglasJuego?.modulosActivos?.publicidadPropiaHabilitada
+  );
 
-    const match = popups.find((p) => {
-      const dest = p.segmentacion?.destino || "portada";
-      if (dest === "portada" && currentPage !== "portada") return false;
-      if (dest === "todos_los_torneos" && currentPage !== "torneo") return false;
-      if (
-        dest === "torneo_especifico" &&
-        !(p.segmentacion?.torneosSlugs || []).includes(torneoSlug)
-      ) {
-        return false;
-      }
+  const patrocinadoresTorneo = permitePublicidadPropia
+    ? (torneo?.identidad?.patrocinadores || []).filter((p) => p.nombre || p.logoUrl)
+    : [];
 
-      const freq = p.comportamiento?.frecuencia || "una_vez_por_sesion";
-      const storageKey = `torneosts_popup_${p.id}`;
-      if (freq === "una_vez_por_sesion" && sessionStorage.getItem(storageKey)) return false;
-      if (freq === "cada_24h") {
-        const last = localStorage.getItem(storageKey);
-        if (last && Date.now() - Number(last) < 86400000) return false;
-      }
-      return true;
+  const whatsappMasterNum = (contactoMaster.whatsapp || "3000000000").replace(/\D/g, "");
+  const waMasterLink = `https://wa.me/${
+    whatsappMasterNum.startsWith("57") ? whatsappMasterNum : `57${whatsappMasterNum}`
+  }?text=${encodeURIComponent(
+    torneo
+      ? `Hola ${contactoMaster.empresa}, vi el espacio publicitario en el torneo "${torneo.identidad?.nombreTorneo}" (torneo.live) y quiero pautar mi marca.`
+      : `Hola ${contactoMaster.empresa}, vi el banner "Paute Aquí" en torneo.live y quiero información para pautar mi negocio.`
+  )}`;
+
+  const whatsappOrgNum = (torneo?.identidad?.celularContacto || "").replace(/\D/g, "");
+  const waOrgLink = whatsappOrgNum
+    ? `https://wa.me/${
+        whatsappOrgNum.startsWith("57") ? whatsappOrgNum : `57${whatsappOrgNum}`
+      }?text=${encodeURIComponent(
+        `Hola, quiero ser patrocinador y pautar mi negocio en el torneo "${torneo?.identidad?.nombreTorneo}" en torneo.live.`
+      )}`
+    : waMasterLink;
+
+  // Construir inventario dinámico: mezcla anuncios reales con tarjetas comerciales "Paute Aquí"
+  const slides = [];
+
+  if (currentPage === "torneo" && permitePublicidadPropia) {
+    patrocinadoresTorneo.forEach((pat, idx) => {
+      slides.push({
+        tipo: "patrocinador_torneo",
+        id: `pat_${idx}`,
+        titulo: pat.nombre || "Patrocinador Oficial",
+        subtitulo: `Patrocinador oficial de ${torneo?.identidad?.nombreTorneo || "este campeonato"}`,
+        imagenUrl: pat.logoUrl || "",
+        enlaceUrl: pat.enlaceUrl || waOrgLink,
+        badge: "Patrocinador Oficial"
+      });
     });
+    // Siempre incluir invitación dinámica a pautar con el organizador si hay cupo libre
+    slides.push({
+      tipo: "paute_aqui",
+      id: "paute_torneo",
+      titulo: "¡PAUTE SU MARCA AQUÍ!",
+      subtitulo: `Impulsa tu negocio frente a todos los equipos e hinchas de ${
+        torneo?.identidad?.nombreTorneo || "este torneo"
+      }.`,
+      enlaceUrl: waOrgLink,
+      badge: "Cupo Disponible"
+    });
+  } else {
+    const globalesFiltrados = adsGlobales.filter(
+      (a) => !a.ubicacion || a.ubicacion === mode || a.ubicacion === "todas"
+    );
+    globalesFiltrados.forEach((ad) => {
+      slides.push({
+        tipo: "pauta_global",
+        id: ad.id,
+        titulo: ad.titulo || "Anuncio Oficial",
+        subtitulo: ad.descripcion || "Aliado oficial de la red deportiva torneo.live",
+        imagenUrl: ad.imagenUrl || "",
+        enlaceUrl: ad.enlaceUrl || waMasterLink,
+        badge: "Aliado Oficial"
+      });
+    });
+    slides.push({
+      tipo: "paute_aqui",
+      id: "paute_global",
+      titulo: "¡PAUTE AQUÍ EN TORNEO.LIVE!",
+      subtitulo:
+        "Llega cada fin de semana a cientos de deportistas, delegados y familias en tiempo real.",
+      enlaceUrl: waMasterLink,
+      badge: "Espacio Publicitario"
+    });
+  }
 
-    if (match) {
-      const delay = (match.comportamiento?.retrasoSegundos ?? 2) * 1000;
-      const timer = setTimeout(() => setActivePopup(match), delay);
-      return () => clearTimeout(timer);
-    } else {
-      setActivePopup(null);
-    }
-  }, [mode, popups, currentPage, torneoSlug]);
+  useEffect(() => {
+    if (slides.length <= 1) return;
+    const timer = setInterval(() => {
+      setIndiceCarrusel((prev) => (prev + 1) % slides.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [slides.length]);
 
-  const closePopup = () => {
-    if (!activePopup) return;
-    const key = `torneosts_popup_${activePopup.id}`;
-    sessionStorage.setItem(key, "1");
-    localStorage.setItem(key, String(Date.now()));
-    setActivePopup(null);
-  };
+  const actual = slides[indiceCarrusel % slides.length] || slides[0];
 
-  if (mode === "popup") {
-    if (!activePopup) return null;
-    const isBottomToast = isLiveActive && activePopup.comportamiento?.modoNoIntrusivoEnVivo;
-
-    if (isBottomToast) {
-      return (
-        <div className="fixed bottom-4 right-4 z-50 max-w-sm bg-slate-900 border border-emerald-500/40 rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <span className="text-[10px] uppercase tracking-wider text-emerald-400 font-bold">
-                Aviso Oficial
-              </span>
-              <h4 className="font-bold text-white text-sm mt-0.5">{activePopup.titulo}</h4>
-              <p className="text-xs text-slate-300 mt-1">{activePopup.mensaje}</p>
-            </div>
-            <button onClick={closePopup} className="text-slate-400 hover:text-white p-1">
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-          {activePopup.urlDestino && (
-            <a
-              href={activePopup.urlDestino}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold bg-emerald-500 text-slate-950 px-3 py-1.5 rounded-lg"
-            >
-              {activePopup.textoBoton || "Ver más"} <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          )}
-        </div>
-      );
-    }
-
+  if (mode === "popup_modal") {
+    const popupActivo = adsGlobales.find((a) => a.ubicacion === "popup_modal");
+    if (!popupActivo || popupCerrado) return null;
     return (
-      <div
-        onClick={closePopup}
-        className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
-      >
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="relative w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl overflow-hidden shadow-2xl"
-        >
+      <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="relative max-w-md w-full rounded-3xl bg-slate-900 border border-emerald-500/40 overflow-hidden shadow-2xl">
           <button
-            onClick={closePopup}
-            aria-label="Cerrar aviso"
-            className="absolute top-3 right-3 z-10 bg-slate-950/80 hover:bg-slate-800 text-white p-2 rounded-full"
+            onClick={() => setPopupCerrado(true)}
+            className="absolute top-3 right-3 z-10 p-1.5 rounded-full bg-slate-950/80 text-white hover:bg-red-500"
           >
             <X className="w-4 h-4" />
           </button>
-          {activePopup.imagenUrl && (
-            <img
-              src={activePopup.imagenUrl}
-              alt={activePopup.titulo}
-              className="w-full max-h-64 object-cover"
-            />
+          {popupActivo.imagenUrl && (
+            <img src={popupActivo.imagenUrl} alt={popupActivo.titulo} className="w-full max-h-80 object-cover" />
           )}
-          <div className="p-6">
-            <h3 className="text-lg font-extrabold text-white">{activePopup.titulo}</h3>
-            <p className="text-sm text-slate-300 mt-2 leading-relaxed">{activePopup.mensaje}</p>
-            <div className="mt-5 flex items-center gap-3">
-              {activePopup.urlDestino && (
-                <a
-                  href={activePopup.urlDestino}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex-1 text-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 px-4 rounded-xl text-sm transition"
-                >
-                  {activePopup.textoBoton || "Más Información"}
-                </a>
-              )}
-              <button
-                onClick={closePopup}
-                className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold"
-              >
-                Cerrar
-              </button>
-            </div>
+          <div className="p-5 text-center space-y-2">
+            <h4 className="text-lg font-black text-white">{popupActivo.titulo}</h4>
+            <p className="text-xs text-slate-300">{popupActivo.descripcion}</p>
+            <a
+              href={popupActivo.enlaceUrl || waMasterLink}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 mt-2 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs"
+            >
+              Conocer Más <ExternalLink className="w-3.5 h-3.5" />
+            </a>
           </div>
         </div>
       </div>
     );
   }
 
-  const matchingAds = ads.filter((ad) => {
-    if (ad.formato !== mode) return false;
-    const mods = ad.segmentacion?.modalidades || ["todas"];
-    const cats = ad.segmentacion?.categorias || ["todas"];
-    const modOk = mods.includes("todas") || mods.includes(modalidad);
-    const catOk = cats.includes("todas") || cats.includes(categoria);
-    return modOk && catOk;
-  });
+  if (!actual) return null;
 
-  if (matchingAds.length === 0) return null;
-  const ad = matchingAds[0];
-
-  if (mode === "banner_horizontal") {
-    return (
-      <div className="my-4 max-h-24 overflow-hidden rounded-xl border border-slate-800 bg-slate-900/70 p-2 flex items-center justify-between gap-3">
-        <a
-          href={ad.urlDestino || "#"}
-          target="_blank"
-          rel="noreferrer"
-          className="flex items-center gap-3 flex-1 min-w-0"
-        >
-          {ad.imagenUrl ? (
+  return (
+    <a
+      href={actual.enlaceUrl}
+      target="_blank"
+      rel="noreferrer"
+      className={`group block rounded-2xl border transition-all overflow-hidden ${
+        actual.tipo === "paute_aqui"
+          ? "bg-gradient-to-r from-emerald-950/70 via-slate-900 to-cyan-950/70 border-emerald-500/40 hover:border-emerald-400"
+          : "bg-slate-900/90 border-slate-800 hover:border-cyan-500/50"
+      }`}
+    >
+      <div className="px-4 py-3.5 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="flex items-center gap-3.5 text-center sm:text-left">
+          {actual.imagenUrl ? (
             <img
-              src={ad.imagenUrl}
-              alt={ad.anunciante}
-              className="h-14 md:h-16 w-auto max-w-full object-contain rounded-lg"
+              src={actual.imagenUrl}
+              alt={actual.titulo}
+              className="w-14 h-14 rounded-xl object-contain bg-white/5 p-1 border border-slate-700 shrink-0"
             />
           ) : (
-            <div className="flex items-center gap-2 text-sm text-slate-200 truncate">
-              <Megaphone className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span className="font-bold">{ad.anunciante}:</span>
-              <span className="truncate text-slate-400">{ad.tituloArticulo}</span>
+            <div className="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+              <Megaphone className="w-6 h-6 animate-pulse" />
             </div>
           )}
-        </a>
-        <span className="text-[10px] uppercase tracking-widest text-slate-500 px-2 py-0.5 rounded bg-slate-950 shrink-0">
-          Publicidad
+          <div>
+            <div className="flex items-center justify-center sm:justify-start gap-2">
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1">
+                <Sparkles className="w-3 h-3" /> {actual.badge}
+              </span>
+              {slides.length > 1 && (
+                <span className="text-[10px] text-slate-400 font-mono">
+                  {(indiceCarrusel % slides.length) + 1}/{slides.length}
+                </span>
+              )}
+            </div>
+            <h4 className="text-sm sm:text-base font-black text-white mt-1 group-hover:text-emerald-300 transition">
+              {actual.titulo}
+            </h4>
+            <p className="text-xs text-slate-300 line-clamp-1">{actual.subtitulo}</p>
+          </div>
+        </div>
+
+        <span className="px-4 py-2 rounded-xl bg-emerald-500 group-hover:bg-emerald-400 text-slate-950 font-black text-xs inline-flex items-center gap-1.5 shrink-0 shadow-lg shadow-emerald-500/20">
+          {actual.tipo === "paute_aqui" ? "Contactar para Pautar" : "Visitar Patrocinador"}
+          <ExternalLink className="w-3.5 h-3.5" />
         </span>
       </div>
-    );
-  }
-
-  if (mode === "banner_vertical") {
-    return (
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-3 space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="text-[10px] uppercase tracking-widest text-slate-500">Patrocinado</span>
-        </div>
-        <a href={ad.urlDestino || "#"} target="_blank" rel="noreferrer" className="block">
-          {ad.imagenUrl && (
-            <img
-              src={ad.imagenUrl}
-              alt={ad.anunciante}
-              className="w-full max-h-96 object-cover rounded-xl"
-            />
-          )}
-          <p className="text-xs font-bold text-white mt-2">{ad.anunciante}</p>
-          {ad.resumenArticulo && (
-            <p className="text-xs text-slate-400 mt-0.5">{ad.resumenArticulo}</p>
-          )}
-        </a>
-      </div>
-    );
-  }
-
-  return null;
+    </a>
+  );
 }

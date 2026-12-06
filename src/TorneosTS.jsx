@@ -29,6 +29,13 @@ import {
   ShieldCheck
 } from "lucide-react";
 import AdAndPopupEngine from "./AdAndPopupEngine";
+import {
+  EPS_COLOMBIA,
+  validarJugadorColombia,
+  calcularDisciplinaYEstadisticas,
+  generarPlacaTablaCanvas,
+  CarneDigitalModal
+} from "./TournamentProModules";
 
 const CATEGORIAS_LABELS = {
   infantil: "Infantil",
@@ -376,6 +383,9 @@ export default function TorneosTS({
     () => sessionStorage.getItem("torneosts_master_auth") === "true"
   );
   const [masterCreds, setMasterCreds] = useState({ usuario: "admin", clave: "TorneosTS2026*" });
+  const [analiticaPortal, setAnaliticaPortal] = useState({ visitasPortada: 0, visitasPorTorneo: {}, logsAcceso: [] });
+  const [downgradePendiente, setDowngradePendiente] = useState(null);
+  const [confirmarDowngradeCheck, setConfirmarDowngradeCheck] = useState(false);
   const [contactoMasterForm, setContactoMasterForm] = useState({
     empresa: "TEKCELLCOM Solutions",
     correo: "tekcellcoms@gmail.com",
@@ -570,7 +580,14 @@ export default function TorneosTS({
       });
     }
 
+    const unsubAnalitica = onSnapshot(doc(db, "analitica_portal", "resumen_global"), (snap) => {
+      if (snap.exists()) {
+        setAnaliticaPortal((prev) => ({ ...prev, ...snap.data() }));
+      }
+    });
+
     return () => {
+      unsubAnalitica();
       unsub();
       unsubCreds();
       unsubContactoMaster();
@@ -1040,6 +1057,7 @@ export default function TorneosTS({
             { id: "organizadores", label: `Organizadores (${organizadores.length})` },
             { id: "tesoreria_saas", label: "Tesorería Plataforma" },
             { id: "marketing", label: "Pop-ups y Pauta" },
+            { id: "analitica_master", label: "Estadísticas y Accesos" },
             { id: "contacto_master", label: "Contacto y Redes Master" },
             { id: "seguridad_master", label: "Usuario y Clave Master" }
           ].map((tItem) => (
@@ -2645,6 +2663,7 @@ export default function TorneosTS({
               { id: "tablas", label: "Tablas de Posiciones", icon: Trophy },
               { id: "jornadas", label: "Fechas y Resultados", icon: Calendar },
               ...(isAdmin ? [{ id: "equipos", label: "Equipos y Planillas", icon: Users }] : []),
+              { id: "disciplina", label: "Juego Limpio y Estadísticas", icon: ShieldCheck },
               { id: "noticias", label: "Divulgación y Eventos", icon: Megaphone },
               ...(isAdmin && torneo.reglasJuego?.modulosActivos?.tesoreria
                 ? [{ id: "tesoreria", label: "Tesorería", icon: DollarSign }]
@@ -3536,6 +3555,146 @@ export default function TorneosTS({
                 )}
               </div>
             )}
+
+                        {/* PESTAÑA JUEGO LIMPIO, SANCIONES Y GOLEADORES */}
+            {!esVistaDelegadoAislada && tab === "disciplina" && (() => {
+              const { tablaFairPlay, suspendidosActivos, tablaGoleadores } = calcularDisciplinaYEstadisticas(torneo);
+              return (
+                <div className="space-y-6">
+                  {/* Boletín Oficial de Suspendidos */}
+                  <div className="rounded-2xl bg-slate-900 border border-red-500/30 p-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-black uppercase text-red-400">
+                          ⛔ Boletín de Jugadores Sancionados (Próxima Fecha)
+                        </h3>
+                        <p className="text-xs text-slate-400">
+                          Control automático de acumulación de tarjetas amarillas, azules, rojas y resoluciones.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          let txt = `⛔ *BOLETÍN DISCIPLINARIO - ${torneo.identidad?.nombreTorneo}*\n\n`;
+                          if (suspendidosActivos.length === 0) {
+                            txt += "✅ No hay jugadores suspendidos para la próxima jornada.";
+                          } else {
+                            suspendidosActivos.forEach((s) => {
+                              txt += `• *${s.nombre}* (${s.equipoNombre}) — Debe *${s.fechasSuspensionPendientes} fecha(s)* (${s.motivoSuspension})\n`;
+                            });
+                          }
+                          navigator.clipboard?.writeText(txt);
+                          alert("✓ Boletín disciplinario copiado para WhatsApp.");
+                        }}
+                        className="px-3.5 py-2 rounded-xl bg-red-500/15 border border-red-500/30 text-red-300 text-xs font-bold"
+                      >
+                        📋 Copiar Boletín WhatsApp
+                      </button>
+                    </div>
+
+                    {suspendidosActivos.length === 0 ? (
+                      <p className="text-xs text-emerald-400 font-bold">
+                        ✅ Todos los jugadores inscritos se encuentran habilitados para la próxima fecha.
+                      </p>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {suspendidosActivos.map((s) => (
+                          <div
+                            key={s.jugadorId}
+                            className="p-3 rounded-xl bg-red-950/30 border border-red-500/30 flex items-center justify-between text-xs"
+                          >
+                            <div>
+                              <span className="font-black text-white">{s.nombre}</span>
+                              <span className="block text-[11px] text-slate-300">{s.equipoNombre}</span>
+                              <span className="block text-[10px] text-red-300">{s.motivoSuspension}</span>
+                            </div>
+                            <span className="px-2.5 py-1 rounded-lg bg-red-600 text-white font-black">
+                              {s.fechasSuspensionPendientes} fecha(s)
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Tabla de Juego Limpio (Fair Play) */}
+                  <div className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
+                    <div className="px-5 py-4 border-b border-slate-800">
+                      <h3 className="text-sm font-black uppercase text-emerald-400">
+                        🛡️ Ranking de Juego Limpio (Fair Play)
+                      </h3>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs text-left">
+                        <thead className="bg-slate-950/70 text-slate-400 uppercase text-[10px]">
+                          <tr>
+                            <th className="py-2.5 px-4">#</th>
+                            <th className="py-2.5 px-4">Equipo</th>
+                            <th className="py-2.5 px-3 text-center">🟨 Amarillas</th>
+                            <th className="py-2.5 px-3 text-center">🟦 Azules</th>
+                            <th className="py-2.5 px-3 text-center">🟥 Rojas</th>
+                            <th className="py-2.5 px-3 text-center">W</th>
+                            <th className="py-2.5 px-4 text-right">Pts Castigo</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-800/70">
+                          {tablaFairPlay.map((fp, idx) => (
+                            <tr key={fp.equipoId}>
+                              <td className="py-2.5 px-4 font-bold text-slate-400">{idx + 1}</td>
+                              <td className="py-2.5 px-4 font-bold text-white">
+                                {fp.nombre}{" "}
+                                {fp.eliminadoPorW && (
+                                  <span className="ml-1 px-2 py-0.5 rounded bg-red-600 text-white text-[9px] font-black">
+                                    ELIMINADO POR W
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-2.5 px-3 text-center font-mono text-amber-300">{fp.amarillas}</td>
+                              <td className="py-2.5 px-3 text-center font-mono text-cyan-300">{fp.azules}</td>
+                              <td className="py-2.5 px-3 text-center font-mono text-red-400">{fp.rojas}</td>
+                              <td className="py-2.5 px-3 text-center font-mono text-slate-300">{fp.derrotasW}</td>
+                              <td className="py-2.5 px-4 text-right font-mono font-black text-emerald-400">
+                                {fp.puntosNegativos}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* Tabla de Goleadores */}
+                  {torneo.reglasJuego?.modulosActivos?.estadisticasPro && (
+                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+                      <h3 className="text-sm font-black uppercase text-amber-400">⚽ Tabla de Goleadores</h3>
+                      {tablaGoleadores.length === 0 ? (
+                        <p className="text-xs text-slate-400">
+                          Aún no se han registrado goleadores individuales en los partidos jugados.
+                        </p>
+                      ) : (
+                        <div className="space-y-2">
+                          {tablaGoleadores.slice(0, 15).map((g, idx) => (
+                            <div
+                              key={g.jugadorId}
+                              className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs"
+                            >
+                              <div>
+                                <span className="font-black text-amber-400 mr-2">#{idx + 1}</span>
+                                <span className="font-bold text-white">{g.nombre}</span>
+                                <span className="text-slate-400 ml-2">({g.equipoNombre})</span>
+                              </div>
+                              <span className="px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-mono font-black">
+                                {g.goles} goles
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* PESTAÑA 4: CARTELERA INFORMATIVA CON IMÁGENES Y FLYERS */}
             {!esVistaDelegadoAislada && tab === "noticias" && (
