@@ -5930,7 +5930,7 @@ export default function TorneosTS({
                 onClick={() => setMarcadorModal(null)}
                 className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300"
               >
-                <X className="w-4 h-4" />
+                <span className="font-black text-xs leading-none">✕</span>
               </button>
             </div>
 
