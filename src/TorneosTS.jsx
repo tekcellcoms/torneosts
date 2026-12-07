@@ -2979,19 +2979,59 @@ export default function TorneosTS({
                               {p.fecha} {p.hora}
                             </span>
                 {(() => {
-                  const valInsc = Number(torneo.finanzas?.valorInscripcion || 0);
+                  const fin = torneo.finanzas || {};
+                  const tar = fin.tarifas || {};
+                  const movs = Array.isArray(fin.movimientos) ? fin.movimientos : [];
+                  const jugadosAll = (torneo.partidos || []).filter((x) => x.estado === "jugado");
+                  const valInscBase = Number(tar.valorInscripcion ?? fin.valorInscripcion ?? 0);
+                  const valArbBase = Number(tar.valorArbitraje ?? fin.valorArbitraje ?? 0);
+                  const cobraTarj = Boolean(fin.cobroTarjetas ?? tar.cobroTarjetas);
+
                   const getColorPago = (eqObj) => {
                     if (!eqObj) return "bg-slate-500";
-                    const deuda = Number(eqObj.deudaPendiente || 0);
-                    const abono = Number(eqObj.abonoInscripcion || 0);
-                    if (deuda <= 0 && (valInsc <= 0 || abono >= valInsc)) {
+                    const movsEq = movs.filter((m) => m.equipoId === eqObj.id);
+                    const inscPactada = Number(eqObj.valorInscripcionEquipo ?? valInscBase);
+                    const anticiposInsc =
+                      Number(eqObj.abonoInscripcion || 0) +
+                      movsEq
+                        .filter((m) => m.tipo === "ingreso" && m.concepto === "anticipo_inscripcion")
+                        .reduce((s, m) => s + Number(m.monto || 0), 0);
+                    const saldoInsc = Math.max(0, inscPactada - anticiposInsc);
+
+                    const pjEq = jugadosAll.filter((x) => x.localId === eqObj.id || x.visitanteId === eqObj.id).length;
+                    const arbAuto = pjEq * valArbBase;
+                    const arbManual = movsEq
+                      .filter((m) => m.tipo === "cargo" && m.concepto === "cargo_arbitraje")
+                      .reduce((s, m) => s + Number(m.monto || 0), 0);
+                    const pagosArb = movsEq
+                      .filter((m) => m.tipo === "ingreso" && m.concepto === "pago_arbitraje")
+                      .reduce((s, m) => s + Number(m.monto || 0), 0);
+                    const saldoArb = Math.max(0, arbAuto + arbManual - pagosArb);
+
+                    const cargosTarj = cobraTarj
+                      ? movsEq
+                          .filter((m) => m.tipo === "cargo" && String(m.concepto || "").startsWith("tarjeta_"))
+                          .reduce((s, m) => s + Number(m.monto || 0), 0)
+                      : 0;
+                    const pagosTarj = cobraTarj
+                      ? movsEq
+                          .filter((m) => m.tipo === "ingreso" && m.concepto === "pago_multa_tarjeta")
+                          .reduce((s, m) => s + Number(m.monto || 0), 0)
+                      : 0;
+                    const saldoTarj = Math.max(0, cargosTarj - pagosTarj);
+
+                    const saldoTotal = saldoInsc + saldoArb + saldoTarj;
+                    const totalAbonado = anticiposInsc + pagosArb + pagosTarj;
+
+                    if (saldoTotal <= 0) {
                       return "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.85)]";
                     }
-                    if (abono > 0 && deuda <= 0) {
+                    if (totalAbonado > 0) {
                       return "bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.8)]";
                     }
                     return "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.85)]";
                   };
+
                   return (
                     <div className="mt-1.5 flex flex-wrap items-center gap-2.5 text-sm sm:text-base font-extrabold text-white">
                       <span className="inline-flex items-center gap-2">

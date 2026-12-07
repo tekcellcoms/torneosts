@@ -166,7 +166,7 @@ export default function AdAndPopupEngine({
 
   if (!actual) return null;
 
-  const esLateral = String(mode || "").toLowerCase().includes("sidebar") || String(mode || "").toLowerCase().includes("lateral");
+  const esLateral = ["sidebar", "lateral", "vertical"].some((k) => String(mode || "").toLowerCase().includes(k));
 
   return (
     <a
