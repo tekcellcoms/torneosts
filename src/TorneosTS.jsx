@@ -2978,13 +2978,36 @@ export default function TorneosTS({
                               {p.jornada} · {p.grupo ? `Grupo ${p.grupo} · ` : ""}
                               {p.fecha} {p.hora}
                             </span>
-                            <div className="mt-1.5 flex items-center gap-3 text-sm sm:text-base font-extrabold text-white">
-                              <span>{loc?.nombre || "Local"}</span>
-                              <span className="px-3 py-1 rounded-xl bg-slate-950 border border-slate-800 font-mono text-emerald-400">
-                                {p.estado === "jugado" ? `${p.golesLocal} - ${p.golesVisitante}` : "VS"}
-                              </span>
-                              <span>{vis?.nombre || "Visitante"}</span>
-                            </div>
+                {(() => {
+                  const valInsc = Number(torneo.finanzas?.valorInscripcion || 0);
+                  const getColorPago = (eqObj) => {
+                    if (!eqObj) return "bg-slate-500";
+                    const deuda = Number(eqObj.deudaPendiente || 0);
+                    const abono = Number(eqObj.abonoInscripcion || 0);
+                    if (deuda <= 0 && (valInsc <= 0 || abono >= valInsc)) {
+                      return "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.85)]";
+                    }
+                    if (abono > 0 && deuda <= 0) {
+                      return "bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.8)]";
+                    }
+                    return "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.85)]";
+                  };
+                  return (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2.5 text-sm sm:text-base font-extrabold text-white">
+                      <span className="inline-flex items-center gap-2">
+                        <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${getColorPago(loc)}`} />
+                        <span>{loc?.nombre || "Local"}</span>
+                      </span>
+                      <span className="px-3 py-1 rounded-xl bg-slate-950 border border-slate-800 font-mono text-emerald-400">
+                        {p.estado === "jugado" ? `${p.golesLocal} - ${p.golesVisitante}` : "VS"}
+                      </span>
+                      <span className="inline-flex items-center gap-2">
+                        <span>{vis?.nombre || "Visitante"}</span>
+                        <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${getColorPago(vis)}`} />
+                      </span>
+                    </div>
+                  );
+                })()}
                             {p.estado === "jugado" && p.ganadorPenaltisId && (
                               <span className="block text-[11px] text-cyan-400 font-semibold mt-0.5">
                                 Penaltis ganados por: {teamMap[p.ganadorPenaltisId]?.nombre} (+1 pt)
