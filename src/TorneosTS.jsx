@@ -4837,7 +4837,6 @@ export default function TorneosTS({
                             />
                   </div>
                 )}
-              </div>
 
                 {/* Checkboxes de reglas */}
                 <div className="flex flex-wrap gap-4 pt-2 text-xs text-slate-200">
