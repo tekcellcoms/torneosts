@@ -275,8 +275,16 @@ export function calcularDisciplinaYEstadisticas(torneo) {
 
 export function generarPlacaTablaCanvas(torneo, grupo, filas = []) {
   const lista = Array.isArray(filas) ? filas : [];
+  const tituloTorneo = String(torneo?.titulo || torneo?.nombre || "CAMPEONATO OFICIAL").trim();
+  const subtituloSede = String(torneo?.subtitulo || torneo?.lema || torneo?.cancha || "").trim();
+  const usaPenales = Boolean(
+    torneo?.reglasJuego?.empatePenales ||
+    torneo?.reglasJuego?.definicionPenales ||
+    lista.some((f) => Number(f.pgp || f.penalesGanados || 0) > 0 || Number(f.ppp || f.penalesPerdidos || 0) > 0)
+  );
+
   const rowHeight = 52;
-  const headerArea = 250;
+  const headerArea = subtituloSede ? 275 : 250;
   const footerArea = 110;
   const width = 1080;
   const height = Math.max(720, headerArea + (lista.length + 1) * rowHeight + footerArea);
@@ -297,9 +305,9 @@ export function generarPlacaTablaCanvas(torneo, grupo, filas = []) {
   ctx.fillStyle = "#10b981";
   ctx.fillRect(0, 0, width, 14);
 
-  // Función auxiliar para envolver texto largo en 2 líneas sin cortarse
+  // Función auxiliar para envolver texto en máximo 2 líneas sin cortarse
   const dibujarTituloMultilinea = (texto, x, y, maxWidth, lineHeight) => {
-    const palabras = String(texto || "TORNEO").toUpperCase().split(" ");
+    const palabras = String(texto).toUpperCase().split(" ");
     let linea = "";
     const lineas = [];
     for (let n = 0; n < palabras.length; n++) {
@@ -319,24 +327,26 @@ export function generarPlacaTablaCanvas(torneo, grupo, filas = []) {
     return finalLineas.length;
   };
 
-  // 2. Encabezado del torneo (autoajustado para que no se corte el nombre)
+  // 2. Título real del campeonato + Sede/Lema opcional
+  ctx.textAlign = "left";
   ctx.fillStyle = "#ffffff";
   ctx.font = "900 36px system-ui, -apple-system, Segoe UI, sans-serif";
-  const numLineasTitulo = dibujarTituloMultilinea(
-    torneo?.nombre || "CAMPEONATO OFICIAL",
-    56,
-    74,
-    width - 112,
-    44
-  );
+  const numLineasTitulo = dibujarTituloMultilinea(tituloTorneo, 56, 72, width - 112, 42);
 
-  const subY = numLineasTitulo > 1 ? 162 : 124;
+  let cursorY = numLineasTitulo > 1 ? 156 : 118;
+  if (subtituloSede) {
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "600 18px system-ui, -apple-system, Segoe UI, sans-serif";
+    ctx.fillText(subtituloSede.slice(0, 75), 56, cursorY);
+    cursorY += 32;
+  }
+
   ctx.fillStyle = "#34d399";
   ctx.font = "800 22px system-ui, -apple-system, Segoe UI, sans-serif";
-  ctx.fillText(`TABLA DE POSICIONES · GRUPO ${String(grupo || "A").toUpperCase()}`, 56, subY);
+  ctx.fillText(`TABLA DE POSICIONES · GRUPO ${String(grupo || "A").toUpperCase()}`, 56, cursorY);
 
-  // 3. Cabecera de tabla completa (#, EQUIPO, PJ, PG, PE, PP, GF, GC, DG, PTS)
-  const tableTop = subY + 34;
+  // 3. Cabecera de tabla (con PGP y PPP dinámicos si el torneo maneja penales en empates)
+  const tableTop = cursorY + 30;
   const tableX = 48;
   const tableW = width - 96;
 
@@ -345,27 +355,43 @@ export function generarPlacaTablaCanvas(torneo, grupo, filas = []) {
   ctx.roundRect(tableX, tableTop, tableW, rowHeight, 10);
   ctx.fill();
 
-  const cols = [
-    { label: "#", x: 74, align: "center" },
-    { label: "EQUIPO", x: 112, align: "left" },
-    { label: "PJ", x: 525, align: "center" },
-    { label: "PG", x: 585, align: "center" },
-    { label: "PE", x: 645, align: "center" },
-    { label: "PP", x: 705, align: "center" },
-    { label: "GF", x: 765, align: "center" },
-    { label: "GC", x: 825, align: "center" },
-    { label: "DG", x: 890, align: "center" },
-    { label: "PTS", x: 968, align: "center" }
-  ];
+  const cols = usaPenales
+    ? [
+        { label: "#", x: 72, align: "center" },
+        { label: "EQUIPO", x: 106, align: "left" },
+        { label: "PJ", x: 455, align: "center" },
+        { label: "PG", x: 508, align: "center" },
+        { label: "PE", x: 561, align: "center" },
+        { label: "PGP", x: 616, align: "center" },
+        { label: "PPP", x: 672, align: "center" },
+        { label: "PP", x: 726, align: "center" },
+        { label: "GF", x: 780, align: "center" },
+        { label: "GC", x: 834, align: "center" },
+        { label: "DG", x: 894, align: "center" },
+        { label: "PTS", x: 968, align: "center" }
+      ]
+    : [
+        { label: "#", x: 74, align: "center" },
+        { label: "EQUIPO", x: 112, align: "left" },
+        { label: "PJ", x: 525, align: "center" },
+        { label: "PG", x: 585, align: "center" },
+        { label: "PE", x: 645, align: "center" },
+        { label: "PP", x: 705, align: "center" },
+        { label: "GF", x: 765, align: "center" },
+        { label: "GC", x: 825, align: "center" },
+        { label: "DG", x: 890, align: "center" },
+        { label: "PTS", x: 968, align: "center" }
+      ];
 
   ctx.fillStyle = "#94a3b8";
-  ctx.font = "800 17px system-ui, -apple-system, Segoe UI, sans-serif";
+  ctx.font = "800 16px system-ui, -apple-system, Segoe UI, sans-serif";
   cols.forEach((c) => {
     ctx.textAlign = c.align;
     ctx.fillText(c.label, c.x, tableTop + 32);
   });
 
-  // 4. Filas de cada equipo con todas sus estadísticas
+  // 4. Filas de cada equipo
+  const maxAnchoNombre = usaPenales ? 315 : 375;
   lista.forEach((eq, idx) => {
     const y = tableTop + (idx + 1) * rowHeight + 8;
     ctx.fillStyle = idx % 2 === 0 ? "rgba(15, 23, 42, 0.9)" : "rgba(30, 41, 59, 0.55)";
@@ -377,23 +403,25 @@ export function generarPlacaTablaCanvas(torneo, grupo, filas = []) {
     ctx.textAlign = "center";
     ctx.fillStyle = idx < 2 ? "#34d399" : "#cbd5e1";
     ctx.font = "900 19px system-ui, -apple-system, Segoe UI, sans-serif";
-    ctx.fillText(String(idx + 1), 74, y + 30);
+    ctx.fillText(String(idx + 1), usaPenales ? 72 : 74, y + 30);
 
-    // Nombre del equipo (recortado limpiamente solo si supera el ancho de columna)
+    // Nombre del equipo
     ctx.textAlign = "left";
     ctx.fillStyle = "#ffffff";
-    ctx.font = "700 19px system-ui, -apple-system, Segoe UI, sans-serif";
+    ctx.font = "700 18px system-ui, -apple-system, Segoe UI, sans-serif";
     let nombreEq = String(eq.nombre || "Equipo");
-    while (ctx.measureText(nombreEq).width > 375 && nombreEq.length > 4) {
+    while (ctx.measureText(nombreEq).width > maxAnchoNombre && nombreEq.length > 4) {
       nombreEq = nombreEq.slice(0, -1);
     }
     if (nombreEq !== String(eq.nombre || "Equipo")) nombreEq += "…";
-    ctx.fillText(nombreEq, 112, y + 30);
+    ctx.fillText(nombreEq, usaPenales ? 106 : 112, y + 30);
 
-    // Estadísticas completas
+    // Estadísticas
     const pj = Number(eq.pj ?? 0);
     const pg = Number(eq.pg ?? 0);
     const pe = Number(eq.pe ?? 0);
+    const pgp = Number(eq.pgp ?? eq.penalesGanados ?? 0);
+    const ppp = Number(eq.ppp ?? eq.penalesPerdidos ?? 0);
     const pp = Number(eq.pp ?? 0);
     const gf = Number(eq.gf ?? 0);
     const gc = Number(eq.gc ?? 0);
@@ -401,24 +429,40 @@ export function generarPlacaTablaCanvas(torneo, grupo, filas = []) {
     const pts = Number(eq.pts ?? 0);
 
     ctx.textAlign = "center";
-    ctx.font = "600 18px monospace";
+    ctx.font = "600 17px monospace";
     ctx.fillStyle = "#e2e8f0";
-    ctx.fillText(String(pj), 525, y + 30);
-    ctx.fillText(String(pg), 585, y + 30);
-    ctx.fillText(String(pe), 645, y + 30);
-    ctx.fillText(String(pp), 705, y + 30);
-    ctx.fillText(String(gf), 765, y + 30);
-    ctx.fillText(String(gc), 825, y + 30);
 
-    ctx.fillStyle = dg > 0 ? "#38bdf8" : dg < 0 ? "#f87171" : "#94a3b8";
-    ctx.fillText(dg > 0 ? `+${dg}` : String(dg), 890, y + 30);
+    if (usaPenales) {
+      ctx.fillText(String(pj), 455, y + 30);
+      ctx.fillText(String(pg), 508, y + 30);
+      ctx.fillText(String(pe), 561, y + 30);
+      ctx.fillStyle = "#67e8f9";
+      ctx.fillText(String(pgp), 616, y + 30);
+      ctx.fillStyle = "#fca5a5";
+      ctx.fillText(String(ppp), 672, y + 30);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillText(String(pp), 726, y + 30);
+      ctx.fillText(String(gf), 780, y + 30);
+      ctx.fillText(String(gc), 834, y + 30);
+      ctx.fillStyle = dg > 0 ? "#38bdf8" : dg < 0 ? "#f87171" : "#94a3b8";
+      ctx.fillText(dg > 0 ? `+${dg}` : String(dg), 894, y + 30);
+    } else {
+      ctx.fillText(String(pj), 525, y + 30);
+      ctx.fillText(String(pg), 585, y + 30);
+      ctx.fillText(String(pe), 645, y + 30);
+      ctx.fillText(String(pp), 705, y + 30);
+      ctx.fillText(String(gf), 765, y + 30);
+      ctx.fillText(String(gc), 825, y + 30);
+      ctx.fillStyle = dg > 0 ? "#38bdf8" : dg < 0 ? "#f87171" : "#94a3b8";
+      ctx.fillText(dg > 0 ? `+${dg}` : String(dg), 890, y + 30);
+    }
 
     ctx.fillStyle = "#34d399";
     ctx.font = "900 21px monospace";
     ctx.fillText(String(pts), 968, y + 30);
   });
 
-  // 5. Pie de marca
+  // 5. Pie de marca + leyenda de penales si aplica
   const footY = height - 68;
   ctx.textAlign = "left";
   ctx.fillStyle = "rgba(30, 41, 59, 0.7)";
@@ -427,12 +471,15 @@ export function generarPlacaTablaCanvas(torneo, grupo, filas = []) {
   ctx.fill();
 
   ctx.fillStyle = "#94a3b8";
-  ctx.font = "700 16px system-ui, -apple-system, Segoe UI, sans-serif";
-  ctx.fillText("Resultados en vivo en torneo.live · Tekcellcom Solutions", tableX + 20, footY + 28);
+  ctx.font = "700 15px system-ui, -apple-system, Segoe UI, sans-serif";
+  const textoPie = usaPenales
+    ? "PGP: Penales Ganados · PPP: Penales Perdidos  |  torneo.live · Tekcellcom Solutions"
+    : "Resultados en vivo en torneo.live · Tekcellcom Solutions";
+  ctx.fillText(textoPie, tableX + 20, footY + 28);
 
-  // Descargar PNG
+  // Descargar PNG con el nombre real del campeonato
   const link = document.createElement("a");
-  const slugTorneo = String(torneo?.nombre || "Torneo").replace(/[^\w\s-]/g, "").trim();
+  const slugTorneo = tituloTorneo.replace(/[\\/:*?"<>|]/g, "").trim();
   link.download = `Tabla_${grupo}_${slugTorneo}.png`;
   link.href = canvas.toDataURL("image/png");
   link.click();

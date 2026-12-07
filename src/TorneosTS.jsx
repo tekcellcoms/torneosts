@@ -1460,7 +1460,7 @@ export default function TorneosTS({
                 required
                 placeholder="Título del Pop-up"
                 value={popupForm.titulo}
-                onChange={(e) => setPopupForm({ ...popupForm, titulo: e.target.value })}
+                onChange={(e) => setPopupForm({ ...popupForm, titulo: e.target.value.slice(0, 45) })}
                 className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
               />
               <textarea
@@ -3392,9 +3392,18 @@ export default function TorneosTS({
                                       Doc: {jug.documento} · EPS: {jug.eps} · Cel: {jug.celular}
                                     </span>
                                   </div>
-                                  <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[10px] font-bold text-emerald-400 shrink-0">
-                                    <Lock className="w-3 h-3" /> Sellado
-                                  </span>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setCarneJugadorModal({ jugador: jug, equipo: equipoPatrocinadorActual })}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-[10px] font-extrabold text-cyan-300 transition"
+                          >
+                            <QrCode className="w-3 h-3" /> Carné QR
+                          </button>
+                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[10px] font-bold text-emerald-400">
+                            <Lock className="w-3 h-3" /> Sellado
+                          </span>
+                        </div>
                                 </div>
                               ))}
                             </div>
@@ -3656,9 +3665,13 @@ export default function TorneosTS({
                                     {isAdmin && <span className="text-slate-500">· CC {jug.documento} · {jug.eps}</span>}
                                   </span>
                                   {torneo.reglasJuego?.modulosActivos?.carneDigitalQR && (
-                                    <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 font-bold">
-                                      <QrCode className="w-3 h-3" /> Habilitado
-                                    </span>
+                                    <button
+                              type="button"
+                              onClick={() => setCarneJugadorModal({ jugador: jug, equipo: eq })}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-[10px] text-emerald-300 font-bold transition"
+                            >
+                              <QrCode className="w-3 h-3" /> Carné QR
+                            </button>
                                   )}
                                 </div>
                               ))}
@@ -3852,7 +3865,7 @@ export default function TorneosTS({
                         required
                         placeholder="Título del flyer o comunicado"
                         value={nuevoComunicado.titulo}
-                        onChange={(e) => setNuevoComunicado({ ...nuevoComunicado, titulo: e.target.value })}
+                        onChange={(e) => setNuevoComunicado({ ...nuevoComunicado, titulo: e.target.value.slice(0, 45) })}
                         className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white sm:col-span-2"
                       />
                     </div>
