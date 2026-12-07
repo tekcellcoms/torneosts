@@ -4985,6 +4985,6 @@ export default function TorneosTS({
           </form>
         </div>
       )}
-    </>
+    </div>
   );
 }
