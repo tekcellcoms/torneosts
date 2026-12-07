@@ -126,8 +126,8 @@ export default function CargaMasivaJugadoresModal({
 
       // 3. Celular colombiano (10 dígitos iniciando en 3)
       const celDigitos = celRaw.replace(/\D/g, "");
-      if (!/^3\d{9}$/.test(celDigitos)) {
-        errores.push("Celular inválido (10 dígitos iniciando en 3)");
+      if (celDigitos && !/^3\d{9}$/.test(celDigitos)) {
+        errores.push("Celular inválido (si lo ingresas, debe tener 10 dígitos iniciando en 3)");
       }
 
       // 4. EPS oficial Colombia
@@ -274,7 +274,7 @@ export default function CargaMasivaJugadoresModal({
           <p className="text-[11px] text-slate-400">
             Orden de columnas:{" "}
             <span className="text-slate-200 font-mono">
-              Nombre Completo | Tipo Doc (CC/TI/CE/PPT) | Documento | Celular | EPS | Dorsal (opcional)
+              Nombre Completo | Tipo Doc (CC/TI/CE/PPT) | Documento | Celular (opcional) | EPS | Dorsal (opcional)
             </span>
           </p>
           <textarea

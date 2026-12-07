@@ -410,6 +410,7 @@ export default function TorneosTS({
   const [torneoOriginal, setTorneoOriginal] = useState(null);
   const [hayCambiosSinGuardar, setHayCambiosSinGuardar] = useState(false);
   const [cargaMasivaEquipoId, setCargaMasivaEquipoId] = useState(null);
+  const [carneJugadorModal, setCarneJugadorModal] = useState(null);
   const [todosTorneos, setTodosTorneos] = useState([]);
   const [organizadores, setOrganizadores] = useState([]);
   const [pagosSaas, setPagosSaas] = useState([]);
@@ -3311,7 +3312,7 @@ export default function TorneosTS({
                               ¡Atención! Verifica cada dato antes de guardar
                             </p>
                             <p className="mt-0.5 leading-relaxed">
-                              Una vez guardado el jugador (Nombre, Documento de identidad, EPS y Celular),{" "}
+                              Una vez guardado el jugador (Nombre, Documento de identidad y EPS),{" "}
                               <strong>la información quedará sellada y NO se podrá modificar ni eliminar</strong>. El límite máximo permitido es de{" "}
                               <strong>{maxJugadoresEquipo} jugadores</strong> por equipo.
                             </p>
@@ -3333,12 +3334,12 @@ export default function TorneosTS({
                           <form
                             onSubmit={(e) => {
                               e.preventDefault();
-                              if (!jugadorForm.nombre || !jugadorForm.documento || !jugadorForm.eps || !jugadorForm.celular) {
-                                alert("Todos los campos (Nombre, Documento, EPS y Celular) son obligatorios.");
+                              if (!jugadorForm.nombre || !jugadorForm.documento || !jugadorForm.eps) {
+                                alert("Los campos Nombre, Documento y EPS son obligatorios.");
                                 return;
                               }
                               const confirmar = confirm(
-                                `¿Confirmas que los datos son exactos?\n\nNombre: ${jugadorForm.nombre}\nDocumento: ${jugadorForm.documento}\nEPS: ${jugadorForm.eps}\nCelular: ${jugadorForm.celular}\n\nUna vez guardado NO podrá modificarse.`
+                                `¿Confirmas que los datos son exactos?\n\nNombre: ${jugadorForm.nombre}\nDocumento: ${jugadorForm.documento}\nEPS: ${jugadorForm.eps}\nCelular: ${jugadorForm.celular || "No registrado"}\n\nUna vez guardado NO podrá modificarse.`
                               );
                               if (!confirmar) return;
 
@@ -3353,7 +3354,7 @@ export default function TorneosTS({
                                       nombre: jugadorForm.nombre.trim(),
                                       documento: jugadorForm.documento.trim(),
                                       eps: jugadorForm.eps.trim(),
-                                      celular: jugadorForm.celular.trim(),
+                                      celular: (jugadorForm.celular || "").trim(),
                                       dorsal: jugadorForm.dorsal || String((eq.jugadores || []).length + 1),
                                       fotoUrl: jugadorForm.fotoUrl,
                                       bloqueado: true
@@ -3422,8 +3423,7 @@ export default function TorneosTS({
                     </select>
                               <input
                                 type="tel"
-                                required
-                                placeholder="Celular del jugador *"
+                          placeholder="Celular del jugador (Opcional)"
                                 value={jugadorForm.celular}
                                 onChange={(e) => setJugadorForm({ ...jugadorForm, celular: e.target.value.replace(/\D/g, "").slice(0, 10) })}
                                 className="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
@@ -3487,7 +3487,7 @@ export default function TorneosTS({
                                       {idx + 1}. #{jug.dorsal} {jug.nombre}
                                     </span>
                                     <span className="block text-[11px] text-slate-400">
-                                      Doc: {jug.documento} · EPS: {jug.eps} · Cel: {jug.celular}
+                                      Doc: {jug.documento} · EPS: {jug.eps}{jug.celular ? ` · Cel: ${jug.celular}` : ""}
                                     </span>
                                   </div>
                                   <div className="flex items-center gap-1.5 shrink-0">
@@ -3582,8 +3582,8 @@ export default function TorneosTS({
                         onSubmit={(e) => {
                           e.preventDefault();
                           const eqId = jugadorForm.equipoId;
-                          if (!eqId || !jugadorForm.nombre || !jugadorForm.documento || !jugadorForm.eps || !jugadorForm.celular) {
-                            alert("Todos los campos (Nombre, Documento, EPS y Celular) son obligatorios.");
+                          if (!eqId || !jugadorForm.nombre || !jugadorForm.documento || !jugadorForm.eps) {
+                            alert("Los campos Nombre, Documento y EPS son obligatorios.");
                             return;
                           }
                           const equipoObj = teamMap[eqId];
@@ -3602,7 +3602,7 @@ export default function TorneosTS({
                                   nombre: jugadorForm.nombre.trim(),
                                   documento: jugadorForm.documento.trim(),
                                   eps: jugadorForm.eps.trim(),
-                                  celular: jugadorForm.celular.trim(),
+                                  celular: (jugadorForm.celular || "").trim(),
                                   dorsal: jugadorForm.dorsal || String((eq.jugadores || []).length + 1),
                                   fotoUrl: jugadorForm.fotoUrl,
                                   bloqueado: true
@@ -3690,8 +3690,7 @@ export default function TorneosTS({
                           />
                           <input
                             type="tel"
-                            required
-                            placeholder="Celular contacto *"
+                      placeholder="Celular contacto (Opcional)"
                             value={jugadorForm.celular}
                             onChange={(e) => setJugadorForm({ ...jugadorForm, celular: e.target.value.replace(/\D/g, "").slice(0, 10) })}
                             className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
@@ -5090,6 +5089,18 @@ export default function TorneosTS({
             </button>
           </div>
         </div>
+      )}
+
+      {/* Modal Carné Digital QR */}
+      {carneJugadorModal && (
+        <CarneDigitalModal
+          torneo={torneo}
+          slug={slugActivo}
+          jugador={carneJugadorModal.jugador}
+          equipo={carneJugadorModal.equipo}
+          suspendidoInfo={carneJugadorModal.suspendidoInfo}
+          onClose={() => setCarneJugadorModal(null)}
+        />
       )}
 
       {/* Modal Carga Masiva de Jugadores */}
