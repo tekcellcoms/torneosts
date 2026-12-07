@@ -3240,7 +3240,14 @@ export default function TorneosTS({
                         </thead>
                         <tbody className="divide-y divide-slate-800/70">
                           {(tablasPorGrupo[grupo] || []).map((eq, i) => (
-                            <tr key={eq.id} className={i < 6 ? "bg-emerald-500/5" : ""}>
+                            {(() => {
+  const fase1Cfg = torneo.configuracionDeportiva?.fasesConfig?.[0];
+  const cuposClasif = Number(
+    fase1Cfg?.clasificados ??
+    (grupo === "General" ? 8 : 4)
+  );
+  return (
+    <tr key={eq.id} className={i < cuposClasif ? "bg-emerald-500/10" : ""}>
                               <td className="py-2.5 px-3 font-bold text-slate-400">{i + 1}</td>
                               <td className="py-2.5 px-3 font-extrabold text-white flex items-center gap-2">
                                 {eq.escudoUrl && (
@@ -4929,6 +4936,160 @@ export default function TorneosTS({
                       </div>
                     </div>
                   )}
+                                    {/* Personalización de Cantidad de Fases y Clasificación por Ronda */}
+                  <div className="p-4 rounded-2xl bg-indigo-500/5 border border-indigo-500/30 space-y-3 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="font-black text-indigo-300 uppercase">
+                          Fases del Campeonato y Reglas de Clasificación
+                        </h4>
+                        <p className="text-[11px] text-slate-400">
+                          Define cuántas fases tendrá el torneo, su formato (grupos o todos contra todos) y cuántos equipos clasifican en cada etapa.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <label className="text-[11px] font-bold text-slate-300">Cantidad de Fases:</label>
+                        <select
+                          disabled={bloquearEstructuraPorInicio}
+                          value={(torneo.configuracionDeportiva?.fasesConfig || []).length || 2}
+                          onChange={(e) => {
+                            const cant = Number(e.target.value);
+                            const actuales = [...(torneo.configuracionDeportiva?.fasesConfig || [])];
+                            const nombresDef = [
+                              numGruposConfig === 1 ? "Fase Todos contra Todos" : "Fase de Grupos",
+                              "Cuartos de Final",
+                              "Semifinal",
+                              "Gran Final",
+                              "Fase Extra"
+                            ];
+                            const nuevasFases = Array.from({ length: cant }, (_, idx) => {
+                              if (actuales[idx]) return actuales[idx];
+                              const esUltima = idx === cant - 1;
+                              return {
+                                numero: idx + 1,
+                                nombre: esUltima && cant > 1 ? "Gran Final" : (nombresDef[idx] || `Fase ${idx + 1}`),
+                                tipo: idx === 0 ? "grupos_o_liga" : "eliminacion_directa",
+                                clasificados: esUltima ? 1 : (numGruposConfig === 1 ? 8 : 4)
+                              };
+                            });
+                            editarBorradorTorneo({
+                              ...torneo,
+                              configuracionDeportiva: {
+                                ...torneo.configuracionDeportiva,
+                                cantidadFases: cant,
+                                fasesConfig: nuevasFases
+                              }
+                            });
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-slate-950 border border-indigo-500/40 text-indigo-300 font-black disabled:opacity-50"
+                        >
+                          <option value={1}>1 Fase (Solo Liga / Grupos)</option>
+                          <option value={2}>2 Fases (Clasificación + Final)</option>
+                          <option value={3}>3 Fases (Ej. Grupos + Semis + Final)</option>
+                          <option value={4}>4 Fases (Ej. Grupos + Cuartos + Semis + Final)</option>
+                          <option value={5}>5 Fases (Torneo Largo / Repechaje)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      {(() => {
+                        const fasesLista = (torneo.configuracionDeportiva?.fasesConfig && torneo.configuracionDeportiva.fasesConfig.length > 0)
+                          ? torneo.configuracionDeportiva.fasesConfig
+                          : [
+                              {
+                                numero: 1,
+                                nombre: numGruposConfig === 1 ? "Todos contra Todos" : "Fase de Grupos",
+                                tipo: "grupos_o_liga",
+                                clasificados: numGruposConfig === 1 ? 8 : 4
+                              },
+                              {
+                                numero: 2,
+                                nombre: "Ronda Final / Eliminación",
+                                tipo: "eliminacion_directa",
+                                clasificados: 1
+                              }
+                            ];
+
+                        return fasesLista.map((fItem, idx) => {
+                          const esUltimaFase = idx === fasesLista.length - 1;
+                          const totalAvanzan = (idx === 0 && numGruposConfig > 1)
+                            ? Number(fItem.clasificados || 0) * numGruposConfig
+                            : Number(fItem.clasificados || 0);
+
+                          const actualizarFase = (campo, valor) => {
+                            const copia = fasesLista.map((x, i) => (i === idx ? { ...x, [campo]: valor } : x));
+                            editarBorradorTorneo({
+                              ...torneo,
+                              configuracionDeportiva: {
+                                ...torneo.configuracionDeportiva,
+                                fasesConfig: copia
+                              }
+                            });
+                          };
+
+                          return (
+                            <div key={idx} className="p-3 rounded-xl bg-slate-950 border border-slate-800 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+                              <div className="sm:col-span-4">
+                                <label className="block text-[10px] text-indigo-400 font-bold mb-1">Fase {idx + 1} · Nombre</label>
+                                <input
+                                  type="text"
+                                  disabled={bloquearEstructuraPorInicio}
+                                  value={fItem.nombre}
+                                  onChange={(e) => actualizarFase("nombre", e.target.value)}
+                                  className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold disabled:opacity-50"
+                                />
+                              </div>
+
+                              <div className="sm:col-span-4">
+                                <label className="block text-[10px] text-slate-400 mb-1">Modalidad de Fase</label>
+                                <select
+                                  disabled={bloquearEstructuraPorInicio}
+                                  value={fItem.tipo}
+                                  onChange={(e) => actualizarFase("tipo", e.target.value)}
+                                  className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 disabled:opacity-50"
+                                >
+                                  <option value="grupos_o_liga">
+                                    {numGruposConfig === 1 ? "Todos contra Todos (Tabla Única)" : "Por Grupos (Todos contra Todos)"}
+                                  </option>
+                                  <option value="eliminacion_directa">Eliminación Directa (Partido Único)</option>
+                                  <option value="llaves_ida_vuelta">Llaves Ida y Vuelta</option>
+                                  <option value="cuadrangulares">Cuadrangulares / Triangular</option>
+                                </select>
+                              </div>
+
+                              <div className="sm:col-span-4">
+                                {esUltimaFase ? (
+                                  <div className="pt-3 text-center">
+                                    <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 text-[11px] font-black">
+                                      🏆 Define Campeón del Torneo
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <div>
+                                    <label className="block text-[10px] text-emerald-400 font-bold mb-1">
+                                      {idx === 0 && numGruposConfig > 1
+                                        ? `Clasifican por Grupo (Total: ${totalAvanzan} eq.)`
+                                        : "Equipos que clasifican a sig. fase:"}
+                                    </label>
+                                    <input
+                                      type="number"
+                                      min={1}
+                                      max={64}
+                                      disabled={bloquearEstructuraPorInicio}
+                                      value={fItem.clasificados}
+                                      onChange={(e) => actualizarFase("clasificados", Math.max(1, Number(e.target.value) || 1))}
+                                      className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-emerald-500/40 text-emerald-300 font-mono font-bold disabled:opacity-50"
+                                    />
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        });
+                      })()}
+                    </div>
+                  </div>
                   {esCategoriaConEdadMinima && (
                     <div className="p-4 rounded-2xl bg-cyan-500/5 border border-cyan-500/30 space-y-3 text-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
