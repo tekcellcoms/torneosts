@@ -29,6 +29,7 @@ import {
   ShieldCheck
 } from "lucide-react";
 import AdAndPopupEngine from "./AdAndPopupEngine";
+import CargaMasivaJugadoresModal from "./CargaMasivaJugadoresModal";
 import {
   EPS_COLOMBIA,
   validarJugadorColombia,
@@ -408,6 +409,7 @@ export default function TorneosTS({
   const [torneo, setTorneo] = useState(null);
   const [torneoOriginal, setTorneoOriginal] = useState(null);
   const [hayCambiosSinGuardar, setHayCambiosSinGuardar] = useState(false);
+  const [cargaMasivaEquipoId, setCargaMasivaEquipoId] = useState(null);
   const [todosTorneos, setTodosTorneos] = useState([]);
   const [organizadores, setOrganizadores] = useState([]);
   const [pagosSaas, setPagosSaas] = useState([]);
@@ -3316,6 +3318,17 @@ export default function TorneosTS({
                           </div>
                         </div>
 
+              {(equipoPatrocinadorActual.jugadores || []).length < maxJugadoresEquipo && (
+                <div className="flex justify-end pb-1">
+                  <button
+                    type="button"
+                    onClick={() => setCargaMasivaEquipoId(initialEquipoId)}
+                    className="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold"
+                  >
+                    Carga Masiva desde Planilla (Excel / CSV)
+                  </button>
+                </div>
+              )}
                         {(equipoPatrocinadorActual.jugadores || []).length < maxJugadoresEquipo ? (
                           <form
                             onSubmit={(e) => {
@@ -3606,6 +3619,22 @@ export default function TorneosTS({
                         <h3 className="text-xs font-black uppercase text-cyan-400">
                           + Inscripción Directa de Jugador (Máx. {maxJugadoresEquipo} por equipo)
                         </h3>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] text-slate-400">Selecciona un equipo para inscribir individual o masivamente.</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!jugadorForm.equipoId) {
+                          alert("Primero selecciona un equipo en el desplegable.");
+                          return;
+                        }
+                        setCargaMasivaEquipoId(jugadorForm.equipoId);
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold"
+                    >
+                      Carga Masiva desde Planilla (Excel / CSV)
+                    </button>
+                  </div>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                           <select
                             value={jugadorForm.equipoId}
@@ -5061,6 +5090,29 @@ export default function TorneosTS({
             </button>
           </div>
         </div>
+      )}
+
+      {/* Modal Carga Masiva de Jugadores */}
+      {cargaMasivaEquipoId && (
+        <CargaMasivaJugadoresModal
+          torneo={torneo}
+          equipo={(torneo.equipos || []).find((eq) => eq.id === cargaMasivaEquipoId)}
+          maxJugadoresEquipo={maxJugadoresEquipo}
+          esDelegado={esVistaDelegadoAislada}
+          onClose={() => setCargaMasivaEquipoId(null)}
+          onConfirmarCarga={(eqId, nuevosJugadores) => {
+            const nuevosEquipos = (torneo.equipos || []).map((eq) => {
+              if (eq.id !== eqId) return eq;
+              return {
+                ...eq,
+                jugadores: [...(eq.jugadores || []), ...nuevosJugadores],
+              };
+            });
+            guardarTorneo({ ...torneo, equipos: nuevosEquipos });
+            setCargaMasivaEquipoId(null);
+            alert(`Se inscribieron ${nuevosJugadores.length} jugador(es) correctamente.`);
+          }}
+        />
       )}
 
       {/* Modal Autenticación Organizador / Usuario Demo */}
