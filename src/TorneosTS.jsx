@@ -4886,7 +4886,6 @@ export default function TorneosTS({
                     Mostrar en directorio de Inscripciones Abiertas
                   </label>
                 </div>
-              </div>
 
               {/* Transmisión en Vivo */}
               <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
