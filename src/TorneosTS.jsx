@@ -411,6 +411,10 @@ export default function TorneosTS({
   const [hayCambiosSinGuardar, setHayCambiosSinGuardar] = useState(false);
   const [cargaMasivaEquipoId, setCargaMasivaEquipoId] = useState(null);
   const [equipoGestionId, setEquipoGestionId] = useState(null);
+  const [sorteoRepechajeOpen, setSorteoRepechajeOpen] = useState(false);
+  const [eliminadosSeleccionadosIds, setEliminadosSeleccionadosIds] = useState([]);
+  const [cuposFaltantesSorteo, setCuposFaltantesSorteo] = useState(1);
+  const [rondaDestinoSorteo, setRondaDestinoSorteo] = useState("Semifinal");
   const [carneJugadorModal, setCarneJugadorModal] = useState(null);
   const [todosTorneos, setTodosTorneos] = useState([]);
   const [organizadores, setOrganizadores] = useState([]);
@@ -2797,6 +2801,204 @@ export default function TorneosTS({
             {/* PESTAÑA 1: FECHAS Y RESULTADOS */}
             {!esVistaDelegadoAislada && tab === "jornadas" && (
               <div className="space-y-6">
+                {/* ASISTENTE DEFINICIÓN POR SORTEO / REPECHAJE DE ELIMINADOS (CUADROS IMPARES) */}
+                {isAdmin && !pocPendienteAutorizacion && (
+                  <div className="rounded-2xl bg-slate-900 border border-amber-500/30 p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="text-xs font-black uppercase text-amber-300 flex items-center gap-1.5">
+                          <Shuffle className="w-3.5 h-3.5" /> Definición por Sorteo / Repechaje entre Eliminados (Cuadros Impares)
+                        </h4>
+                        <p className="text-[11px] text-slate-400">
+                          Cuando una serie deja un número impar de ganadores (ej. 3 ganadores de 6 equipos), sortea el cupo faltante entre los eliminados.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSorteoRepechajeOpen(!sorteoRepechajeOpen)}
+                        className="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-xs font-black"
+                      >
+                        {sorteoRepechajeOpen ? "Cerrar Asistente" : "Abrir Definición por Sorteo"}
+                      </button>
+                    </div>
+
+                    {sorteoRepechajeOpen && (
+                      <div className="pt-3 border-t border-slate-800 space-y-3 text-xs">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-[11px] text-slate-400 mb-1">Ronda que se va a completar:</label>
+                            <input
+                              type="text"
+                              value={rondaDestinoSorteo}
+                              onChange={(e) => setRondaDestinoSorteo(e.target.value)}
+                              placeholder="Ej. Semifinal / Cuartos de Final"
+                              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] text-slate-400 mb-1">Cupos faltantes a definir por sorteo:</label>
+                            <input
+                              type="number"
+                              min={1}
+                              max={4}
+                              value={cuposFaltantesSorteo}
+                              onChange={(e) => setCuposFaltantesSorteo(Math.max(1, Number(e.target.value) || 1))}
+                              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] text-amber-300 font-bold mb-1.5">
+                            Selecciona los equipos eliminados (perdedores) que entran al sorteo:
+                          </label>
+                          <div className="flex flex-wrap gap-1.5">
+                            {(torneo.equipos || []).map((eq) => {
+                              const marcado = eliminadosSeleccionadosIds.includes(eq.id);
+                              return (
+                                <button
+                                  key={eq.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setEliminadosSeleccionadosIds((prev) =>
+                                      prev.includes(eq.id) ? prev.filter((id) => id !== eq.id) : [...prev, eq.id]
+                                    );
+                                  }}
+                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+                                    marcado
+                                      ? "bg-amber-500 text-slate-950 border-amber-400"
+                                      : "bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-700"
+                                  }`}
+                                >
+                                  {marcado ? "✓ " : ""}{eq.nombre}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (eliminadosSeleccionadosIds.length < 2) {
+                                alert("Selecciona al menos 2 equipos eliminados para realizar el sorteo.");
+                                return;
+                              }
+                              const baraja = [...eliminadosSeleccionadosIds];
+                              for (let i = baraja.length - 1; i > 0; i--) {
+                                const j = Math.floor(Math.random() * (i + 1));
+                                [baraja[i], baraja[j]] = [baraja[j], baraja[i]];
+                              }
+                              const favorecidosIds = baraja.slice(0, cuposFaltantesSorteo);
+                              const descartadosIds = baraja.slice(cuposFaltantesSorteo);
+                              const nombresFav = favorecidosIds.map((id) => teamMap[id]?.nombre || id).join(", ");
+                              const nombresDesc = descartadosIds.map((id) => teamMap[id]?.nombre || id).join(", ");
+
+                              const acta = {
+                                id: `sorteo_${Date.now()}`,
+                                fecha: new Date().toLocaleString("es-CO"),
+                                escenario: "Escenario 1: Sorteo Directo de Clasificado",
+                                rondaDestino: rondaDestinoSorteo,
+                                clasificados: nombresFav,
+                                eliminados: nombresDesc
+                              };
+
+                              guardarTorneo({
+                                ...torneo,
+                                actasSorteo: [...(torneo.actasSorteo || []), acta]
+                              });
+                              setEliminadosSeleccionadosIds([]);
+                              alert(`🎉 ESCENARIO 1 · DEFINICIÓN POR SORTEO:\n\nClasifica directo a ${rondaDestinoSorteo}: ${nombresFav}\nEliminados definitivamente: ${nombresDesc}`);
+                            }}
+                            className="p-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-left space-y-1 transition"
+                          >
+                            <span className="block font-black text-emerald-300 text-xs">
+                              Escenario 1 · Sorteo Directo (Pasa el Ganador)
+                            </span>
+                            <span className="block text-[11px] text-slate-300">
+                              Sortea directamente entre los eliminados quién ocupa el cupo faltante sin jugar partido adicional.
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (eliminadosSeleccionadosIds.length < 3) {
+                                alert("Para el Escenario 2 (descartar uno por sorteo y jugar partido extra) debes seleccionar al menos 3 equipos eliminados.");
+                                return;
+                              }
+                              const baraja = [...eliminadosSeleccionadosIds];
+                              for (let i = baraja.length - 1; i > 0; i--) {
+                                const j = Math.floor(Math.random() * (i + 1));
+                                [baraja[i], baraja[j]] = [baraja[j], baraja[i]];
+                              }
+                              const parejaExtraIds = baraja.slice(0, 2);
+                              const descartadosIds = baraja.slice(2);
+                              const eqLocal = teamMap[parejaExtraIds[0]];
+                              const eqVisit = teamMap[parejaExtraIds[1]];
+                              const nombresDesc = descartadosIds.map((id) => teamMap[id]?.nombre || id).join(", ");
+
+                              const partidoExtra = {
+                                id: `part_extra_${Date.now()}`,
+                                fecha: new Date().toISOString().slice(0, 10),
+                                hora: "19:00",
+                                cancha: "Cancha Principal",
+                                ronda: `Repechaje por Sorteo → ${rondaDestinoSorteo}`,
+                                grupo: "Eliminatoria",
+                                localId: eqLocal.id,
+                                visitanteId: eqVisit.id,
+                                golesLocal: null,
+                                golesVisitante: null,
+                                estado: "programado",
+                                observaciones: `Definición por Sorteo (Escenario 2). Eliminado por sorteo: ${nombresDesc}.`
+                              };
+
+                              const acta = {
+                                id: `sorteo_${Date.now()}`,
+                                fecha: new Date().toLocaleString("es-CO"),
+                                escenario: "Escenario 2: Descarte por Sorteo + Partido Extra",
+                                rondaDestino: rondaDestinoSorteo,
+                                partidoExtra: `${eqLocal.nombre} vs ${eqVisit.nombre}`,
+                                eliminados: nombresDesc
+                              };
+
+                              guardarTorneo({
+                                ...torneo,
+                                partidos: [...(torneo.partidos || []), partidoExtra],
+                                actasSorteo: [...(torneo.actasSorteo || []), acta]
+                              });
+                              setEliminadosSeleccionadosIds([]);
+                              alert(`⚽ ESCENARIO 2 · SORTEO + PARTIDO EXTRA:\n\nEliminado por sorteo: ${nombresDesc}\nPartido Extra programado: ${eqLocal.nombre} vs ${eqVisit.nombre}\n\nEl partido ya quedó creado en el calendario.`);
+                            }}
+                            className="p-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-left space-y-1 transition"
+                          >
+                            <span className="block font-black text-amber-300 text-xs">
+                              Escenario 2 · Descarte Sorteo + Partido Extra
+                            </span>
+                            <span className="block text-[11px] text-slate-300">
+                              Elimina por sorteo a un perdedor y programa automáticamente un partido extra entre los otros dos.
+                            </span>
+                          </button>
+                        </div>
+
+                        {(torneo.actasSorteo || []).length > 0 && (
+                          <div className="pt-2 border-t border-slate-800 space-y-1.5">
+                            <span className="block text-[10px] font-black uppercase text-slate-400">
+                              Historial Oficial de Definiciones por Sorteo:
+                            </span>
+                            {(torneo.actasSorteo || []).map((a) => (
+                              <div key={a.id} className="p-2 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-slate-300">
+                                <strong className="text-amber-300">{a.fecha}</strong> · {a.escenario} ({a.rondaDestino}) —{" "}
+                                {a.clasificados ? `Clasificó: ${a.clasificados}` : `Partido Extra: ${a.partidoExtra}`} | Eliminado(s): {a.eliminados}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
                 {isAdmin && !pocPendienteAutorizacion && (
                   <form
                     onSubmit={(e) => {
@@ -5066,7 +5268,7 @@ export default function TorneosTS({
                                     </span>
                                   </div>
                                 ) : (
-                                  <div>
+                                  <div className="space-y-1.5">
                                     <label className="block text-[10px] text-emerald-400 font-bold mb-1">
                                       {idx === 0 && numGruposConfig > 1
                                         ? `Clasifican por Grupo (Total: ${totalAvanzan} eq.)`
@@ -5081,6 +5283,23 @@ export default function TorneosTS({
                                       onChange={(e) => actualizarFase("clasificados", Math.max(1, Number(e.target.value) || 1))}
                                       className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-emerald-500/40 text-emerald-300 font-mono font-bold disabled:opacity-50"
                                     />
+                                    {(fItem.tipo === "eliminacion_directa" || fItem.tipo === "llaves_ida_vuelta") && (
+                                      <div className="pt-1">
+                                        <label className="block text-[10px] text-amber-300 font-bold mb-0.5">
+                                          Si cuadro queda impar (Por Sorteo):
+                                        </label>
+                                        <select
+                                          disabled={bloquearEstructuraPorInicio}
+                                          value={fItem.definicionCuadroImpar || "preguntar"}
+                                          onChange={(e) => actualizarFase("definicionCuadroImpar", e.target.value)}
+                                          className="w-full px-2 py-1 rounded-lg bg-slate-900 border border-amber-500/30 text-[11px] text-amber-200 disabled:opacity-50"
+                                        >
+                                          <option value="preguntar">Elegir al cerrar ronda</option>
+                                          <option value="sorteo_directo">Escenario 1: Sorteo directo (Pasa ganador)</option>
+                                          <option value="descarte_y_partido_extra">Escenario 2: Descarte sorteo + Partido Extra</option>
+                                        </select>
+                                      </div>
+                                    )}
                                   </div>
                                 )}
                               </div>
