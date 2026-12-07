@@ -913,23 +913,71 @@ export default function TorneosTS({
       });
     };
 
-    const handleGuardarTorneoMaster = async (e) => {
-      e.preventDefault();
-      if (!editTorneoMaster?.identidad?.nombreTorneo) return;
-      const slugFinal = editTorneoMaster.esNuevo
-        ? editTorneoMaster.slug.trim()
-          ? editTorneoMaster.slug.trim().toLowerCase()
-          : generarSlug3Letras(
-              editTorneoMaster.identidad.nombreTorneo,
-              todosTorneos.map((x) => x.slug)
-            )
-        : editTorneoMaster.slug;
+    const sincronizarTorneoConOrganizador = async (slugTorneo, datosTorneo) => {
+    const celLimpio = (datosTorneo.identidad?.celularContacto || "").replace(/\D/g, "");
+    const nombreOrg = (datosTorneo.identidad?.organizador || "").trim();
+    const pinTorneo = (datosTorneo.pinAdmin || "2026").trim();
+    if (!celLimpio && !nombreOrg) return null;
 
-      const { esNuevo, slug, ...payload } = editTorneoMaster;
-      await setDoc(doc(db, "tournaments", slugFinal), payload, { merge: true });
-      setEditTorneoMaster(null);
-      alert(`Torneo "${payload.identidad.nombreTorneo}" guardado con enlace: ?torneo=${slugFinal}`);
-    };
+    const orgExistente = organizadores.find(
+      (o) =>
+        (datosTorneo.organizadorId && o.id === datosTorneo.organizadorId) ||
+        (celLimpio && (o.celular || "").replace(/\D/g, "") === celLimpio)
+    );
+
+    const orgIdFinal = orgExistente?.id || `org_${celLimpio || Date.now()}`;
+    await setDoc(
+      doc(db, "organizers", orgIdFinal),
+      {
+        nombre: nombreOrg || orgExistente?.nombre || "Organizador",
+        club: orgExistente?.club || datosTorneo.identidad?.nombreTorneo || "",
+        celular: celLimpio || orgExistente?.celular || "",
+        correo: orgExistente?.correo || "",
+        pinMaestro: pinTorneo || orgExistente?.pinMaestro || "2026",
+        planComercial: orgExistente?.planComercial || (datosTorneo.suscripcion?.estado === "plan_pago" ? "1-3 Torneos · 32 eq." : "PoC 30 días"),
+        valorPlan: Number(orgExistente?.valorPlan || 0),
+        maxTorneos: Number(orgExistente?.maxTorneos || 3),
+        maxEquipos: Number(datosTorneo.suscripcion?.limiteEquipos || orgExistente?.maxEquipos || 32),
+        fechaProximoPago: orgExistente?.fechaProximoPago || "",
+        estado: datosTorneo.suscripcion?.estado === "suspendido" ? "suspendido" : "activo"
+      },
+      { merge: true }
+    );
+
+    if (datosTorneo.organizadorId !== orgIdFinal) {
+      await setDoc(doc(db, "tournaments", slugTorneo), { organizadorId: orgIdFinal }, { merge: true });
+    }
+    return orgIdFinal;
+  };
+
+  const handleSincronizarTodoMaster = async () => {
+    let conteo = 0;
+    for (const t of todosTorneos) {
+      if (t.slug === "cop") continue;
+      await sincronizarTorneoConOrganizador(t.slug, t);
+      conteo++;
+    }
+    alert(`✓ Sincronización completada: ${conteo} campeonato(s) cruzados con el directorio de Organizadores.`);
+  };
+
+  const handleGuardarTorneoMaster = async (e) => {
+    e.preventDefault();
+    if (!editTorneoMaster?.identidad?.nombreTorneo) return;
+    const slugFinal = editTorneoMaster.esNuevo
+      ? editTorneoMaster.slug.trim()
+        ? editTorneoMaster.slug.trim().toLowerCase()
+        : generarSlug3Letras(
+            editTorneoMaster.identidad.nombreTorneo,
+            todosTorneos.map((x) => x.slug)
+          )
+      : editTorneoMaster.slug;
+
+    const { esNuevo, slug, ...payload } = editTorneoMaster;
+    await setDoc(doc(db, "tournaments", slugFinal), payload, { merge: true });
+    await sincronizarTorneoConOrganizador(slugFinal, payload);
+    setEditTorneoMaster(null);
+    alert(`Torneo "${payload.identidad.nombreTorneo}" guardado y sincronizado con su organizador (?torneo=${slugFinal}).`);
+  };
 
     const handleAutorizarPoc = async (t) => {
       const ahora = new Date();
@@ -963,26 +1011,59 @@ export default function TorneosTS({
     };
 
     const handleGuardarOrganizador = async (e) => {
-      e.preventDefault();
-      if (!editOrgForm.nombre.trim()) return;
-      const orgId = editOrgForm.id || `org_${Date.now()}`;
+    e.preventDefault();
+    if (!editOrgForm.nombre.trim()) return;
+    const orgPrevio = organizadores.find((o) => o.id === editOrgForm.id);
+    const celAnterior = (orgPrevio?.celular || "").replace(/\D/g, "");
+    const celNuevo = editOrgForm.celular.trim().replace(/\D/g, "");
+    const pinNuevo = editOrgForm.pinMaestro.trim() || generarPinAleatorio();
+    const orgId = editOrgForm.id || `org_${celNuevo || Date.now()}`;
+
+    await setDoc(
+      doc(db, "organizers", orgId),
+      {
+        nombre: editOrgForm.nombre.trim(),
+        club: editOrgForm.club.trim(),
+        celular: celNuevo,
+        correo: editOrgForm.correo.trim(),
+        pinMaestro: pinNuevo,
+        planComercial: editOrgForm.planComercial,
+        valorPlan: Number(editOrgForm.valorPlan) || 0,
+        maxTorneos: Number(editOrgForm.maxTorneos) || 3,
+        maxEquipos: Number(editOrgForm.maxEquipos) || 32,
+        fechaProximoPago: editOrgForm.fechaProximoPago,
+        estado: editOrgForm.estado
+      },
+      { merge: true }
+    );
+
+    // Propagar actualización en cascada a todos los torneos vinculados a este organizador
+    const torneosVinculados = todosTorneos.filter(
+      (t) =>
+        t.organizadorId === orgId ||
+        (celAnterior && (t.identidad?.celularContacto || "").replace(/\D/g, "") === celAnterior) ||
+        (celNuevo && (t.identidad?.celularContacto || "").replace(/\D/g, "") === celNuevo)
+    );
+
+    for (const t of torneosVinculados) {
       await setDoc(
-        doc(db, "organizers", orgId),
+        doc(db, "tournaments", t.slug),
         {
-          nombre: editOrgForm.nombre.trim(),
-          club: editOrgForm.club.trim(),
-          celular: editOrgForm.celular.trim(),
-          correo: editOrgForm.correo.trim(),
-          pinMaestro: editOrgForm.pinMaestro.trim() || generarPinAleatorio(),
-          planComercial: editOrgForm.planComercial,
-          valorPlan: Number(editOrgForm.valorPlan) || 0,
-          maxTorneos: Number(editOrgForm.maxTorneos) || 3,
-          maxEquipos: Number(editOrgForm.maxEquipos) || 32,
-          fechaProximoPago: editOrgForm.fechaProximoPago,
-          estado: editOrgForm.estado
+          organizadorId: orgId,
+          pinAdmin: pinNuevo,
+          identidad: {
+            ...t.identidad,
+            organizador: editOrgForm.nombre.trim(),
+            celularContacto: celNuevo
+          },
+          suscripcion: {
+            ...t.suscripcion,
+            estado: editOrgForm.estado === "suspendido" ? "suspendido" : (t.suscripcion?.estado === "suspendido" ? "activo" : (t.suscripcion?.estado || "activo"))
+          }
         },
         { merge: true }
       );
+    }
       setEditOrgForm({
         id: "",
         nombre: "",
@@ -1347,7 +1428,16 @@ export default function TorneosTS({
             </form>
 
             <div className="lg:col-span-2 rounded-2xl bg-slate-900 border border-slate-800 p-5">
-              <h3 className="font-extrabold text-white text-sm mb-3">Organizadores Registrados</h3>
+              <div className="flex items-center justify-between gap-2 mb-3">
+                      <h3 className="font-extrabold text-white text-sm">Organizadores Registrados ({organizadores.length})</h3>
+                      <button
+                        type="button"
+                        onClick={handleSincronizarTodoMaster}
+                        className="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-[11px] font-extrabold transition"
+                      >
+                        🔄 Sincronizar con Torneos
+                      </button>
+                    </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="text-slate-400 border-b border-slate-800">
@@ -1365,6 +1455,24 @@ export default function TorneosTS({
                         <td className="py-2.5 font-bold text-white">
                           {org.nombre}
                           <span className="block text-[11px] text-slate-400 font-normal">{org.club}</span>
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {todosTorneos
+                                  .filter(
+                                    (t) =>
+                                      t.organizadorId === org.id ||
+                                      ((org.celular || "").replace(/\D/g, "") !== "" &&
+                                        (t.identidad?.celularContacto || "").replace(/\D/g, "") ===
+                                          (org.celular || "").replace(/\D/g, ""))
+                                  )
+                                  .map((t) => (
+                                    <span
+                                      key={t.slug}
+                                      className="px-1.5 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-[10px] font-semibold"
+                                    >
+                                      🏆 {t.identidad?.nombreTorneo || t.slug}
+                                    </span>
+                                  ))}
+                              </div>
                         </td>
                         <td className="py-2.5 font-mono text-slate-200">
                           {org.celular} · <span className="text-amber-300 font-bold">{org.pinMaestro}</span>
@@ -1887,7 +1995,37 @@ export default function TorneosTS({
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-400 mb-1">Organizador *</label>
+                  <div className="flex items-center justify-between mb-1">
+                      <label className="block text-slate-400">Organizador Único *</label>
+                      {organizadores.length > 0 && (
+                        <select
+                          value={editTorneoMaster.organizadorId || ""}
+                          onChange={(e) => {
+                            const sel = organizadores.find((o) => o.id === e.target.value);
+                            if (sel) {
+                              setEditTorneoMaster({
+                                ...editTorneoMaster,
+                                organizadorId: sel.id,
+                                pinAdmin: sel.pinMaestro || editTorneoMaster.pinAdmin,
+                                identidad: {
+                                  ...editTorneoMaster.identidad,
+                                  organizador: sel.nombre,
+                                  celularContacto: sel.celular || ""
+                                }
+                              });
+                            }
+                          }}
+                          className="px-2 py-0.5 rounded-lg bg-slate-950 border border-cyan-500/40 text-cyan-300 text-[10px] font-bold"
+                        >
+                          <option value="">-- Elegir existente --</option>
+                          {organizadores.map((o) => (
+                            <option key={o.id} value={o.id}>
+                              {o.nombre} ({o.celular})
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
                   <input
                     required
                     type="text"
