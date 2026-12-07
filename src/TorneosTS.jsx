@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { collection, deleteDoc, doc, onSnapshot, setDoc } from "firebase/firestore";
+import { arrayUnion, collection, deleteDoc, doc, increment, onSnapshot, setDoc } from "firebase/firestore";
 import { db, uploadMediaToCloudinary } from "./firebase";
 import {
   Trophy,
@@ -597,6 +597,20 @@ export default function TorneosTS({
         setAnaliticaPortal((prev) => ({ ...prev, ...snap.data() }));
       }
     });
+
+    // Registrar visita única por sesión (Portada vs Torneo) sin contar vistas Master
+    if (!isMasterAdmin) {
+      const claveSesion = initialSlug ? `visita_torneo_${initialSlug}` : "visita_portada_home";
+      if (!sessionStorage.getItem(claveSesion)) {
+        sessionStorage.setItem(claveSesion, "1");
+        const payloadVisita = initialSlug
+          ? { visitasPorTorneo: { [initialSlug]: increment(1) } }
+          : { visitasPortada: increment(1) };
+        setDoc(doc(db, "analitica_portal", "resumen_global"), payloadVisita, { merge: true }).catch((err) =>
+          console.warn("No se pudo registrar analítica de visita:", err)
+        );
+      }
+    }
 
     return () => {
       unsubAnalitica();
@@ -2247,6 +2261,20 @@ export default function TorneosTS({
   const esCategoriaConEdadMinima = CATEGORIAS_EDAD_MINIMA.includes(categoriaActual);
 
   // Autenticación del Organizador (Para torneo demo "cop": solo usuario "demo" con PIN "1234" o Master)
+    const registrarAccesoOrganizador = (rolTexto = "Organizador") => {
+    const entrada = {
+      torneo: torneo?.identidad?.nombreTorneo || slugActivo || "Torneo",
+      slug: slugActivo || "",
+      rol: rolTexto,
+      fecha: new Date().toISOString()
+    };
+    setDoc(
+      doc(db, "analitica_portal", "resumen_global"),
+      { logsAcceso: arrayUnion(entrada) },
+      { merge: true }
+    ).catch((err) => console.warn("No se pudo registrar acceso de organizador:", err));
+  };
+
   const handleLoginOrganizadorTorneo = (e) => {
     e.preventDefault();
     const userInput = loginCelInput.trim().toLowerCase();
@@ -2254,7 +2282,7 @@ export default function TorneosTS({
 
     if (esTorneoDemo) {
       if ((userInput === "demo" && pinIngresado === "1234") || masterAuthenticated) {
-        setIsAdmin(true);
+        setIsAdmin(true); registrarAccesoOrganizador('Organizador Torneo');
         sessionStorage.setItem(`torneosts_auth_${slugActivo}`, "true");
         setShowPinModal(false);
         setLoginCelInput("");
@@ -2274,7 +2302,7 @@ export default function TorneosTS({
     const validoPorTorneo = (!celTorneo || celIngresado === celTorneo) && pinIngresado === (torneo.pinAdmin || "2026");
 
     if (validoPorTorneo || orgRegistrado || masterAuthenticated) {
-      setIsAdmin(true);
+      setIsAdmin(true); registrarAccesoOrganizador('Organizador Torneo');
       sessionStorage.setItem(`torneosts_auth_${slugActivo}`, "true");
       setShowPinModal(false);
       setLoginCelInput("");
