@@ -4992,5 +4992,7 @@ export default function TorneosTS({
   )}
     </div>
   </div>
+      </main>
+    </div>
   );
 }
