@@ -2979,13 +2979,11 @@ export default function TorneosTS({
                               {p.fecha} {p.hora}
                             </span>
                 {(() => {
-                  const fin = torneo.finanzas || {};
-                  const tar = fin.tarifas || {};
-                  const movs = Array.isArray(fin.movimientos) ? fin.movimientos : [];
+                  const movs = Array.isArray(torneo.movimientosTesoreria) ? torneo.movimientosTesoreria : [];
                   const jugadosAll = (torneo.partidos || []).filter((x) => x.estado === "jugado");
-                  const valInscBase = Number(tar.valorInscripcion ?? fin.valorInscripcion ?? 0);
-                  const valArbBase = Number(tar.valorArbitraje ?? fin.valorArbitraje ?? 0);
-                  const cobraTarj = Boolean(fin.cobroTarjetas ?? tar.cobroTarjetas);
+                  const valInscBase = Number(tarifas?.valorInscripcion ?? 0);
+                  const valArbBase = Number(tarifas?.valorArbitraje ?? 0);
+                  const cobraTarj = Boolean(tarifas?.cobroTarjetas);
 
                   const getColorPago = (eqObj) => {
                     if (!eqObj) return "bg-slate-500";
