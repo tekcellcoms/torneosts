@@ -100,9 +100,12 @@ export default function AdAndPopupEngine({
       badge: "Cupo Disponible"
     });
   } else {
-    const globalesFiltrados = adsGlobales.filter(
-      (a) => !a.ubicacion || a.ubicacion === mode || a.ubicacion === "todas"
-    );
+    const globalesFiltrados = adsGlobales.filter((a) => {
+      if (a.ubicacion === "popup_modal") return false;
+      if (a.ubicacion === "solo_portada") return currentPage === "portada";
+      if (a.ubicacion === "solo_torneos") return currentPage === "torneo";
+      return !a.ubicacion || a.ubicacion === mode || a.ubicacion === "todas";
+    });
     globalesFiltrados.forEach((ad) => {
       slides.push({
         tipo: "pauta_global",

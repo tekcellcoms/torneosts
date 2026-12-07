@@ -1779,7 +1779,7 @@ export default function TorneosTS({
                         )}
                         <div className="min-w-0">
                           <span className="inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-emerald-500/15 text-emerald-300 mb-0.5">
-                            {item.ubicacion === "popup_modal" ? "Pop-up Modal" : item.ubicacion === "banner_vertical" ? "Banner Lateral" : "Banner Horizontal"}
+                            {item.ubicacion === "popup_modal" ? "Pop-up Modal" : item.ubicacion === "solo_portada" ? "Banner · Solo Portada" : item.ubicacion === "solo_torneos" ? "Banner · Solo Torneos" : "Banner Global (Portada + Torneos)"}
                           </span>
                           <p className="text-xs font-extrabold text-white truncate">{item.titulo}</p>
                           <p className="text-[11px] text-slate-400 truncate">{item.descripcion}</p>
@@ -5440,7 +5440,118 @@ export default function TorneosTS({
             {/* PESTAÑA 6: CONFIGURACIÓN DEL TORNEO (NOMBRE BLOQUEADO PARA ORGANIZADORES Y EXCEPCIONES DE EDAD MÍNIMA) */}
             {!esVistaDelegadoAislada && tab === "ajustes" && isAdmin && (
               <div className="space-y-6">
-                <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+                {/* MÓDULO COMPLEMENTARIO: PUBLICIDAD Y PATROCINADORES PROPIOS DEL TORNEO */}
+            {(torneo.reglasJuego?.modulosActivos?.publicidadPropia === true ||
+              torneo.reglasJuego?.modulosActivos?.publicidadPropiaHabilitada === true) && (
+              <div className="rounded-2xl bg-slate-900 border border-emerald-500/40 p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-black text-emerald-300 text-sm uppercase tracking-wide">
+                      📢 Publicidad Propia y Patrocinadores del Torneo
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      Sube los logos o banners de tus patrocinadores (PNG/JPG/WebP, 500×500 px). Se mostrarán en el banner interno de tu campeonato.
+                    </p>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-black">
+                    Complemento Activo
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                  <input
+                    id="patNombreInput"
+                    type="text"
+                    placeholder="Nombre del Patrocinador *"
+                    className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  />
+                  <input
+                    id="patEnlaceInput"
+                    type="text"
+                    placeholder="Enlace WhatsApp o Web (opcional)"
+                    className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  />
+                  <label className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black cursor-pointer transition">
+                    <Upload className="w-4 h-4" />
+                    <span>Subir Logo / Banner</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        const nomEl = document.getElementById("patNombreInput");
+                        const urlEl = document.getElementById("patEnlaceInput");
+                        const nombrePat = (nomEl?.value || "").trim() || "Patrocinador Oficial";
+                        const enlacePat = (urlEl?.value || "").trim();
+                        if (!file) return;
+                        try {
+                          const logoUrl = await uploadMediaToCloudinary(file, "torneosts/patrocinadores", "patrocinador");
+                          const actuales = torneo.identidad?.patrocinadores || [];
+                          const nuevos = [...actuales, { nombre: nombrePat, logoUrl, enlaceUrl: enlacePat }];
+                          await setDoc(
+                            doc(db, "tournaments", slugActivo),
+                            { identidad: { ...torneo.identidad, patrocinadores: nuevos } },
+                            { merge: true }
+                          );
+                          if (nomEl) nomEl.value = "";
+                          if (urlEl) urlEl.value = "";
+                          alert("✓ Patrocinador publicado en el banner de tu campeonato.");
+                        } catch (err) {
+                          alert("Error al subir imagen: " + err.message);
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+
+                {(torneo.identidad?.patrocinadores || []).length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
+                    {(torneo.identidad?.patrocinadores || []).map((pat, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-slate-950 border border-slate-800"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {pat.logoUrl ? (
+                            <img
+                              src={pat.logoUrl}
+                              alt={pat.nombre}
+                              className="w-11 h-11 rounded-lg object-contain bg-white/5 border border-slate-700 shrink-0"
+                            />
+                          ) : (
+                            <div className="w-11 h-11 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-300 text-[10px] font-black shrink-0">
+                              LOGO
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-white truncate">{pat.nombre}</p>
+                            <p className="text-[10px] text-slate-400 truncate">{pat.enlaceUrl || "Enlace directo a tu WhatsApp"}</p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!confirm(`¿Eliminar al patrocinador "${pat.nombre}"?`)) return;
+                            const filtrados = (torneo.identidad?.patrocinadores || []).filter((_, i) => i !== idx);
+                            await setDoc(
+                              doc(db, "tournaments", slugActivo),
+                              { identidad: { ...torneo.identidad, patrocinadores: filtrados } },
+                              { merge: true }
+                            );
+                          }}
+                          className="px-2 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-300 text-[10px] font-bold shrink-0"
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h3 className="font-black text-white text-sm">
