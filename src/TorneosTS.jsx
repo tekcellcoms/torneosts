@@ -4575,6 +4575,31 @@ export default function TorneosTS({
                       />
                     </div>
 
+                <div>
+                  <label className="block text-slate-400 mb-1">Modalidad de Fútbol</label>
+                  <select
+                    value={torneo.configuracionDeportiva?.modalidadFutbol || "banquitas"}
+                    onChange={(e) =>
+                      editarBorradorTorneo({
+                        ...torneo,
+                        configuracionDeportiva: {
+                          ...torneo.configuracionDeportiva,
+                          modalidadFutbol: e.target.value
+                        }
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-cyan-300 font-bold"
+                  >
+                    <option value="banquitas">Banquitas</option>
+                    <option value="microfutbol">Microfútbol / Futsal</option>
+                    <option value="futbol_5">Fútbol 5</option>
+                    <option value="futbol_6">Fútbol 6</option>
+                    <option value="futbol_7">Fútbol 7</option>
+                    <option value="futbol_8">Fútbol 8</option>
+                    <option value="futbol_11">Fútbol 11</option>
+                  </select>
+                </div>
+
                     <div>
                       <label className="block text-slate-400 mb-1">Categoría Oficial</label>
                       <select
