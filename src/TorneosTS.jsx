@@ -393,7 +393,7 @@ export default function TorneosTS({
   const [confirmarDowngradeCheck, setConfirmarDowngradeCheck] = useState(false);
   const [contactoMasterForm, setContactoMasterForm] = useState({
     empresa: "TEKCELLCOM Solutions",
-    correo: "tekcellcoms@gmail.com",
+    correo: "info@tekcellcom.co",
     celularWhatsapp: "3000000000",
     telefonoAlterno: "",
     ciudad: "Bogotá, Colombia",
@@ -1059,7 +1059,7 @@ export default function TorneosTS({
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
           <div>
             <span className="text-xs font-black uppercase tracking-wider text-amber-400">
-              Consola Maestra SaaS · tekcellcoms@gmail.com
+              Consola Maestra SaaS · {contactoMasterForm.correo || "info@tekcellcom.co"}
             </span>
             <h1 className="text-2xl font-black text-white">Super Admin · TorneosTS (torneo.live)</h1>
           </div>
