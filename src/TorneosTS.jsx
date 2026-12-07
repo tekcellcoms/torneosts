@@ -4932,7 +4932,6 @@ export default function TorneosTS({
               </div>
             </div>
           )}
-      </div>
 
       {/* Modal Autenticación Organizador / Usuario Demo */}
       {showPinModal && (
