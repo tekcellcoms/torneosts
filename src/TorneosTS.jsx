@@ -4838,6 +4838,9 @@ export default function TorneosTS({
                   </div>
                 )}
 
+            </div>
+          )}
+
                 {/* Checkboxes de reglas */}
                 <div className="flex flex-wrap gap-4 pt-2 text-xs text-slate-200">
                   <label className="flex items-center gap-2 font-bold">
@@ -4939,19 +4942,19 @@ export default function TorneosTS({
                             type="checkbox"
                             checked={Boolean(redActual.activa)}
                             onChange={(e) =>
-                              setTorneo((prev) => ({
-                                ...prev,
+                              editarBorradorTorneo({
+                                ...torneo,
                                 identidad: {
-                                  ...(prev.identidad || {}),
+                                  ...(torneo.identidad || {}),
                                   redesSociales: {
-                                    ...(prev.identidad?.redesSociales || {}),
+                                    ...(torneo.identidad?.redesSociales || {}),
                                     [red.key]: {
-                                      ...(prev.identidad?.redesSociales?.[red.key] || { url: "" }),
+                                      ...(torneo.identidad?.redesSociales?.[red.key] || { url: "" }),
                                       activa: e.target.checked,
                                     },
                                   },
                                 },
-                              }))
+                              })
                             }
                             className="accent-emerald-500 w-4 h-4"
                           />
@@ -4961,19 +4964,19 @@ export default function TorneosTS({
                           placeholder={red.placeholder}
                           value={redActual.url || ""}
                           onChange={(e) =>
-                            setTorneo((prev) => ({
-                              ...prev,
+                            editarBorradorTorneo({
+                              ...torneo,
                               identidad: {
-                                ...(prev.identidad || {}),
+                                ...(torneo.identidad || {}),
                                 redesSociales: {
-                                  ...(prev.identidad?.redesSociales || {}),
+                                  ...(torneo.identidad?.redesSociales || {}),
                                   [red.key]: {
-                                    ...(prev.identidad?.redesSociales?.[red.key] || { activa: false }),
+                                    ...(torneo.identidad?.redesSociales?.[red.key] || { activa: false }),
                                     url: e.target.value,
                                   },
                                 },
                               },
-                            }))
+                            })
                           }
                           className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white"
                         />
@@ -4996,8 +4999,6 @@ export default function TorneosTS({
                   Guardar Configuración del Torneo
                 </button>
               </div>
-            </div>
-          )}
 
     </div>
   )}
@@ -5007,6 +5008,35 @@ export default function TorneosTS({
     </div>
   </div>
       </main>
+
+      {/* Barra flotante de advertencia de cambios sin guardar */}
+      {hayCambiosSinGuardar && isAdmin && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-xl rounded-2xl bg-amber-950/95 border border-amber-500/60 shadow-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 backdrop-blur-md">
+          <div className="text-xs text-amber-100">
+            <span className="font-black text-amber-300 block">Tienes cambios sin guardar</span>
+            <span>Guarda para aplicarlos en Firebase o descarta para revertir.</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={descartarCambiosBorrador}
+              className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs font-bold border border-slate-700"
+            >
+              Descartar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                guardarTorneo(torneo);
+                alert("Cambios guardados correctamente.");
+              }}
+              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black shadow-lg"
+            >
+              Guardar Cambios
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Modal Autenticación Organizador / Usuario Demo */}
       {showPinModal && (
