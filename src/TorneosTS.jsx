@@ -5172,6 +5172,130 @@ export default function TorneosTS({
                 </div>
               )}
 
+            {/* Acta de Goleadores y Tarjetas por Jugador */}
+            {(() => {
+              const eqLoc = teamMap[marcadorModal.localId];
+              const eqVis = teamMap[marcadorModal.visitanteId];
+              const jugadoresDisponibles = [
+                ...(eqLoc?.jugadores || []).map((j) => ({ ...j, equipoId: eqLoc.id, equipoNombre: eqLoc.nombre })),
+                ...(eqVis?.jugadores || []).map((j) => ({ ...j, equipoId: eqVis.id, equipoNombre: eqVis.nombre }))
+              ];
+              const eventosActuales = Array.isArray(marcadorModal.eventos) ? marcadorModal.eventos : [];
+              const agregarIncidencia = (tipoEv) => {
+                const selEl = document.getElementById("sel-jugador-acta-modal");
+                const jId = selEl?.value;
+                if (!jId) return;
+                const jug = jugadoresDisponibles.find((x) => String(x.id) === String(jId));
+                if (!jug) return;
+                const nuevoEv = {
+                  id: `ev_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                  equipoId: jug.equipoId,
+                  jugadorId: jug.id,
+                  jugadorNombre: jug.nombre,
+                  tipo: tipoEv
+                };
+                const sigEventos = [...eventosActuales, nuevoEv];
+                const golesLocAuto = tipoEv === "gol" && jug.equipoId === marcadorModal.localId
+                  ? Math.max(Number(marcadorModal.golesLocal || 0), sigEventos.filter((e) => e.tipo === "gol" && e.equipoId === marcadorModal.localId).length)
+                  : marcadorModal.golesLocal;
+                const golesVisAuto = tipoEv === "gol" && jug.equipoId === marcadorModal.visitanteId
+                  ? Math.max(Number(marcadorModal.golesVisitante || 0), sigEventos.filter((e) => e.tipo === "gol" && e.equipoId === marcadorModal.visitanteId).length)
+                  : marcadorModal.golesVisitante;
+                setMarcadorModal({
+                  ...marcadorModal,
+                  golesLocal: golesLocAuto,
+                  golesVisitante: golesVisAuto,
+                  eventos: sigEventos
+                });
+              };
+              const quitarIncidencia = (evId) => {
+                setMarcadorModal({
+                  ...marcadorModal,
+                  eventos: eventosActuales.filter((x) => x.id !== evId)
+                });
+              };
+              return (
+                <div className="p-3 rounded-xl bg-slate-950/90 border border-slate-800 space-y-2.5 text-left">
+                  <p className="text-[11px] font-black uppercase tracking-wider text-emerald-300">
+                    📋 Acta de Goles y Tarjetas (Alimenta Goleadores y Fair Play)
+                  </p>
+                  {jugadoresDisponibles.length === 0 ? (
+                    <p className="text-[11px] text-slate-400">
+                      Registra jugadores en la plantilla de ambos equipos para asignar goles y tarjetas aquí.
+                    </p>
+                  ) : (
+                    <>
+                      <select
+                        id="sel-jugador-acta-modal"
+                        className="w-full px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+                      >
+                        <option value="">Selecciona jugador...</option>
+                        {jugadoresDisponibles.map((j) => (
+                          <option key={j.id} value={j.id}>
+                            [{j.equipoNombre}] {j.dorsal ? `#${j.dorsal} ` : ""}{j.nombre}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => agregarIncidencia("gol")}
+                          className="py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-extrabold hover:bg-emerald-500/30"
+                        >
+                          ⚽ + Gol
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => agregarIncidencia("amarilla")}
+                          className="py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-extrabold hover:bg-amber-500/30"
+                        >
+                          🟨 Amarilla
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => agregarIncidencia("azul")}
+                          className="py-1.5 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-300 text-[11px] font-extrabold hover:bg-sky-500/30"
+                        >
+                          🟦 Azul
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => agregarIncidencia("roja")}
+                          className="py-1.5 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[11px] font-extrabold hover:bg-rose-500/30"
+                        >
+                          🟥 Roja
+                        </button>
+                      </div>
+                    </>
+                  )}
+                  {eventosActuales.length > 0 && (
+                    <div className="max-h-28 overflow-y-auto space-y-1 pt-1">
+                      {eventosActuales.map((ev) => {
+                        const jugObj = jugadoresDisponibles.find((x) => String(x.id) === String(ev.jugadorId));
+                        const eqObj = teamMap[ev.equipoId];
+                        const icono = ev.tipo === "gol" ? "⚽" : ev.tipo === "amarilla" ? "🟨" : ev.tipo === "azul" ? "🟦" : "🟥";
+                        return (
+                          <div key={ev.id} className="flex items-center justify-between px-2.5 py-1 rounded-lg bg-slate-900 text-[11px] text-slate-200">
+                            <span>
+                              {icono} <strong>{jugObj?.nombre || ev.jugadorNombre || "Jugador"}</strong>{" "}
+                              <span className="text-slate-400">({eqObj?.nombre || ""})</span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => quitarIncidencia(ev.id)}
+                              className="text-rose-400 hover:text-rose-300 font-bold px-1"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
             <div className="flex gap-2">
               <button
                 onClick={() => setMarcadorModal(null)}

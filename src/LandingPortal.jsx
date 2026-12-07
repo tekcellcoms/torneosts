@@ -1261,8 +1261,8 @@ export default function LandingPortal({
                   required
                   type="text"
                   placeholder="Ej. Copa Relámpago Barrio Modelo"
-                  value={formPoc.nombreTorneo}
-                  onChange={(e) => setFormPoc({ ...formPoc, nombreTorneo: e.target.value })}
+                  maxLength={45} value={formPoc.nombreTorneo}
+                  onChange={(e) => setFormPoc({ ...formPoc, nombreTorneo: e.target.value.slice(0, 45) })}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
                 />
               </div>

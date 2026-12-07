@@ -275,10 +275,10 @@ export function calcularDisciplinaYEstadisticas(torneo) {
 
 export function generarPlacaTablaCanvas(torneo, grupo, filas = []) {
   const lista = Array.isArray(filas) ? filas : [];
-  const tituloTorneo = String(torneo?.titulo || torneo?.nombre || "CAMPEONATO OFICIAL").trim();
-  const subtituloSede = String(torneo?.subtitulo || torneo?.lema || torneo?.cancha || "").trim();
+  const tituloTorneo = String(torneo?.identidad?.nombreTorneo || torneo?.titulo || torneo?.nombre || "CAMPEONATO OFICIAL").trim();
+  const subtituloSede = String(torneo?.sedes?.[0]?.nombre || torneo?.identidad?.eslogan || torneo?.subtitulo || torneo?.cancha || "").trim();
   const usaPenales = Boolean(
-    torneo?.reglasJuego?.empatePenales ||
+    torneo?.reglasJuego?.penaltisEnEmpate || torneo?.reglasJuego?.empatePenales ||
     torneo?.reglasJuego?.definicionPenales ||
     lista.some((f) => Number(f.pgp || f.penalesGanados || 0) > 0 || Number(f.ppp || f.penalesPerdidos || 0) > 0)
   );
