@@ -1773,6 +1773,35 @@ export default function TorneosTS({
           <form
             onSubmit={async (e) => {
               e.preventDefault();
+              // AUDITORÍA DE DOWNGRADE Y CONGELAMIENTO SEGURO
+              const torneoPrevio = todosTorneos.find((x) => x.slug === editTorneoMaster.slug);
+              if (torneoPrevio) {
+                const alertas = [];
+                const nuevoLimite = Number(editTorneoMaster.suscripcion?.limiteEquipos ?? 32);
+                const cantActual = (editTorneoMaster.equipos || []).length;
+                if (cantActual > nuevoLimite) {
+                  alertas.push(`• El cupo elegido (${nuevoLimite} eq.) es menor a los ${cantActual} equipos ya inscritos (no se borrarán, pero no podrán agregar más).`);
+                }
+                const prevMods = torneoPrevio.reglasJuego?.modulosActivos || {};
+                const newMods = editTorneoMaster.reglasJuego?.modulosActivos || {};
+                if (prevMods.tesoreria !== false && newMods.tesoreria === false && (torneoPrevio.movimientosTesoreria || []).length > 0) {
+                  alertas.push("• Se desactivará Tesorería Pro (los movimientos registrados quedarán congelados sin borrarse).");
+                }
+                if (prevMods.juegoLimpio !== false && newMods.juegoLimpio === false && (torneoPrevio.sanciones || []).length > 0) {
+                  alertas.push("• Se desactivará Juego Limpio y Disciplina (el historial disciplinario quedará congelado).");
+                }
+                if (prevMods.estadisticasPro !== false && newMods.estadisticasPro === false) {
+                  alertas.push("• Se desactivará Estadísticas Pro (goleadores y valla menos vencida).");
+                }
+                if (alertas.length > 0) {
+                  const okDowngrade = window.confirm(
+                    "⚠️ AUDITORÍA DE CAMBIO DE PLAN / COMPLEMENTOS:\n\n" +
+                    alertas.join("\n") +
+                    "\n\n¿Deseas aplicar estos cambios manteniendo los datos históricos congelados de forma segura?"
+                  );
+                  if (!okDowngrade) return;
+                }
+              }
               await setDoc(doc(db, "configuracion_web", "master_auth"), masterCreds, { merge: true });
               alert("Credenciales de Master Admin actualizadas en tiempo real.");
             }}
@@ -2895,9 +2924,12 @@ export default function TorneosTS({
               { id: "tablas", label: "Tablas de Posiciones", icon: Trophy },
               { id: "jornadas", label: "Fechas y Resultados", icon: Calendar },
               ...(isAdmin ? [{ id: "equipos", label: "Equipos y Planillas", icon: Users }] : []),
-              { id: "disciplina", label: "Juego Limpio y Estadísticas", icon: ShieldCheck },
+              ...((torneo.reglasJuego?.modulosActivos?.juegoLimpio !== false ||
+                torneo.reglasJuego?.modulosActivos?.estadisticasPro !== false)
+                ? [{ id: "disciplina", label: "Juego Limpio y Estadísticas", icon: ShieldCheck }]
+                : []),
               { id: "noticias", label: "Divulgación y Eventos", icon: Megaphone },
-              ...(isAdmin && torneo.reglasJuego?.modulosActivos?.tesoreria
+              ...(isAdmin && torneo.reglasJuego?.modulosActivos?.tesoreria !== false
                 ? [{ id: "tesoreria", label: "Tesorería", icon: DollarSign }]
                 : []),
               ...(isAdmin ? [{ id: "ajustes", label: "Configuración Torneo", icon: Settings }] : [])
