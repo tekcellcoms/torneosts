@@ -1927,12 +1927,14 @@ export default function TorneosTS({
                     }
                     className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
                   >
-                    <option value={1}>1 Grupo (Tabla Única)</option>
-                    <option value={2}>2 Grupos (A - B)</option>
-                    <option value={3}>3 Grupos (A - B - C)</option>
-                    <option value={4}>4 Grupos (A - B - C - D)</option>
-                    <option value={6}>6 Grupos (A - F)</option>
-                    <option value={8}>8 Grupos (A - H)</option>
+                                                                                            <option value={1}>1 Grupo (Tabla Única)</option>
+                        <option value={2}>2 Grupos (A - B)</option>
+                        <option value={3}>3 Grupos (A - B - C)</option>
+                        <option value={4}>4 Grupos (A - B - C - D)</option>
+                        <option value={5}>5 Grupos (A - B - C - D - E)</option>
+                        <option value={6}>6 Grupos (A - B - C - D - E - F)</option>
+                        <option value={7}>7 Grupos (A - B - C - D - E - F - G)</option>
+                        <option value={8}>8 Grupos (A - B - C - D - E - F - G - H)</option>
                   </select>
                 </div>
                 <div>
@@ -4688,12 +4690,14 @@ export default function TorneosTS({
                         }
                         className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white disabled:opacity-50"
                       >
-                        <option value={1}>1 Grupo (Tabla Única)</option>
+                                                                                                <option value={1}>1 Grupo (Tabla Única)</option>
                         <option value={2}>2 Grupos (A - B)</option>
                         <option value={3}>3 Grupos (A - B - C)</option>
                         <option value={4}>4 Grupos (A - B - C - D)</option>
-                        <option value={6}>6 Grupos (A - F)</option>
-                        <option value={8}>8 Grupos (A - H)</option>
+                        <option value={5}>5 Grupos (A - B - C - D - E)</option>
+                        <option value={6}>6 Grupos (A - B - C - D - E - F)</option>
+                        <option value={7}>7 Grupos (A - B - C - D - E - F - G)</option>
+                        <option value={8}>8 Grupos (A - B - C - D - E - F - G - H)</option>
                       </select>
                     </div>
 
