@@ -6,7 +6,8 @@ import { Megaphone, ExternalLink, Sparkles, X } from "lucide-react";
 export default function AdAndPopupEngine({
   mode = "banner_horizontal",
   currentPage = "portada",
-  torneo = null
+  torneo = null,
+  isTopBanner = false
 }) {
   const [adsGlobales, setAdsGlobales] = useState([]);
   const [contactoMaster, setContactoMaster] = useState({
