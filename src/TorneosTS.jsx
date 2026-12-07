@@ -2858,11 +2858,17 @@ export default function TorneosTS({
                         className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
                       >
                         <option value="">Equipo Local...</option>
-                        {(torneo.equipos || []).map((eq) => (
-                          <option key={eq.id} value={eq.id}>
-                            {eq.nombre} (Grupo {eq.grupo})
-                          </option>
-                        ))}
+                        {(torneo.equipos || []).map((eq) => {
+  const fase = torneo.configuracionDeportiva?.fasesTorneo || "grupos_y_llaves_ida_vuelta";
+  const usaTablaUnica =
+    Number(torneo.configuracionDeportiva?.numeroGrupos ?? 2) <= 1 ||
+    ["liga_todos_contra_todos", "liga_partidos_aleatorios", "todos_contra_todos_final", "eliminacion_directa_pura"].includes(fase);
+  return (
+    <option key={eq.id} value={eq.id}>
+      {usaTablaUnica ? eq.nombre : `${eq.nombre} (Grupo ${eq.grupo || "A"})`}
+    </option>
+  );
+})}
                       </select>
                       <select
                         value={nuevoPartido.visitanteId}
@@ -2870,11 +2876,17 @@ export default function TorneosTS({
                         className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
                       >
                         <option value="">Equipo Visitante...</option>
-                        {(torneo.equipos || []).map((eq) => (
-                          <option key={eq.id} value={eq.id}>
-                            {eq.nombre} (Grupo {eq.grupo})
-                          </option>
-                        ))}
+                        {(torneo.equipos || []).map((eq) => {
+  const fase = torneo.configuracionDeportiva?.fasesTorneo || "grupos_y_llaves_ida_vuelta";
+  const usaTablaUnica =
+    Number(torneo.configuracionDeportiva?.numeroGrupos ?? 2) <= 1 ||
+    ["liga_todos_contra_todos", "liga_partidos_aleatorios", "todos_contra_todos_final", "eliminacion_directa_pura"].includes(fase);
+  return (
+    <option key={eq.id} value={eq.id}>
+      {usaTablaUnica ? eq.nombre : `${eq.nombre} (Grupo ${eq.grupo || "A"})`}
+    </option>
+  );
+})}
                       </select>
                       <button type="submit" className="py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs">
                         Agregar Partido
@@ -2976,11 +2988,17 @@ export default function TorneosTS({
                     className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-emerald-300 focus:outline-none focus:border-emerald-500"
                   >
                     <option value="todos">⚽ Todos los equipos ({(torneo.partidos || []).length} partidos)</option>
-                    {(torneo.equipos || []).map((eq) => (
-                      <option key={eq.id} value={eq.id}>
-                        {eq.nombre} (Grupo {eq.grupo})
-                      </option>
-                    ))}
+                    {(torneo.equipos || []).map((eq) => {
+  const fase = torneo.configuracionDeportiva?.fasesTorneo || "grupos_y_llaves_ida_vuelta";
+  const usaTablaUnica =
+    Number(torneo.configuracionDeportiva?.numeroGrupos ?? 2) <= 1 ||
+    ["liga_todos_contra_todos", "liga_partidos_aleatorios", "todos_contra_todos_final", "eliminacion_directa_pura"].includes(fase);
+  return (
+    <option key={eq.id} value={eq.id}>
+      {usaTablaUnica ? eq.nombre : `${eq.nombre} (Grupo ${eq.grupo || "A"})`}
+    </option>
+  );
+})}
                   </select>
                 </div>
 
@@ -4942,6 +4960,7 @@ export default function TorneosTS({
                     Mostrar en directorio de Inscripciones Abiertas
                   </label>
                 </div>
+                </div>
 
               {/* Transmisión en Vivo */}
               <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
@@ -5052,14 +5071,10 @@ export default function TorneosTS({
                   Guardar Configuración del Torneo
                 </button>
               </div>
-
-    </div>
-  )}
-    </div>
-  </div>
-  )}
-    </div>
-  </div>
+            </div>
+            )}
+          </div>
+        </div>
       </main>
 
       {/* Barra flotante de advertencia de cambios sin guardar */}
