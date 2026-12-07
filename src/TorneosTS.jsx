@@ -4917,6 +4917,72 @@ export default function TorneosTS({
                 />
               </div>
 
+              {/* Redes Sociales del Organizador */}
+              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+                <h3 className="font-black text-white text-sm">Redes Sociales del Organizador</h3>
+                <p className="text-xs text-slate-400">
+                  Habilita las redes sociales que deseas mostrar en el torneo y configura sus enlaces.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {[
+                    { key: "instagram", label: "Instagram", placeholder: "https://instagram.com/tu_torneo" },
+                    { key: "facebook", label: "Facebook", placeholder: "https://facebook.com/tu_torneo" },
+                    { key: "tiktok", label: "TikTok", placeholder: "https://tiktok.com/@tu_torneo" },
+                    { key: "youtube", label: "YouTube", placeholder: "https://youtube.com/@tu_torneo" },
+                  ].map((red) => {
+                    const redActual = torneo?.identidad?.redesSociales?.[red.key] || { activa: false, url: "" };
+                    return (
+                      <div key={red.key} className="rounded-xl bg-slate-950 border border-slate-800 p-3 space-y-2">
+                        <label className="flex items-center justify-between text-xs font-bold text-slate-200 cursor-pointer">
+                          <span>{red.label}</span>
+                          <input
+                            type="checkbox"
+                            checked={Boolean(redActual.activa)}
+                            onChange={(e) =>
+                              setTorneo((prev) => ({
+                                ...prev,
+                                identidad: {
+                                  ...(prev.identidad || {}),
+                                  redesSociales: {
+                                    ...(prev.identidad?.redesSociales || {}),
+                                    [red.key]: {
+                                      ...(prev.identidad?.redesSociales?.[red.key] || { url: "" }),
+                                      activa: e.target.checked,
+                                    },
+                                  },
+                                },
+                              }))
+                            }
+                            className="accent-emerald-500 w-4 h-4"
+                          />
+                        </label>
+                        <input
+                          type="url"
+                          placeholder={red.placeholder}
+                          value={redActual.url || ""}
+                          onChange={(e) =>
+                            setTorneo((prev) => ({
+                              ...prev,
+                              identidad: {
+                                ...(prev.identidad || {}),
+                                redesSociales: {
+                                  ...(prev.identidad?.redesSociales || {}),
+                                  [red.key]: {
+                                    ...(prev.identidad?.redesSociales?.[red.key] || { activa: false }),
+                                    url: e.target.value,
+                                  },
+                                },
+                              },
+                            }))
+                          }
+                          className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white"
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* Botón Guardar Configuración */}
               <div className="flex justify-end">
                 <button
@@ -4932,6 +4998,15 @@ export default function TorneosTS({
               </div>
             </div>
           )}
+
+    </div>
+  )}
+    </div>
+  </div>
+  )}
+    </div>
+  </div>
+      </main>
 
       {/* Modal Autenticación Organizador / Usuario Demo */}
       {showPinModal && (
@@ -4985,14 +5060,6 @@ export default function TorneosTS({
           </form>
         </div>
       )}
-    </div>
-  )}
-    </div>
-  </div>
-  )}
-    </div>
-  </div>
-      </main>
     </div>
   );
 }
