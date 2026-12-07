@@ -4836,11 +4836,159 @@ export default function TorneosTS({
                               className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
                             />
                           </div>
-                        </div>
-                      )}
                     </div>
                   )}
+                </div>
+
+                {/* Checkboxes de reglas */}
+                <div className="flex flex-wrap gap-4 pt-2 text-xs text-slate-200">
+                  <label className="flex items-center gap-2 font-bold">
+                    <input
+                      type="checkbox"
+                      checked={!!torneo.reglasJuego?.penaltisEnEmpate}
+                      onChange={(e) =>
+                        editarBorradorTorneo({
+                          ...torneo,
+                          reglasJuego: { ...torneo.reglasJuego, penaltisEnEmpate: e.target.checked }
+                        })
+                      }
+                    />
+                    Desempate por penaltis en fase regular
+                  </label>
+                  <label className="flex items-center gap-2 font-bold text-cyan-300">
+                    <input
+                      type="checkbox"
+                      checked={torneo.reglasJuego?.modulosActivos?.carneDigitalQR !== false}
+                      onChange={(e) =>
+                        editarBorradorTorneo({
+                          ...torneo,
+                          reglasJuego: {
+                            ...torneo.reglasJuego,
+                            modulosActivos: {
+                              ...torneo.reglasJuego?.modulosActivos,
+                              carneDigitalQR: e.target.checked
+                            }
+                          }
+                        })
+                      }
+                    />
+                    Carné Digital QR activo
+                  </label>
+                  <label className="flex items-center gap-2 font-bold text-emerald-300">
+                    <input
+                      type="checkbox"
+                      checked={torneo.inscripcionesAbiertas !== false}
+                      onChange={(e) =>
+                        editarBorradorTorneo({
+                          ...torneo,
+                          inscripcionesAbiertas: e.target.checked
+                        })
+                      }
+                    />
+                    Mostrar en directorio de Inscripciones Abiertas
+                  </label>
+                </div>
+              </div>
+
+              {/* Transmisión en Vivo */}
+              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+                <h3 className="font-black text-white text-sm">Transmisión en Vivo (YouTube / Facebook / Twitch / Kick)</h3>
+                <label className="flex items-center gap-2 text-xs font-bold text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={!!torneo.transmisionEnVivo?.activa}
+                    onChange={(e) =>
+                      editarBorradorTorneo({
+                        ...torneo,
+                        transmisionEnVivo: { ...torneo.transmisionEnVivo, activa: e.target.checked }
+                      })
+                    }
+                  />
+                  Activar reproductor EN VIVO en la página del torneo y portada
+                </label>
+                <input
+                  type="url"
+                  placeholder="Pega aquí el enlace del video en vivo (https://youtube.com/...)"
+                  value={torneo.transmisionEnVivo?.urlTransmision || ""}
+                  onChange={(e) =>
+                    editarBorradorTorneo({
+                      ...torneo,
+                      transmisionEnVivo: { ...torneo.transmisionEnVivo, urlTransmision: e.target.value }
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                />
+              </div>
+
+              {/* Botón Guardar Configuración */}
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    guardarTorneo(torneo);
+                    alert("Configuración del torneo guardada correctamente.");
+                  }}
+                  className="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg"
+                >
+                  Guardar Configuración del Torneo
+                </button>
+              </div>
+            </div>
+          )}
+      </div>
+
+      {/* Modal Autenticación Organizador / Usuario Demo */}
+      {showPinModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handleLoginOrganizadorTorneo}
+            className="w-full max-w-xs bg-slate-900 border border-slate-700 rounded-2xl p-6 space-y-4"
+          >
+            <h3 className="font-black text-white text-base">Acceso Organizador</h3>
+            <p className="text-xs text-slate-400">
+              {esTorneoDemo
+                ? 'Torneo Demo: ingresa usuario "demo" y PIN "1234".'
+                : "Ingresa el número de celular registrado y tu PIN de acceso."}
+            </p>
+            <input
+              type="text"
+              required
+              autoFocus
+              placeholder={esTorneoDemo ? "Usuario: demo" : "Celular registrado"}
+              value={loginCelInput}
+              onChange={(e) => setLoginCelInput(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+            />
+            <input
+              type="password"
+              required
+              placeholder={esTorneoDemo ? "PIN: 1234" : "PIN"}
+              value={pinInput}
+              onChange={(e) => setPinInput(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-center font-mono text-lg text-white"
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPinModal(false);
+                  setLoginCelInput("");
+                  setPinInput("");
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="flex-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black"
+              >
+                Ingresar
+              </button>
+            </div>
+          </form>
+        </div>
       )}
-    </div>
+    </>
   );
 }
