@@ -4835,10 +4835,9 @@ export default function TorneosTS({
                               }
                               className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
                             />
-                          </div>
-                    </div>
-                  )}
-                </div>
+                  </div>
+                )}
+              </div>
 
                 {/* Checkboxes de reglas */}
                 <div className="flex flex-wrap gap-4 pt-2 text-xs text-slate-200">
