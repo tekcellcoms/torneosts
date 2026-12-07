@@ -53,7 +53,7 @@ const CATEGORIAS_EDAD_MINIMA = ["veteranos_35", "veteranos_40", "master_45"];
 // Torneo Demo Oficial ("cop") — Base definitiva: Copa Demo con Equipo 1 al Equipo 16
 const DEMO_TOURNAMENT_DATA = {
   identidad: {
-    nombreTorneo: "Copa Demo",
+    nombreTorneo: "Copa TS",
     nombreBloqueado: true,
     organizador: "TorneosTS Demo",
     frase: "Entorno oficial de demostración · Usuario: demo / PIN: 1234",
@@ -74,7 +74,7 @@ const DEMO_TOURNAMENT_DATA = {
   sedes: [
     {
       id: "sede_demo",
-      nombre: "Cancha Principal Demo",
+      nombre: "Estadio de Techo",
       direccion: "Bogotá",
       mapsUrl: "",
       wazeUrl: ""
@@ -88,7 +88,7 @@ const DEMO_TOURNAMENT_DATA = {
     modalidadFutbol: "banquitas",
     categoria: "unica",
     rama: "Masculino",
-    numeroEquiposObjetivo: 16,
+    numeroEquiposObjetivo: 20,
     numeroGrupos: 2,
     fasesTorneo: "grupos_y_llaves_ida_vuelta",
     maxJugadoresPorEquipo: 12,
@@ -133,22 +133,26 @@ const DEMO_TOURNAMENT_DATA = {
   comunicados: [],
   movimientosTesoreria: [],
   equipos: [
-    { id: "eq_1", nombre: "Equipo 1", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_2", nombre: "Equipo 2", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_3", nombre: "Equipo 3", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_4", nombre: "Equipo 4", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_5", nombre: "Equipo 5", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_6", nombre: "Equipo 6", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_7", nombre: "Equipo 7", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_8", nombre: "Equipo 8", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_9", nombre: "Equipo 9", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_10", nombre: "Equipo 10", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_11", nombre: "Equipo 11", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_12", nombre: "Equipo 12", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_13", nombre: "Equipo 13", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_14", nombre: "Equipo 14", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_15", nombre: "Equipo 15", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_16", nombre: "Equipo 16", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] }
+    { id: "eq_1", nombre: "Real Club Deportivo Valterra", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_2", nombre: "Atlético Metropolitano FC", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_3", nombre: "Unión Deportiva Montalvo", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_4", nombre: "Sporting Club Belvedere", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_5", nombre: "Racing Club San Lorenzo", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_6", nombre: "Olympique de Castelar", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_7", nombre: "Internacional del Norte FC", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_8", nombre: "Club Atlético Victoria", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_9", nombre: "Deportivo Alborada", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_10", nombre: "Dinamo Central FC", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_11", nombre: "Real Sociedad del Valle", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_12", nombre: "Vanguardia Club de Fútbol", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_13", nombre: "Círculo Deportivo Aurora", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_14", nombre: "Unión Atlética Imperia", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_15", nombre: "Estrella Roja del Sur", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_16", nombre: "Club Deportivo Altamira", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_17", nombre: "AC Soberano", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_18", nombre: "Real Unión Concordia", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_19", nombre: "Sporting Villafranca", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
+    { id: "eq_20", nombre: "Atlético Continental", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] }
   ],
   partidos: []
 };
@@ -194,7 +198,7 @@ const COPA_NAVIDAD_DATA = {
     modalidadFutbol: "banquitas",
     categoria: "veteranos_35",
     rama: "Masculino",
-    numeroEquiposObjetivo: 16,
+    numeroEquiposObjetivo: 20,
     numeroGrupos: 2,
     fasesTorneo: "grupos_y_llaves_ida_vuelta",
     maxJugadoresPorEquipo: 12,
@@ -844,7 +848,7 @@ export default function TorneosTS({
           modalidadFutbol: "banquitas",
           categoria: "unica",
           rama: "Masculino",
-          numeroEquiposObjetivo: 16,
+          numeroEquiposObjetivo: 20,
           numeroGrupos: 2,
           fasesTorneo: "grupos_y_llaves_ida_vuelta",
           maxJugadoresPorEquipo: 12,
@@ -4515,10 +4519,10 @@ export default function TorneosTS({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                     <div>
-                      <label className="block text-slate-400 mb-1">Nombre del Torneo (Bloqueado 🔒)</label>
+                      <label className="block text-slate-400 mb-1">{esTorneoDemo ? "Nombre del Torneo (Editable en Demo 🔓)" : "Nombre del Torneo (Bloqueado 🔒)"}</label>
                       <input
                         type="text"
-                        disabled={!masterAuthenticated}
+                        disabled={!masterAuthenticated && !esTorneoDemo}
                         value={torneo.identidad?.nombreTorneo || ""}
                         onChange={(e) =>
                           editarBorradorTorneo({
