@@ -3094,9 +3094,11 @@ export default function TorneosTS({
       <main className="max-w-7xl mx-auto w-full px-4 py-6 flex-1">
         {!esVistaDelegadoAislada && (
           <AdAndPopupEngine
-            mode="banner_horizontal"
-            currentPage="torneo"
-            torneoSlug={slugActivo}
+              mode="banner_horizontal"
+              currentPage="torneo"
+              torneo={torneo}
+              isTopBanner={false}
+              torneoSlug={slugActivo}
             modalidad={torneo.configuracionDeportiva?.modalidadFutbol}
             categoria={torneo.configuracionDeportiva?.categoria}
           />
