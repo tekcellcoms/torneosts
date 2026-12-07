@@ -11,7 +11,7 @@ export default function AdAndPopupEngine({
   const [adsGlobales, setAdsGlobales] = useState([]);
   const [contactoMaster, setContactoMaster] = useState({
     empresa: "Tekcellcom Solutions",
-    whatsapp: "3000000000"
+    celularWhatsapp: "3157078700", whatsapp: "3157078700"
   });
   const [indiceCarrusel, setIndiceCarrusel] = useState(0);
   const [popupCerrado, setPopupCerrado] = useState(false);
@@ -31,7 +31,7 @@ export default function AdAndPopupEngine({
     );
 
     const unsubContact = onSnapshot(
-      doc(db, "configuracion_web", "contacto_plataforma"),
+      doc(db, "configuracion_web", "contacto_master"),
       (snap) => {
         if (snap.exists()) {
           setContactoMaster((prev) => ({ ...prev, ...snap.data() }));
@@ -47,14 +47,16 @@ export default function AdAndPopupEngine({
   }, []);
 
   const permitePublicidadPropia = Boolean(
-    torneo?.reglasJuego?.modulosActivos?.publicidadPropiaHabilitada
+    !isTopBanner &&
+      (torneo?.reglasJuego?.modulosActivos?.publicidadPropia === true ||
+        torneo?.reglasJuego?.modulosActivos?.publicidadPropiaHabilitada === true)
   );
 
   const patrocinadoresTorneo = permitePublicidadPropia
     ? (torneo?.identidad?.patrocinadores || []).filter((p) => p.nombre || p.logoUrl)
     : [];
 
-  const whatsappMasterNum = (contactoMaster.whatsapp || "3000000000").replace(/\D/g, "");
+  const whatsappMasterNum = (contactoMaster.celularWhatsapp || contactoMaster.whatsapp || "3157078700").replace(/\D/g, "");
   const waMasterLink = `https://wa.me/${
     whatsappMasterNum.startsWith("57") ? whatsappMasterNum : `57${whatsappMasterNum}`
   }?text=${encodeURIComponent(

@@ -36,7 +36,7 @@ const CATEGORIAS_LABELS = {
 const DEFAULT_MASTER_CONTACTO = {
   empresa: "TEKCELLCOM Solutions",
   correo: "tekcellcoms@gmail.com",
-  celularWhatsapp: "3000000000",
+  celularWhatsapp: "3157078700",
   telefonoAlterno: "",
   ciudad: "Bogotá, Colombia",
   horario: "Lunes a Domingo · 8:00 AM - 9:00 PM",
@@ -160,7 +160,7 @@ export default function LandingPortal({
     };
   }, []);
 
-  const waMasterClean = (contactoMaster.celularWhatsapp || "3000000000").replace(/\D/g, "");
+  const waMasterClean = (contactoMaster.celularWhatsapp || "3157078700").replace(/\D/g, "");
   const waMasterLink = (texto) =>
     `https://wa.me/${waMasterClean.startsWith("57") ? waMasterClean : `57${waMasterClean}`}?text=${encodeURIComponent(texto)}`;
 
@@ -546,7 +546,7 @@ export default function LandingPortal({
                     onClick={() => {
                       setCalcPlanBase("esencial");
                       const msg = encodeURIComponent("Hola Tekcellcom Solutions, quiero activar el Plan Esencial (1 Torneo hasta 32 equipos - $39.900/mes) en torneo.live");
-                      window.open(`https://wa.me/57${(contactoMaster?.whatsapp || "3000000000").replace(/\D/g, "")}?text=${msg}`, "_blank");
+                      window.open(`https://wa.me/57${(contactoMaster?.celularWhatsapp || contactoMaster?.whatsapp || "3157078700").replace(/\D/g, "")}?text=${msg}`, "_blank");
                     }}
                     className="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition shrink-0"
                   >
@@ -769,7 +769,7 @@ export default function LandingPortal({
                               `${calcAddons.setupLlaveEnMano ? "• Setup Llave en Mano (Pago único): $60.000\n" : ""}` +
                               `• Total estimado: *${formatCOP(totalCalculado)} COP*`
                             );
-                            window.open(`https://wa.me/57${(contactoMaster?.whatsapp || "3000000000").replace(/\D/g, "")}?text=${msg}`, "_blank");
+                            window.open(`https://wa.me/57${(contactoMaster?.celularWhatsapp || contactoMaster?.whatsapp || "3157078700").replace(/\D/g, "")}?text=${msg}`, "_blank");
                           }}
                           className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition"
                         >
