@@ -2981,9 +2981,10 @@ export default function TorneosTS({
                 {(() => {
                   const movs = Array.isArray(torneo.movimientosTesoreria) ? torneo.movimientosTesoreria : [];
                   const jugadosAll = (torneo.partidos || []).filter((x) => x.estado === "jugado");
-                  const valInscBase = Number(tarifas?.valorInscripcion ?? 0);
-                  const valArbBase = Number(tarifas?.valorArbitraje ?? 0);
-                  const cobraTarj = Boolean(tarifas?.cobroTarjetas);
+                  const tarTesoreria = torneo.reglasJuego?.tarifasTesoreria || {};
+                  const valInscBase = Number(tarTesoreria.valorInscripcion ?? 350000);
+                  const valArbBase = Number(tarTesoreria.valorArbitraje ?? 70000);
+                  const cobraTarj = Boolean(torneo.reglasJuego?.cobroTarjetasHabilitado ?? true);
 
                   const getColorPago = (eqObj) => {
                     if (!eqObj) return "bg-slate-500";
