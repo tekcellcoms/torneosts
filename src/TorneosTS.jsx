@@ -418,6 +418,7 @@ export default function TorneosTS({
   const [carneJugadorModal, setCarneJugadorModal] = useState(null);
   const [todosTorneos, setTodosTorneos] = useState([]);
   const [organizadores, setOrganizadores] = useState([]);
+  const [publicidadGlobalLista, setPublicidadGlobalLista] = useState([]);
   const [pagosSaas, setPagosSaas] = useState([]);
   const [masterTab, setMasterTab] = useState("torneos");
   const [editTorneoMaster, setEditTorneoMaster] = useState(null);
@@ -569,6 +570,12 @@ export default function TorneosTS({
       if (snap.exists()) {
         setContactoMasterForm((prev) => ({ ...prev, ...snap.data() }));
       }
+    });
+
+    const unsubPubGlobal = onSnapshot(collection(db, "publicidad_global"), (snap) => {
+      const listaPub = [];
+      snap.forEach((d) => listaPub.push({ id: d.id, ...d.data() }));
+      setPublicidadGlobalLista(listaPub);
     });
 
     const unsubOrgs = onSnapshot(collection(db, "organizers"), (snap) => {
@@ -1110,28 +1117,51 @@ export default function TorneosTS({
         segmentacion: { destino: popupForm.destino, torneosSlugs: [] },
         comportamiento: { frecuencia: popupForm.frecuencia, retrasoSegundos: 2, modoNoIntrusivoEnVivo: true }
       };
-      await setDoc(doc(db, "configuracion_web", "popups"), { lista: [nuevo] }, { merge: true });
-      alert("Pop-up publicado en tiempo real en torneo.live");
-      setPopupForm({ ...popupForm, titulo: "", mensaje: "" });
-    };
+      const popId = `popup_${Date.now()}`;
+    await setDoc(
+      doc(db, "publicidad_global", popId),
+      {
+        titulo: popupForm.titulo,
+        descripcion: popupForm.mensaje,
+        enlaceUrl: popupForm.urlDestino || "",
+        imagenUrl: "",
+        ubicacion: "popup_modal",
+        destino: popupForm.destino || "portada",
+        activo: true,
+        creadoEn: new Date().toISOString()
+      },
+      { merge: true }
+    );
+    alert("✓ Pop-up publicado en tiempo real en torneo.live.");
+    setPopupForm({ ...popupForm, titulo: "", mensaje: "", urlDestino: "" });
+  };
 
-    const handleGuardarAd = async (e) => {
-      e.preventDefault();
-      if (!adForm.anunciante) return;
-      const nuevaCampana = {
-        id: `ad_${Date.now()}`,
-        anunciante: adForm.anunciante,
-        formato: adForm.formato,
-        tituloArticulo: adForm.tituloArticulo,
-        urlDestino: adForm.urlDestino,
-        imagenUrl: adForm.imagenUrl,
-        segmentacion: { modalidades: [adForm.modalidad], categorias: [adForm.categoria] },
-        activa: true
-      };
-      await setDoc(doc(db, "configuracion_web", "publicidad"), { campanas: [nuevaCampana] }, { merge: true });
-      alert("Campaña publicitaria publicada.");
-      setAdForm({ ...adForm, anunciante: "", tituloArticulo: "", imagenUrl: "" });
-    };
+  const handleGuardarAd = async (e) => {
+    e.preventDefault();
+    if (!adForm.anunciante) return;
+    const adId = `ad_${Date.now()}`;
+    await setDoc(
+      doc(db, "publicidad_global", adId),
+      {
+        titulo: adForm.anunciante,
+        descripcion: adForm.tituloArticulo || "Aliado oficial de la red deportiva torneo.live",
+        enlaceUrl: adForm.urlDestino || "",
+        imagenUrl: adForm.imagenUrl || "",
+        ubicacion: adForm.formato || "banner_horizontal",
+        activo: true,
+        creadoEn: new Date().toISOString()
+      },
+      { merge: true }
+    );
+    alert("✓ Banner publicitario publicado y visible en tiempo real.");
+    setAdForm({ ...adForm, anunciante: "", tituloArticulo: "", urlDestino: "", imagenUrl: "" });
+  };
+
+  const handleEliminarPautaGlobal = async (adId) => {
+    if (!confirm("¿Eliminar permanentemente esta pauta o pop-up de producción?")) return;
+    const { deleteDoc } = await import("firebase/firestore");
+    await deleteDoc(doc(db, "publicidad_global", adId));
+  };
 
     const totalIngresosSaas = pagosSaas.reduce((s, x) => s + Number(x.monto || 0), 0);
 
@@ -1697,10 +1727,86 @@ export default function TorneosTS({
                   }}
                 />
               </label>
+              {adForm.imagenUrl && (
+                <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-950 border border-emerald-500/40">
+                  <img src={adForm.imagenUrl} alt="Vista previa" className="h-10 w-16 object-contain rounded bg-white/5" />
+                  <span className="text-[11px] text-emerald-300 font-bold truncate flex-1">✓ Imagen lista para publicar</span>
+                  <button
+                    type="button"
+                    onClick={() => setAdForm({ ...adForm, imagenUrl: "" })}
+                    className="text-[10px] px-2 py-1 rounded bg-red-500/20 text-red-300 font-bold"
+                  >
+                    Quitar
+                  </button>
+                </div>
+              )}
               <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs">
                 Activar Pauta Segmentada
               </button>
             </form>
+
+            {/* LISTADO DE PAUTA Y POP-UPS ACTIVOS ACTUALMENTE */}
+            <div className="md:col-span-2 rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="font-extrabold text-white text-sm">
+                  Pauta y Pop-ups Subidos Actualmente ({publicidadGlobalLista.length})
+                </h3>
+                <span className="text-[11px] text-slate-400">En vivo en torneo.live</span>
+              </div>
+
+              {publicidadGlobalLista.length === 0 ? (
+                <p className="text-xs text-slate-400 py-4 text-center bg-slate-950/60 rounded-xl border border-slate-800">
+                  No hay banners ni pop-ups subidos todavía. Usa los formularios superiores para publicar uno.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {publicidadGlobalLista.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-950 border border-slate-800"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        {item.imagenUrl ? (
+                          <img
+                            src={item.imagenUrl}
+                            alt={item.titulo}
+                            className="w-14 h-12 rounded-lg object-contain bg-white/5 border border-slate-700 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-14 h-12 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-300 text-[10px] font-black shrink-0">
+                            POP-UP
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <span className="inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-emerald-500/15 text-emerald-300 mb-0.5">
+                            {item.ubicacion === "popup_modal" ? "Pop-up Modal" : item.ubicacion === "banner_vertical" ? "Banner Lateral" : "Banner Horizontal"}
+                          </span>
+                          <p className="text-xs font-extrabold text-white truncate">{item.titulo}</p>
+                          <p className="text-[11px] text-slate-400 truncate">{item.descripcion}</p>
+                          {item.enlaceUrl && (
+                            <a
+                              href={item.enlaceUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-[10px] text-cyan-400 hover:underline truncate block"
+                            >
+                              {item.enlaceUrl}
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleEliminarPautaGlobal(item.id)}
+                        className="px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 border border-red-500/30 text-red-300 text-[11px] font-bold shrink-0 transition"
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
