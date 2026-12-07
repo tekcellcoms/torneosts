@@ -4839,6 +4839,96 @@ export default function TorneosTS({
                   </div>
 
                   {/* Excepciones de Edad Mínima (Veteranos +35, Veteranos +40, Máster +45) */}
+                                    {/* Personalización de Equipos por Grupo y Sorteo Aleatorio (cuando hay más de 1 grupo) */}
+                  {numGruposConfig > 1 && (
+                    <div className="p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/30 space-y-3 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h4 className="font-black text-emerald-300 uppercase">
+                            Distribución y Cupos Personalizados por Grupo ({numGruposConfig} Grupos)
+                          </h4>
+                          <p className="text-[11px] text-slate-400">
+                            Define cuántos equipos integran cada grupo y sortea aleatoriamente sus integrantes.
+                          </p>
+                        </div>
+                        {!bloquearEstructuraPorInicio && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const lista = [...(torneo.equipos || [])];
+                              if (lista.length < 2) {
+                                alert("Inscribe al menos 2 equipos para sortear.");
+                                return;
+                              }
+                              for (let i = lista.length - 1; i > 0; i--) {
+                                const j = Math.floor(Math.random() * (i + 1));
+                                [lista[i], lista[j]] = [lista[j], lista[i]];
+                              }
+                              const cuposCfg = torneo.configuracionDeportiva?.equiposPorGrupo || {};
+                              const asignados = [];
+                              let cursor = 0;
+                              gruposDisponibles.forEach((g) => {
+                                const limite = Number(cuposCfg[g]) || Math.ceil(lista.length / gruposDisponibles.length);
+                                for (let k = 0; k < limite && cursor < lista.length; k++) {
+                                  asignados.push({ ...lista[cursor], grupo: g });
+                                  cursor++;
+                                }
+                              });
+                              while (cursor < lista.length) {
+                                asignados.push({ ...lista[cursor], grupo: gruposDisponibles[cursor % gruposDisponibles.length] });
+                                cursor++;
+                              }
+                              editarBorradorTorneo({ ...torneo, equipos: asignados });
+                              alert("✓ Integrantes sorteados aleatoriamente según los cupos de cada grupo.");
+                            }}
+                            className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs inline-flex items-center gap-1.5"
+                          >
+                            <Shuffle className="w-3.5 h-3.5" /> Sortear Integrantes de Cada Grupo
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        {gruposDisponibles.map((g) => {
+                          const asignadosActualmente = (torneo.equipos || []).filter((eq) => eq.grupo === g).length;
+                          const valorCupo =
+                            torneo.configuracionDeportiva?.equiposPorGrupo?.[g] ??
+                            Math.ceil((torneo.equipos || []).length / gruposDisponibles.length);
+                          return (
+                            <div key={g} className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
+                              <div className="flex items-center justify-between">
+                                <span className="font-black text-white">Grupo {g}</span>
+                                <span className="text-[10px] text-emerald-400 font-mono">{asignadosActualmente} asignados</span>
+                              </div>
+                              <label className="block text-[10px] text-slate-400">Máx. equipos en Grupo {g}:</label>
+                              <input
+                                type="number"
+                                min={1}
+                                max={32}
+                                disabled={bloquearEstructuraPorInicio}
+                                value={valorCupo}
+                                onChange={(e) => {
+                                  const val = Math.max(1, Number(e.target.value) || 1);
+                                  const nuevosCupos = {
+                                    ...(torneo.configuracionDeportiva?.equiposPorGrupo || {}),
+                                    [g]: val
+                                  };
+                                  editarBorradorTorneo({
+                                    ...torneo,
+                                    configuracionDeportiva: {
+                                      ...torneo.configuracionDeportiva,
+                                      equiposPorGrupo: nuevosCupos
+                                    }
+                                  });
+                                }}
+                                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white font-mono font-bold disabled:opacity-50"
+                              />
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                   {esCategoriaConEdadMinima && (
                     <div className="p-4 rounded-2xl bg-cyan-500/5 border border-cyan-500/30 space-y-3 text-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
