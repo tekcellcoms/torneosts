@@ -663,12 +663,30 @@ export default function TorneosTS({
       s.dg = s.gf - s.gc;
     });
 
+    const faseActiva = torneo.configuracionDeportiva?.fasesTorneo || "grupos_y_llaves_ida_vuelta";
+    const numGrupos = Number(torneo.configuracionDeportiva?.numeroGrupos ?? 2);
+    const esTablaUnica =
+      numGrupos <= 1 ||
+      [
+        "liga_todos_contra_todos",
+        "liga_partidos_aleatorios",
+        "todos_contra_todos_final",
+        "eliminacion_directa_pura"
+      ].includes(faseActiva);
+
     const agrupado = {};
-    Object.values(stats).forEach((s) => {
-      const g = s.grupo || "General";
-      if (!agrupado[g]) agrupado[g] = [];
-      agrupado[g].push(s);
-    });
+    if (esTablaUnica) {
+      agrupado["General"] = Object.values(stats);
+    } else {
+      const letrasValidas = ["A", "B", "C", "D", "E", "F", "G", "H"].slice(0, numGrupos);
+      letrasValidas.forEach((l) => {
+        agrupado[l] = [];
+      });
+      Object.values(stats).forEach((s, idx) => {
+        const g = letrasValidas.includes(s.grupo) ? s.grupo : letrasValidas[idx % letrasValidas.length];
+        agrupado[g].push(s);
+      });
+    }
 
     Object.keys(agrupado).forEach((g) => {
       agrupado[g].sort((a, b) => b.pts - a.pts || b.dg - a.dg || b.gf - a.gf);
@@ -1931,7 +1949,8 @@ export default function TorneosTS({
                   >
                     <option value="grupos_y_eliminacion_directa">Grupos + Eliminación Directa</option>
                     <option value="grupos_y_llaves_ida_vuelta">Grupos + Llaves Ida y Vuelta</option>
-                    <option value="liga_partidos_aleatorios">Liga (Tabla Única · X Partidos Aleatorios)</option>
+                                      <option value="liga_todos_contra_todos">Liga (Tabla Única · Todos contra Todos)</option>
+                  <option value="liga_partidos_aleatorios">Liga (Tabla Única · X Partidos Aleatorios)</option>
                     <option value="todos_contra_todos_final">Todos contra Todos + Gran Final</option>
                     <option value="eliminacion_directa_pura">Eliminación Directa Pura</option>
                   </select>
@@ -3159,7 +3178,7 @@ export default function TorneosTS({
                   <div key={grupo} className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
                     <div className="px-4 py-3 bg-slate-950/60 border-b border-slate-800 flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
-                        <h3 className="font-black text-white text-sm">Grupo {grupo}</h3>
+                        <h3 className="font-black text-white text-sm">{grupo === "General" ? "Tabla General" : `Grupo ${grupo}`}</h3>
                         <button
                           type="button"
                           onClick={() => generarPlacaTablaCanvas(torneo, grupo, tablasPorGrupo[grupo] || [])}
@@ -4603,8 +4622,10 @@ export default function TorneosTS({
                       >
                         <option value="grupos_y_eliminacion_directa">Grupos + Eliminación Directa</option>
                         <option value="grupos_y_llaves_ida_vuelta">Grupos + Llaves Ida y Vuelta</option>
-                        <option value="liga_partidos_aleatorios">Liga (Tabla Única · X Partidos Aleatorios)</option>
-                        <option value="liga_partidos_aleatorios">Liga (Tabla Única · X Partidos Aleatorios)</option>
+                                          <option value="liga_todos_contra_todos">Liga (Tabla Única · Todos contra Todos)</option>
+                  <option value="liga_partidos_aleatorios">Liga (Tabla Única · X Partidos Aleatorios)</option>
+                                          <option value="liga_todos_contra_todos">Liga (Tabla Única · Todos contra Todos)</option>
+                  <option value="liga_partidos_aleatorios">Liga (Tabla Única · X Partidos Aleatorios)</option>
                     <option value="todos_contra_todos_final">Todos contra Todos + Gran Final</option>
                         <option value="eliminacion_directa_pura">Eliminación Directa Pura</option>
                       </select>
