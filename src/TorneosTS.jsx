@@ -5393,7 +5393,7 @@ export default function TorneosTS({
                       <div className="flex items-center gap-2">
                         <label className="text-[11px] font-bold text-slate-300">Cantidad de Fases:</label>
                         <select
-                          disabled={bloquearEstructuraPorInicio}
+                          disabled={false}
                           value={(torneo.configuracionDeportiva?.fasesConfig || []).length || 2}
                           onChange={(e) => {
                             const cant = Number(e.target.value);
@@ -5456,6 +5456,16 @@ export default function TorneosTS({
 
                         return fasesLista.map((fItem, idx) => {
                           const esUltimaFase = idx === fasesLista.length - 1;
+                          const nombreFaseLower = (fItem.nombre || "").toLowerCase();
+                          const faseEnJuego = idx === 0
+                            ? false
+                            : (torneo.partidos || []).some((p) => {
+                                const r = (p.ronda || "").toLowerCase();
+                                return (
+                                  (nombreFaseLower && r.includes(nombreFaseLower)) ||
+                                  (fItem.tipo !== "grupos_o_liga" && (p.grupo || "").toLowerCase() === "eliminatoria" && (p.golesLocal !== null && p.golesLocal !== undefined))
+                                );
+                              });
                           const totalAvanzan = (idx === 0 && numGruposConfig > 1)
                             ? Number(fItem.clasificados || 0) * numGruposConfig
                             : Number(fItem.clasificados || 0);
@@ -5474,10 +5484,10 @@ export default function TorneosTS({
                           return (
                             <div key={idx} className="p-3 rounded-xl bg-slate-950 border border-slate-800 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
                               <div className="sm:col-span-4">
-                                <label className="block text-[10px] text-indigo-400 font-bold mb-1">Fase {idx + 1} · Nombre</label>
+                                <label className="block text-[10px] text-indigo-400 font-bold mb-1">Fase {idx + 1} · Nombre {faseEnJuego ? "🔒 (En juego)" : "✏️ (Editable)"}</label>
                                 <input
                                   type="text"
-                                  disabled={bloquearEstructuraPorInicio}
+                                  disabled={faseEnJuego}
                                   value={fItem.nombre}
                                   onChange={(e) => actualizarFase("nombre", e.target.value)}
                                   className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold disabled:opacity-50"
@@ -5487,7 +5497,7 @@ export default function TorneosTS({
                               <div className="sm:col-span-4">
                                 <label className="block text-[10px] text-slate-400 mb-1">Modalidad de Fase</label>
                                 <select
-                                  disabled={bloquearEstructuraPorInicio}
+                                  disabled={faseEnJuego}
                                   value={fItem.tipo}
                                   onChange={(e) => actualizarFase("tipo", e.target.value)}
                                   className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 disabled:opacity-50"
@@ -5519,7 +5529,7 @@ export default function TorneosTS({
                                       type="number"
                                       min={1}
                                       max={64}
-                                      disabled={bloquearEstructuraPorInicio}
+                                      disabled={faseEnJuego}
                                       value={fItem.clasificados}
                                       onChange={(e) => actualizarFase("clasificados", Math.max(1, Number(e.target.value) || 1))}
                                       className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-emerald-500/40 text-emerald-300 font-mono font-bold disabled:opacity-50"
@@ -5530,7 +5540,7 @@ export default function TorneosTS({
                                           Si cuadro queda impar (Por Sorteo):
                                         </label>
                                         <select
-                                          disabled={bloquearEstructuraPorInicio}
+                                          disabled={faseEnJuego}
                                           value={fItem.definicionCuadroImpar || "preguntar"}
                                           onChange={(e) => actualizarFase("definicionCuadroImpar", e.target.value)}
                                           className="w-full px-2 py-1 rounded-lg bg-slate-900 border border-amber-500/30 text-[11px] text-amber-200 disabled:opacity-50"
