@@ -1998,6 +1998,81 @@ export default function TorneosTS({
                 </div>
               </div>
 
+              {/* Plan, Cupo de Equipos y Complementos Activos */}
+              <div className="p-4 rounded-2xl bg-slate-950 border border-cyan-500/30 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <p className="font-black text-cyan-400 uppercase">Plan, Capacidad y Complementos del Torneo</p>
+                    <p className="text-[11px] text-slate-400">Activa o desactiva módulos adicionales y define el cupo máximo de equipos.</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] text-slate-400 font-bold">Cupo Equipos:</span>
+                    <select
+                      value={Number(editTorneoMaster.suscripcion?.limiteEquipos ?? 32)}
+                      onChange={(e) =>
+                        setEditTorneoMaster({
+                          ...editTorneoMaster,
+                          suscripcion: {
+                            ...editTorneoMaster.suscripcion,
+                            limiteEquipos: Number(e.target.value)
+                          }
+                        })
+                      }
+                      className="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-emerald-300 font-bold text-xs"
+                    >
+                      <option value={16}>16 Equipos</option>
+                      <option value={32}>32 Equipos</option>
+                      <option value={64}>64 Equipos</option>
+                      <option value={128}>Ilimitado (+64)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
+                  {[
+                    { key: "tesoreria", label: "Tesorería Pro", desc: "Inscripciones, arbitrajes y caja" },
+                    { key: "juegoLimpio", label: "Juego Limpio y Disciplina", desc: "Tarjetas, multas y sancionados" },
+                    { key: "carneDigitalQR", label: "Carné Digital QR", desc: "Verificación en cancha con QR" },
+                    { key: "estadisticasPro", label: "Estadísticas Pro", desc: "Goleadores y valla menos vencida" },
+                    { key: "publicidadPropia", label: "Publicidad Propia", desc: "Banners y patrocinadores del torneo" }
+                  ].map((mod) => {
+                    const activo = editTorneoMaster.reglasJuego?.modulosActivos?.[mod.key] !== false;
+                    return (
+                      <label
+                        key={mod.key}
+                        className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition ${
+                          activo
+                            ? "bg-emerald-500/10 border-emerald-500/40 text-white"
+                            : "bg-slate-900/80 border-slate-800 text-slate-400"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={activo}
+                          onChange={(e) =>
+                            setEditTorneoMaster({
+                              ...editTorneoMaster,
+                              reglasJuego: {
+                                ...editTorneoMaster.reglasJuego,
+                                modulosActivos: {
+                                  ...(editTorneoMaster.reglasJuego?.modulosActivos || {}),
+                                  [mod.key]: e.target.checked
+                                }
+                              }
+                            })
+                          }
+                          className="mt-0.5 accent-emerald-500 w-4 h-4"
+                        />
+                        <div className="leading-tight">
+                          <span className="block text-xs font-extrabold">{mod.label}</span>
+                          <span className="block text-[10px] text-slate-400 mt-0.5">{mod.desc}</span>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* Ubicaciones de Canchas con Google Maps */}
               <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
                 <p className="font-black text-emerald-400 uppercase">Ubicaciones de Canchas (Google Maps)</p>
