@@ -2313,20 +2313,6 @@ export default function TorneosTS({
   };
 
   const handleCopiarWhatsapp = () => {
-    const grupos = Object.keys(tablasPorGrupo || {});
-
-    // 1. Generar y descargar automáticamente la imagen PNG de cada tabla de posiciones
-    grupos.forEach((g, idx) => {
-      setTimeout(() => {
-        try {
-          generarPlacaTablaCanvas(torneo, g, tablasPorGrupo[g] || []);
-        } catch (err) {
-          console.error("Error generando placa de tabla:", g, err);
-        }
-      }, idx * 350);
-    });
-
-    // 2. Armar el listado de las siguientes fechas programadas (partidos pendientes)
     const pendientes = (torneo.partidos || [])
       .filter((p) => p.estado !== "jugado" && p.localId && p.visitanteId)
       .sort((a, b) => {
@@ -2335,13 +2321,12 @@ export default function TorneosTS({
         return fa.localeCompare(fb);
       });
 
-    let texto = `🏆 *${torneo.identidad?.nombreTorneo || "Torneo"}*\n`;
-    texto += `📊 _Se adjuntan las imágenes oficiales de las Tablas de Posiciones._\n`;
+    let texto = `🏆 *${torneo.identidad?.nombreTorneo || "Torneo Oficial"}*\n`;
 
     if (pendientes.length > 0) {
-      // Agrupar por fecha o jornada para mostrar las siguientes fechas programadas de forma clara
       const proximos = pendientes.slice(0, 16);
       const porFecha = {};
+
       proximos.forEach((p) => {
         const claveFecha = p.fecha
           ? `📅 *Fecha: ${p.fecha}*${p.ronda ? ` · ${p.ronda}` : p.jornada ? ` · Jornada ${p.jornada}` : ""}`
@@ -2350,7 +2335,7 @@ export default function TorneosTS({
         porFecha[claveFecha].push(p);
       });
 
-      texto += `\n⚽ *SIGUIENTES FECHAS PROGRAMADAS:*\n`;
+      texto += `\n⚽ *PRÓXIMAS FECHAS PROGRAMADAS:*\n`;
       Object.entries(porFecha).forEach(([tituloFecha, listaPartidos]) => {
         texto += `\n${tituloFecha}\n`;
         listaPartidos.forEach((p) => {
@@ -2367,14 +2352,14 @@ export default function TorneosTS({
         texto += `\n_...y ${pendientes.length - proximos.length} partidos más programados en el calendario._\n`;
       }
     } else {
-      texto += `\n✅ *No hay partidos pendientes programados por el momento.*\n`;
+      texto += `\n📅 *No hay partidos pendientes programados por el momento.*\n`;
     }
 
-    texto += `\n📲 Resultados y tablas en vivo: https://torneo.live/?torneo=${slugActivo}`;
+    texto += `\nℹ️ _Para consultar la tabla de posiciones completa, resultados, goleadores y toda la información oficial del campeonato, ingresa al portal en vivo:_\n📲 https://torneo.live/?torneo=${slugActivo}`;
 
     navigator.clipboard?.writeText(texto);
     setCopiedMsg(true);
-    setTimeout(() => setCopiedMsg(false), 3500);
+    setTimeout(() => setCopiedMsg(false), 3000);
   };
 
   const buscarAntecedentes = (aId, bId, excludeId = null) => {
@@ -2697,7 +2682,7 @@ export default function TorneosTS({
                 className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-xs font-bold inline-flex items-center gap-1.5"
               >
                 {copiedMsg ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                {copiedMsg ? "¡Imágenes + Fechas Listas!" : "Resumen WhatsApp"}
+                {copiedMsg ? "¡Copiado!" : "Resumen WhatsApp"}
               </button>
 
               {isAdmin ? (
