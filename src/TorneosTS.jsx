@@ -5911,6 +5911,135 @@ export default function TorneosTS({
           </form>
         </div>
       )}
+
+      {/* MODAL REGISTRAR / EDITAR MARCADOR */}
+      {marcadorModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <h3 className="text-sm font-black uppercase text-white">
+                  {marcadorModal.estado === "jugado" ? "Editar Marcador Oficial" : "Registrar Marcador Oficial"}
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  {marcadorModal.ronda || `Fecha ${marcadorModal.jornada || 1}`} · Grupo {marcadorModal.grupo || "General"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMarcadorModal(null)}
+                className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-11 gap-2 items-center pt-1">
+              <div className="col-span-5 text-center space-y-2">
+                <span className="block text-xs font-black text-white truncate">
+                  {teamMap[marcadorModal.localId]?.nombre || "Local"}
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={99}
+                  value={marcadorModal.golesLocal}
+                  onChange={(e) =>
+                    setMarcadorModal({
+                      ...marcadorModal,
+                      golesLocal: Math.max(0, Number(e.target.value) || 0)
+                    })
+                  }
+                  className="w-full text-center text-2xl font-mono font-black py-2 rounded-xl bg-slate-950 border border-emerald-500/40 text-emerald-300"
+                />
+              </div>
+
+              <div className="col-span-1 text-center font-black text-slate-500 text-sm">VS</div>
+
+              <div className="col-span-5 text-center space-y-2">
+                <span className="block text-xs font-black text-white truncate">
+                  {teamMap[marcadorModal.visitanteId]?.nombre || "Visitante"}
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={99}
+                  value={marcadorModal.golesVisitante}
+                  onChange={(e) =>
+                    setMarcadorModal({
+                      ...marcadorModal,
+                      golesVisitante: Math.max(0, Number(e.target.value) || 0)
+                    })
+                  }
+                  className="w-full text-center text-2xl font-mono font-black py-2 rounded-xl bg-slate-950 border border-emerald-500/40 text-emerald-300"
+                />
+              </div>
+            </div>
+
+            {Number(marcadorModal.golesLocal) === Number(marcadorModal.golesVisitante) && (
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-1.5">
+                <label className="block text-[11px] font-bold text-amber-300">
+                  Empate detectado · Ganador por Penaltis (opcional):
+                </label>
+                <select
+                  value={marcadorModal.ganadorPenaltisId || ""}
+                  onChange={(e) =>
+                    setMarcadorModal({
+                      ...marcadorModal,
+                      ganadorPenaltisId: e.target.value
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                >
+                  <option value="">Sin penaltis (Empate regular)</option>
+                  <option value={marcadorModal.localId}>
+                    Gana en penaltis: {teamMap[marcadorModal.localId]?.nombre || "Local"}
+                  </option>
+                  <option value={marcadorModal.visitanteId}>
+                    Gana en penaltis: {teamMap[marcadorModal.visitanteId]?.nombre || "Visitante"}
+                  </option>
+                </select>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setMarcadorModal(null)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const gl = Number(marcadorModal.golesLocal) || 0;
+                  const gv = Number(marcadorModal.golesVisitante) || 0;
+                  const partidosActualizados = (torneo.partidos || []).map((item) =>
+                    item.id === marcadorModal.id
+                      ? {
+                          ...item,
+                          golesLocal: gl,
+                          golesVisitante: gv,
+                          ganadorPenaltisId: gl === gv ? (marcadorModal.ganadorPenaltisId || "") : "",
+                          estado: "jugado"
+                        }
+                      : item
+                  );
+                  guardarTorneo({
+                    ...torneo,
+                    partidos: partidosActualizados
+                  });
+                  setMarcadorModal(null);
+                }}
+                className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black"
+              >
+                Guardar Resultado
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
