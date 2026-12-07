@@ -3239,15 +3239,14 @@ export default function TorneosTS({
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-800/70">
-                          {(tablasPorGrupo[grupo] || []).map((eq, i) => (
-                            {(() => {
-  const fase1Cfg = torneo.configuracionDeportiva?.fasesConfig?.[0];
-  const cuposClasif = Number(
-    fase1Cfg?.clasificados ??
-    (grupo === "General" ? 8 : 4)
-  );
-  return (
-    <tr key={eq.id} className={i < cuposClasif ? "bg-emerald-500/10" : ""}>
+                          {(tablasPorGrupo[grupo] || []).map((eq, i) => {
+                            const fase1Cfg = torneo.configuracionDeportiva?.fasesConfig?.[0];
+                            const cuposClasif = Number(
+                              fase1Cfg?.clasificados ??
+                              (grupo === "General" ? 8 : 4)
+                            );
+                            return (
+                              <tr key={eq.id} className={i < cuposClasif ? "bg-emerald-500/10" : ""}>
                               <td className="py-2.5 px-3 font-bold text-slate-400">{i + 1}</td>
                               <td className="py-2.5 px-3 font-extrabold text-white flex items-center gap-2">
                                 {eq.escudoUrl && (
@@ -3270,7 +3269,8 @@ export default function TorneosTS({
                               <td className="py-2.5 px-2 text-center">{eq.dg}</td>
                               <td className="py-2.5 px-3 text-center font-black text-emerald-400">{eq.pts}</td>
                             </tr>
-                          ))}
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>
