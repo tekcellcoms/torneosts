@@ -484,6 +484,7 @@ export default function TorneosTS({
   const [loginCelInput, setLoginCelInput] = useState("");
   const [pinInput, setPinInput] = useState("");
   const [showPinModal, setShowPinModal] = useState(false);
+  const [misTorneosOrgModal, setMisTorneosOrgModal] = useState(null);
   const [copiedMsg, setCopiedMsg] = useState(false);
   const [copiedSponsorEq, setCopiedSponsorEq] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -3564,37 +3565,68 @@ export default function TorneosTS({
   const handleLoginOrganizadorTorneo = (e) => {
     e.preventDefault();
     const userInput = loginCelInput.trim().toLowerCase();
+    const celIngresado = loginCelInput.replace(/\D/g, "");
     const pinIngresado = pinInput.trim();
+    if (!userInput || !pinIngresado) return;
 
-    if (esTorneoDemo) {
-      if ((userInput === "demo" && pinIngresado === "1234") || masterAuthenticated) {
-        setIsAdmin(true); registrarAccesoOrganizador('Organizador Torneo');
-        sessionStorage.setItem(`torneosts_auth_${slugActivo}`, "true");
-        setShowPinModal(false);
-        setLoginCelInput("");
-        setPinInput("");
-      } else {
-        alert('Este torneo demo solo puede ser administrado por Master Admin o con el usuario "demo" y PIN "1234".');
-      }
+    if (userInput === "demo" && pinIngresado === "1234") {
+      setIsAdmin(true);
+      registrarAccesoOrganizador("Organizador Demo");
+      sessionStorage.setItem("torneosts_auth_cop", "true");
+      sessionStorage.setItem(`torneosts_auth_${slugActivo}`, "true");
+      try {
+        sessionStorage.setItem("torneosts_org_session", JSON.stringify({
+          nombre: "TorneosTS Demo",
+          celular: "demo",
+          torneos: [{ slug: "cop", nombre: "Copa TS" }],
+          planActualId: "poc"
+        }));
+      } catch {}
+      setShowPinModal(false);
+      setMisTorneosOrgModal(null);
+      setLoginCelInput("");
+      setPinInput("");
       return;
     }
 
-    const celIngresado = loginCelInput.replace(/\D/g, "");
-    const celTorneo = (torneo.identidad?.celularContacto || "").replace(/\D/g, "");
     const orgRegistrado = organizadores.find(
       (o) => (o.celular || "").replace(/\D/g, "") === celIngresado && (o.pinMaestro || "") === pinIngresado
     );
 
+    const celTorneo = (torneo.identidad?.celularContacto || "").replace(/\D/g, "");
     const validoPorTorneo = (!celTorneo || celIngresado === celTorneo) && pinIngresado === (torneo.pinAdmin || "2026");
 
-    if (validoPorTorneo || orgRegistrado || masterAuthenticated) {
-      setIsAdmin(true); registrarAccesoOrganizador('Organizador Torneo');
+    const torneosCoincidentes = (torneosCatalogo || []).filter((t) => {
+      const celT = (t.identidad?.celularContacto || "").replace(/\D/g, "");
+      if (orgRegistrado) return celT === celIngresado || t.organizatorId === orgRegistrado.id || t.organizadorId === orgRegistrado.id;
+      return celIngresado && celT === celIngresado && (t.pinAdmin || "2026") === pinIngresado;
+    });
+
+    if (validoPorTorneo || orgRegistrado || torneosCoincidentes.length > 0 || masterAuthenticated) {
+      setIsAdmin(true);
+      registrarAccesoOrganizador("Organizador Torneo");
       sessionStorage.setItem(`torneosts_auth_${slugActivo}`, "true");
-      setShowPinModal(false);
+      torneosCoincidentes.forEach((t) => {
+        if (t.slug) sessionStorage.setItem(`torneosts_auth_${t.slug}`, "true");
+      });
+      try {
+        sessionStorage.setItem("torneosts_org_session", JSON.stringify({
+          nombre: orgRegistrado?.nombre || torneo.identidad?.organizador || "Organizador",
+          celular: celIngresado || celTorneo,
+          torneos: torneosCoincidentes.map((x) => ({ slug: x.slug, nombre: x.identidad?.nombreTorneo || x.slug })),
+          planActualId: torneo.suscripcion?.plan || "esencial"
+        }));
+      } catch {}
       setLoginCelInput("");
       setPinInput("");
+      if (torneosCoincidentes.length > 1) {
+        setMisTorneosOrgModal(torneosCoincidentes);
+      } else {
+        setShowPinModal(false);
+        setMisTorneosOrgModal(null);
+      }
     } else {
-      alert("Número de celular o PIN incorrectos.");
+      alert("Usuario/Celular o PIN incorrectos.");
     }
   };
 
@@ -4005,23 +4037,30 @@ export default function TorneosTS({
               </button>
 
               {isAdmin ? (
-                <button
-                  onClick={() => {
-                    setIsAdmin(false);
-                    sessionStorage.removeItem(`torneosts_auth_${slugActivo}`);
-                  }}
-                  className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-black inline-flex items-center gap-1"
-                >
-                  <Unlock className="w-3.5 h-3.5" /> Modo Organizador
-                </button>
-              ) : (
-                <button
-                  onClick={() => setShowPinModal(true)}
-                  className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 hover:text-white text-xs font-bold inline-flex items-center gap-1"
-                >
-                  <Lock className="w-3.5 h-3.5" /> Acceso Organizador
-                </button>
-              )}
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMisTorneosOrgModal(null);
+                        setShowPinModal(true);
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-black inline-flex items-center gap-1"
+                    >
+                      <Unlock className="w-3.5 h-3.5" /> Soy Organizador
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMisTorneosOrgModal(null);
+                      setShowPinModal(true);
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 hover:bg-slate-800 text-xs font-bold inline-flex items-center gap-1.5 transition"
+                  >
+                    <Lock className="w-3.5 h-3.5 text-emerald-400" /> Soy Organizador
+                  </button>
+                )}
             </div>
           )}
         </div>
@@ -8162,56 +8201,130 @@ export default function TorneosTS({
         />
       )}
 
-      {/* Modal Autenticación Organizador / Usuario Demo */}
+      {/* Modal Unificado Portal de Organizadores */}
       {showPinModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <form
-            onSubmit={handleLoginOrganizadorTorneo}
-            className="w-full max-w-xs bg-slate-900 border border-slate-700 rounded-2xl p-6 space-y-4"
-          >
-            <h3 className="font-black text-white text-base">Acceso Organizador</h3>
-            <p className="text-xs text-slate-400">
-              {esTorneoDemo
-                ? 'Torneo Demo: ingresa usuario "demo" y PIN "1234".'
-                : "Ingresa el número de celular registrado y tu PIN de acceso."}
-            </p>
-            <input
-              type="text"
-              required
-              autoFocus
-              placeholder={esTorneoDemo ? "Usuario: demo" : "Celular registrado"}
-              value={loginCelInput}
-              onChange={(e) => setLoginCelInput(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-            />
-            <input
-              type="password"
-              required
-              placeholder={esTorneoDemo ? "PIN: 1234" : "PIN"}
-              value={pinInput}
-              onChange={(e) => setPinInput(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-center font-mono text-lg text-white"
-            />
-            <div className="flex gap-2">
+        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-lg font-black text-white">Portal de Organizadores</h3>
+                <p className="text-xs text-slate-400">
+                  {isAdmin
+                    ? "Sesión activa como organizador en este campeonato."
+                    : "Ingresa con tu celular registrado (o usuario demo) y tu PIN."}
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => {
                   setShowPinModal(false);
+                  setMisTorneosOrgModal(null);
                   setLoginCelInput("");
                   setPinInput("");
                 }}
-                className="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold"
+                className="text-slate-400 hover:text-white p-1"
               >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                className="flex-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black"
-              >
-                Ingresar
+                <X className="w-5 h-5" />
               </button>
             </div>
-          </form>
+
+            {isAdmin && !misTorneosOrgModal ? (
+              <div className="space-y-2.5 pt-1">
+                <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300 font-bold">
+                  ✓ Administrando: {torneo.identidad?.nombreTorneo || slugActivo}
+                </div>
+                {typeof onBackToPortal === "function" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowPinModal(false);
+                      onBackToPortal();
+                    }}
+                    className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition"
+                  >
+                    Ir a Mi Panel de Organizador (Todos mis torneos)
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAdmin(false);
+                    sessionStorage.removeItem(`torneosts_auth_${slugActivo}`);
+                    try { sessionStorage.removeItem("torneosts_org_session"); } catch {}
+                    setShowPinModal(false);
+                  }}
+                  className="w-full py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-xs transition"
+                >
+                  Cerrar Sesión de Organizador
+                </button>
+              </div>
+            ) : !misTorneosOrgModal ? (
+              <form onSubmit={handleLoginOrganizadorTorneo} className="space-y-3 text-sm">
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">Número de Celular o Usuario</label>
+                  <input
+                    required
+                    autoFocus
+                    type="text"
+                    placeholder="Ej. 3001234567 o demo"
+                    value={loginCelInput}
+                    onChange={(e) => setLoginCelInput(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">PIN de Acceso (Clave)</label>
+                  <input
+                    required
+                    type="password"
+                    placeholder="••••"
+                    value={pinInput}
+                    onChange={(e) => setPinInput(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono text-center text-lg"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm transition"
+                >
+                  Ingresar a Mi Panel
+                </button>
+                {typeof onBackToPortal === "function" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowPinModal(false);
+                      onBackToPortal();
+                    }}
+                    className="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition"
+                  >
+                    ¿Aún no tienes torneo? Crear o registrarme en Portal
+                  </button>
+                )}
+              </form>
+            ) : (
+              <div className="space-y-2">
+                <p className="text-xs font-bold text-emerald-400">Selecciona el campeonato que deseas administrar:</p>
+                {misTorneosOrgModal.map((t) => (
+                  <button
+                    key={t.slug}
+                    type="button"
+                    onClick={() => {
+                      setShowPinModal(false);
+                      setMisTorneosOrgModal(null);
+                      if (t.slug && t.slug !== slugActivo) {
+                        window.location.href = `/?torneo=${encodeURIComponent(t.slug)}`;
+                      }
+                    }}
+                    className="w-full text-left p-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs font-bold text-white"
+                  >
+                    {t.identidad?.nombreTorneo || t.slug}
+                    <span className="block text-[11px] text-slate-400 font-normal">?torneo={t.slug}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 

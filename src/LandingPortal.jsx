@@ -62,7 +62,14 @@ export default function LandingPortal({
   const [loginOrgForm, setLoginOrgForm] = useState({ celular: "", pin: "" });
   const [misTorneosLogin, setMisTorneosLogin] = useState(null);
   const [creando, setCreando] = useState(false);
-  const [sesionOrganizador, setSesionOrganizador] = useState(null);
+  const [sesionOrganizador, setSesionOrganizador] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem("torneosts_org_session");
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
   const [planDestinoSel, setPlanDestinoSel] = useState("cancha");
   const [addonsSolicitados, setAddonsSolicitados] = useState({
     tesoreria: false,
@@ -249,12 +256,14 @@ export default function LandingPortal({
       const planNormalizado = CATALOGO_PLANES_ORG[planBaseActual] ? planBaseActual : "esencial";
       const modActivos = torneoRef?.reglasJuego?.modulosActivos || {};
 
-      setSesionOrganizador({
+      const datosSesion = {
         nombre: orgMatch?.nombre || torneoRef?.identidad?.organizador || "Organizador",
         celular: celLimpio || (torneoRef?.identidad?.celularContacto || "").replace(/\D/g, ""),
-        torneos: torneosCoincidentes,
+        torneos: torneosCoincidentes.map((x) => ({ slug: x.slug, nombre: x.identidad?.nombreTorneo || x.slug })),
         planActualId: planNormalizado
-      });
+      };
+      try { sessionStorage.setItem("torneosts_org_session", JSON.stringify(datosSesion)); } catch {}
+      setSesionOrganizador(datosSesion);
       setPlanDestinoSel(planNormalizado);
       setAddonsSolicitados({
         tesoreria: !!modActivos.tesoreria,
