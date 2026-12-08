@@ -587,3 +587,107 @@ export function CarneDigitalModal({ torneo, slug, jugador, equipo, suspendidoInf
     </div>
   );
 }
+
+export const generarPlacaJornadaCanvas = (torneo, partidosLista = [], teamMap = {}, tituloSeccion = "PRÓXIMA JORNADA / RESULTADOS") => {
+  const lista = (partidosLista || []).slice(0, 12);
+  const patrocinadores = (torneo?.identidad?.patrocinadores || []).filter((p) => p.nombre);
+  const rowHeight = 68;
+  const headerHeight = 220;
+  const footerHeight = patrocinadores.length > 0 ? 150 : 95;
+  const width = 1080;
+  const height = Math.max(640, headerHeight + Math.max(lista.length, 1) * rowHeight + footerHeight);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+
+  const grad = ctx.createLinearGradient(0, 0, width, height);
+  grad.addColorStop(0, "#020617");
+  grad.addColorStop(0.5, "#0f172a");
+  grad.addColorStop(1, "#022c22");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = "#10b981";
+  ctx.fillRect(0, 0, width, 12);
+
+  ctx.fillStyle = "#34d399";
+  ctx.font = "bold 20px sans-serif";
+  ctx.fillText("TORNEOSTS · PLACA GRÁFICA PRO", 56, 58);
+
+  const nombreTorneo = (torneo?.identidad?.nombreTorneo || "TORNEO OFICIAL").toUpperCase();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 38px sans-serif";
+  ctx.fillText(nombreTorneo.slice(0, 42), 56, 108);
+
+  ctx.fillStyle = "#38bdf8";
+  ctx.font = "bold 24px sans-serif";
+  ctx.fillText(tituloSeccion.toUpperCase(), 56, 152);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "18px sans-serif";
+  const sede = torneo?.identidad?.sede || "torneo.live";
+  ctx.fillText(`Sede: ${sede}  ·  Actualizado en vivo`, 56, 184);
+
+  if (lista.length === 0) {
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "bold 24px sans-serif";
+    ctx.fillText("No hay partidos disponibles en esta vista para graficar.", 56, headerHeight + 50);
+  } else {
+    lista.forEach((p, idx) => {
+      const y = headerHeight + idx * rowHeight;
+      ctx.fillStyle = idx % 2 === 0 ? "rgba(15, 23, 42, 0.88)" : "rgba(30, 41, 59, 0.65)";
+      ctx.fillRect(48, y, width - 96, rowHeight - 8);
+
+      const nomL = (teamMap[p.localId]?.nombre || "Por definir").slice(0, 20);
+      const nomV = (teamMap[p.visitanteId]?.nombre || "Por definir").slice(0, 20);
+      const jugado = p.estado === "jugado";
+      const centro = jugado ? `${p.golesLocal ?? 0}  -  ${p.golesVisitante ?? 0}` : (p.hora || "VS");
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 22px sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(nomL, width / 2 - 88, y + 38);
+
+      ctx.fillStyle = jugado ? "#10b981" : "#f59e0b";
+      ctx.fillRect(width / 2 - 72, y + 10, 144, 40);
+      ctx.fillStyle = "#020617";
+      ctx.font = "900 21px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(centro, width / 2, y + 37);
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 22px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(nomV, width / 2 + 88, y + 38);
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "14px sans-serif";
+      ctx.textAlign = "right";
+      const meta = `${p.fecha || ""} ${p.cancha ? "· " + p.cancha : ""}`.trim();
+      if (meta) ctx.fillText(meta.slice(0, 28), width - 64, y + 37);
+    });
+  }
+
+  ctx.textAlign = "left";
+  const footerY = height - footerHeight + 24;
+  if (patrocinadores.length > 0) {
+    ctx.fillStyle = "#34d399";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillText("PATROCINADORES OFICIALES:", 56, footerY);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "bold 20px sans-serif";
+    const nombresPat = patrocinadores.map((p) => p.nombre).join("   •   ");
+    ctx.fillText(nombresPat.slice(0, 78), 56, footerY + 34);
+  }
+
+  ctx.fillStyle = "#64748b";
+  ctx.font = "bold 17px sans-serif";
+  ctx.fillText(`Resultados y tablas en vivo: https://torneo.live/?torneo=${torneo?.id || ""}`, 56, height - 30);
+
+  const link = document.createElement("a");
+  link.download = `placa-jornada-${torneo?.id || "torneo"}.png`;
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+};

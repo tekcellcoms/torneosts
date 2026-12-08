@@ -35,6 +35,7 @@ import {
   validarJugadorColombia,
   calcularDisciplinaYEstadisticas,
   generarPlacaTablaCanvas,
+  generarPlacaJornadaCanvas,
   CarneDigitalModal
 } from "./TournamentProModules";
 
@@ -3953,7 +3954,14 @@ export default function TorneosTS({
   const antecedentesModalNuevo = buscarAntecedentes(nuevoPartido.localId, nuevoPartido.visitanteId);
   const bloquesSugeridos = Array.from(new Set(fechasSugeridas.map((s) => s.jornada)));
   const equipoPatrocinadorActual = initialEquipoId ? teamMap[initialEquipoId] : null;
-  const esVistaDelegadoAislada = Boolean(initialEquipoId && !isAdmin);
+  const esModoPlanilleroUrl = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("modo") === "planillero";
+  const [planilleroAutenticado, setPlanilleroAutenticado] = useState(false);
+  const [pinPlanilleroInput, setPinPlanilleroInput] = useState("");
+  const tieneModuloPlanillero = Boolean(torneo?.reglasJuego?.modulosActivos?.planilleroCancha === true);
+  const tieneModuloPlacasPro = Boolean(torneo?.reglasJuego?.modulosActivos?.placasGraficasPro === true);
+  const esVistaPlanilleroAislada = Boolean(esModoPlanilleroUrl && planilleroAutenticado && tieneModuloPlanillero && !isAdmin);
+  const puedeEditarMarcadores = Boolean((isAdmin || esVistaPlanilleroAislada) && !pocPendienteAutorizacion);
+  const esVistaDelegadoAislada = Boolean((initialEquipoId && !isAdmin) || (esModoPlanilleroUrl && !isAdmin));
   const categoriaTexto = CATEGORIAS_LABELS[categoriaActual] || categoriaActual;
 
   return (
@@ -4162,7 +4170,49 @@ export default function TorneosTS({
         <div className="flex flex-col lg:flex-row gap-6 mt-4">
           <div className="flex-1 min-w-0 space-y-6">
             {/* PESTAÑA 1: FECHAS Y RESULTADOS */}
-            {!esVistaDelegadoAislada && tab === "jornadas" && (
+            {esModoPlanilleroUrl && !isAdmin && !planilleroAutenticado && (
+          <div className="max-w-md mx-auto bg-slate-900 border border-cyan-500/40 rounded-3xl p-6 space-y-4 text-center">
+            <div className="text-xs font-black uppercase tracking-wider text-cyan-400">Modo Planillero / Árbitro en Cancha</div>
+            <h3 className="text-lg font-black text-white">{torneo.identidad?.nombreTorneo}</h3>
+            {!tieneModuloPlanillero ? (
+              <p className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl p-3">
+                Este campeonato no tiene activado el complemento <strong>Modo Planillero en Cancha</strong>.
+              </p>
+            ) : (
+              <>
+                <p className="text-xs text-slate-400">
+                  Ingresa el PIN de Planillero asignado por el organizador para cargar marcadores, goles y tarjetas en cancha.
+                </p>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="PIN Planillero (ej. 4580)"
+                  value={pinPlanilleroInput}
+                  onChange={(e) => setPinPlanilleroInput(e.target.value.replace(/\D/g, ""))}
+                  className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-center text-lg font-mono tracking-widest text-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const pinValido = String(torneo?.identidad?.pinPlanillero || "4580").trim();
+                    if (pinPlanilleroInput.trim() === pinValido) {
+                      setPlanilleroAutenticado(true);
+                      setTab("jornadas");
+                    } else {
+                      alert("PIN de planillero incorrecto.");
+                    }
+                  }}
+                  className="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs transition"
+                >
+                  Ingresar a Planilla de Cancha
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
+        {(!esVistaDelegadoAislada || esVistaPlanilleroAislada) && tab === "jornadas" && (
               <div className="space-y-6">
                 {/* ASISTENTE DEFINICIÓN POR SORTEO / REPECHAJE DE ELIMINADOS (CUADROS IMPARES) */}
                 {isAdmin && !pocPendienteAutorizacion && (
@@ -4381,13 +4431,26 @@ export default function TorneosTS({
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="text-xs font-black uppercase text-emerald-400">+ Programar Partido / Nueva Fecha</h3>
-                      <button
-                        type="button"
-                        onClick={generarFechasSugeridas}
-                        className="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-black"
-                      >
-                        ✨ Sugerir Fechas Faltantes
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                      {tieneModuloPlacasPro && (
+                        <button
+                          type="button"
+                          onClick={() => generarPlacaJornadaCanvas(torneo, partidosFiltrados, teamMap, "PRÓXIMA JORNADA / RESULTADOS")}
+                          className="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-xs font-black"
+                        >
+                          🎨 Placa Gráfica Jornada
+                        </button>
+                      )}
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={generarFechasSugeridas}
+                          className="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-black"
+                        >
+                          ✨ Sugerir Fechas Faltantes
+                        </button>
+                      )}
+                    </div>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -5429,7 +5492,7 @@ export default function TorneosTS({
                             </div>
                           </div>
 
-                          {isAdmin && !pocPendienteAutorizacion && (
+                          {puedeEditarMarcadores && (
                             <form
                               onSubmit={(e) => {
                                 e.preventDefault();
@@ -5591,7 +5654,7 @@ export default function TorneosTS({
                       );
                     })() : (
                       <div className="space-y-4">
-                        {isAdmin && !pocPendienteAutorizacion && (() => {
+                        {puedeEditarMarcadores && (() => {
                           const idxEtapaActual = Number(torneo.configuracionDeportiva?.etapaActualIndex ?? 0);
                           const fasesCfg = torneo.configuracionDeportiva?.fasesConfig || [];
                           const fase1Tipo = fasesCfg[0]?.tipo || "";
@@ -6625,7 +6688,56 @@ export default function TorneosTS({
             {/* PESTAÑA 6: CONFIGURACIÓN DEL TORNEO (NOMBRE BLOQUEADO PARA ORGANIZADORES Y EXCEPCIONES DE EDAD MÍNIMA) */}
             {!esVistaDelegadoAislada && tab === "ajustes" && isAdmin && (
               <div className="space-y-6">
-                {/* MÓDULO COMPLEMENTARIO: PUBLICIDAD Y PATROCINADORES PROPIOS DEL TORNEO */}
+                {/* MÓDULO COMPLEMENTARIO: MODO PLANILLERO / ÁRBITRO EN CANCHA */}
+            {tieneModuloPlanillero && (
+              <div className="rounded-2xl bg-slate-900 border border-cyan-500/40 p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-black text-cyan-300 text-sm uppercase tracking-wide">
+                      📋 Modo Planillero / Árbitro en Cancha
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      Comparte este enlace y PIN con tu árbitro o planillero para que cargue goles y tarjetas sin ver la tesorería ni la configuración.
+                    </p>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[10px] font-black">
+                    Complemento Activo
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                  <div>
+                    <label className="block text-[11px] text-slate-400 font-bold mb-1">PIN de Planillero (4-6 dígitos)</label>
+                    <input
+                      type="text"
+                      maxLength={6}
+                      value={torneo.identidad?.pinPlanillero || "4580"}
+                      onChange={(e) =>
+                        onUpdateTorneo({
+                          ...torneo,
+                          identidad: { ...torneo.identidad, pinPlanillero: e.target.value.replace(/\D/g, "") }
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white font-mono"
+                    />
+                  </div>
+                  <div className="sm:col-span-2 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const urlPlanillero = `${window.location.origin}/?torneo=${slugActivo}&modo=planillero`;
+                        navigator.clipboard?.writeText(urlPlanillero);
+                        alert(`Enlace de Planillero copiado:\n${urlPlanillero}\nPIN: ${torneo.identidad?.pinPlanillero || "4580"}`);
+                      }}
+                      className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs transition"
+                    >
+                      🔗 Copiar Enlace de Planillero
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* MÓDULO COMPLEMENTARIO: PUBLICIDAD Y PATROCINADORES PROPIOS DEL TORNEO */}
             {(torneo.reglasJuego?.modulosActivos?.publicidadPropia === true ||
               torneo.reglasJuego?.modulosActivos?.publicidadPropiaHabilitada === true) && (
               <div className="rounded-2xl bg-slate-900 border border-emerald-500/40 p-5 space-y-4">
