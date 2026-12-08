@@ -594,7 +594,12 @@ export default function TorneosTS({
         const d = snap.data();
         setCatalogoPlanesForm({
           planes: { ...DEFAULT_CATALOGO_PLANES.planes, ...(d.planes || {}) },
-          addons: Array.isArray(d.addons) && d.addons.length > 0 ? d.addons : DEFAULT_CATALOGO_PLANES.addons,
+          addons: Array.isArray(d.addons) && d.addons.length > 0
+              ? [
+                  ...d.addons,
+                  ...DEFAULT_CATALOGO_PLANES.addons.filter((defA) => !d.addons.some((x) => x.id === defA.id))
+                ]
+              : DEFAULT_CATALOGO_PLANES.addons,
           setupLlaveEnMano: typeof d.setupLlaveEnMano === "number" ? d.setupLlaveEnMano : DEFAULT_CATALOGO_PLANES.setupLlaveEnMano
         });
       }
@@ -3220,7 +3225,9 @@ export default function TorneosTS({
                           { key: "juegoLimpio", label: "Juego Limpio y Disciplina", desc: "Tarjetas, multas y sancionados" },
                           { key: "carneDigitalQR", label: "Carné Digital QR", desc: "Verificación en cancha con QR" },
                           { key: "estadisticasPro", label: "Estadísticas Pro", desc: "Goleadores y valla menos vencida" },
-                          { key: "publicidadPropia", label: "Publicidad Propia", desc: "Banners y patrocinadores del torneo" }
+                          { key: "publicidadPropia", label: "Publicidad Propia", desc: "Banners y patrocinadores del torneo" },
+                  { key: "planilleroCancha", label: "Modo Planillero en Cancha", desc: "Acceso con PIN para goles y tarjetas sin ver tesorería" },
+                  { key: "placasGraficasPro", label: "Placas Gráficas Pro", desc: "Descarga PNG de jornada y resultados con patrocinadores" }
                         ].map((mod) => {
                           const activo = editTorneoMaster.reglasJuego?.modulosActivos?.[mod.key] !== false;
                           const incluidoEnPlan = incluidosPlanActual.includes(mod.key);

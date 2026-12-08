@@ -752,7 +752,7 @@ export default function LandingPortal({
                             <span className="text-[11px] text-slate-400">Cargamos por ti todos los equipos, escudos y calendario inicial en menos de 24 horas.</span>
                           </div>
                         </div>
-                        <span className="font-mono font-bold text-amber-300 shrink-0">+$60.000</span>
+                        <span className="font-mono font-bold text-amber-300 shrink-0">+{formatCOP(valorSetupDinamico)}</span>
                       </label>
                     </div>
 
@@ -852,7 +852,7 @@ export default function LandingPortal({
                               `Hola Tekcellcom Solutions, armé mi plan en torneo.live:\n` +
                               `• Base: *${baseSel.nombre}* (${calcPeriodo}) - ${formatCOP(costoBase)}\n` +
                               `${detalleLineas ? `• Complementos:\n${detalleLineas}\n` : "• Complementos: Ninguno\n"}` +
-                              `${calcAddons.setupLlaveEnMano ? "• Setup Llave en Mano (Pago único): $60.000\n" : ""}` +
+                              `${calcAddons.setupLlaveEnMano ? "• Setup Llave en Mano (Pago único): ${formatCOP(valorSetupDinamico)}\n" : ""}` +
                               `• Total estimado: *${formatCOP(totalCalculado)} COP*`
                             );
                             window.open(`https://wa.me/57${(contactoMaster?.celularWhatsapp || contactoMaster?.whatsapp || "3157078700").replace(/\D/g, "")}?text=${msg}`, "_blank");
