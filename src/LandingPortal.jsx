@@ -77,23 +77,36 @@ export default function LandingPortal({
 
   const [catalogoDinamico, setCatalogoDinamico] = useState(null);
 
-  const CATALOGO_PLANES_ORG = {
-    esencial: { id: "esencial", nombre: "Plan Esencial", nivel: 1, maxTorneos: 1, cupoEquipos: 32, mensual: 39900, incluidos: [], ...(catalogoDinamico?.planes?.esencial || {}) },
-    cancha: { id: "cancha", nombre: "Plan Cancha", nivel: 2, maxTorneos: 3, cupoEquipos: 32, mensual: 69900, incluidos: ["juegoLimpio", "estadisticasPro"], ...(catalogoDinamico?.planes?.cancha || {}) },
-    liga: { id: "liga", nombre: "Plan Liga", nivel: 3, maxTorneos: 6, cupoEquipos: 64, mensual: 119900, incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "publicidadPropia"], ...(catalogoDinamico?.planes?.liga || {}) },
-    corporativo: { id: "corporativo", nombre: "Plan Corporativo", nivel: 4, maxTorneos: 99, cupoEquipos: 128, mensual: 199900, incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "publicidadPropia"], ...(catalogoDinamico?.planes?.corporativo || {}) }
+  const DEFAULT_PLANES_ORG_BASE = {
+    esencial: { id: "esencial", nombre: "Plan Esencial", nivel: 1, maxTorneos: 1, cupoEquipos: 32, mensual: 39900, visible: true, incluidos: [] },
+    cancha: { id: "cancha", nombre: "Plan Cancha", nivel: 2, maxTorneos: 3, cupoEquipos: 32, mensual: 69900, visible: true, incluidos: ["juegoLimpio", "estadisticasPro", "planilleroCancha"] },
+    liga: { id: "liga", nombre: "Plan Liga", nivel: 3, maxTorneos: 6, cupoEquipos: 64, mensual: 119900, visible: true, incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "publicidadPropia", "planilleroCancha", "placasGraficasPro"] },
+    corporativo: { id: "corporativo", nombre: "Plan Corporativo", nivel: 4, maxTorneos: 99, cupoEquipos: 128, mensual: 199900, visible: true, incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "publicidadPropia", "planilleroCancha", "placasGraficasPro"] }
   };
+
+  const CATALOGO_PLANES_ORG = (() => {
+    const merged = { ...DEFAULT_PLANES_ORG_BASE };
+    if (catalogoDinamico?.planes) {
+      Object.entries(catalogoDinamico.planes).forEach(([k, v]) => {
+        if (k === "poc") return;
+        merged[k] = { ...(merged[k] || { id: k, nivel: 5, maxTorneos: 1, cupoEquipos: 32, mensual: 0, incluidos: [] }), ...v };
+      });
+    }
+    return Object.fromEntries(Object.entries(merged).filter(([, v]) => v.visible !== false));
+  })();
 
   const CATALOGO_ADDONS_ORG = (
     Array.isArray(catalogoDinamico?.addons) && catalogoDinamico.addons.length > 0
       ? catalogoDinamico.addons
-          .filter((a) => a.id !== "ampliacion64")
+          .filter((a) => a.id !== "ampliacion64" && a.visible !== false)
           .map((a) => ({ id: a.id, label: a.nombre.split(" (")[0], precio: a.mensual }))
       : [
           { id: "tesoreria", label: "Tesorería Pro", precio: 19900 },
           { id: "juegoLimpio", label: "Juego Limpio y Disciplina", precio: 12900 },
           { id: "carneQR", label: "Carné Digital QR", precio: 9900 },
           { id: "estadisticasPro", label: "Estadísticas Pro", precio: 9900 },
+          { id: "planilleroCancha", label: "Modo Planillero en Cancha", precio: 14900 },
+          { id: "placasGraficasPro", label: "Placas Gráficas Pro", precio: 12900 },
           { id: "publicidadPropia", label: "Publicidad Propia", precio: 14900 }
         ]
   );
@@ -495,71 +508,86 @@ export default function LandingPortal({
       {vistaActual === "planes" && (
         <section className="max-w-6xl mx-auto w-full px-4 py-12 space-y-10">
           {(() => {
-      const PLANES_BASE = {
+      const DEFAULT_PLANES_PUBLICOS = {
         poc: {
           nombre: "PoC Prueba 30 Días",
           torneos: "1 torneo (16 eq.)",
           mensual: 0,
           trimestral: 0,
-          incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "publicidadPropia"],
-          ...(catalogoDinamico?.planes?.poc || {})
+          visible: true,
+          incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "publicidadPropia", "planilleroCancha", "placasGraficasPro"]
         },
         esencial: {
           nombre: "Plan Esencial",
           torneos: "1 torneo (32 eq.)",
           mensual: 39900,
           trimestral: 99000,
-          incluidos: [],
-          ...(catalogoDinamico?.planes?.esencial || {})
+          visible: true,
+          incluidos: []
         },
         cancha: {
           nombre: "Plan Cancha",
           torneos: "1 a 3 torneos (32 eq.)",
           mensual: 69900,
           trimestral: 179000,
-          incluidos: ["juegoLimpio", "estadisticasPro"],
-          ...(catalogoDinamico?.planes?.cancha || {})
+          visible: true,
+          incluidos: ["juegoLimpio", "estadisticasPro", "planilleroCancha"]
         },
         liga: {
           nombre: "Plan Liga",
           torneos: "3 a 6 torneos (64 eq.)",
           mensual: 119900,
           trimestral: 299000,
-          incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "ampliacion64", "publicidadPropia"],
-          ...(catalogoDinamico?.planes?.liga || {})
+          visible: true,
+          incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "ampliacion64", "publicidadPropia", "planilleroCancha", "placasGraficasPro"]
         },
         corporativo: {
           nombre: "Plan Corporativo",
           torneos: "+6 torneos (+64 eq.)",
           mensual: 199900,
           trimestral: 499000,
-          incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "ampliacion64", "publicidadPropia"],
-          ...(catalogoDinamico?.planes?.corporativo || {})
+          visible: true,
+          incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "ampliacion64", "publicidadPropia", "planilleroCancha", "placasGraficasPro"]
         }
       };
 
-      const ADDONS_LISTA =
+      const PLANES_BASE = (() => {
+        const merged = { ...DEFAULT_PLANES_PUBLICOS };
+        if (catalogoDinamico?.planes) {
+          Object.entries(catalogoDinamico.planes).forEach(([k, v]) => {
+            merged[k] = { ...(merged[k] || { nombre: k, torneos: "1 torneo", mensual: 0, trimestral: 0, incluidos: [] }), ...v };
+          });
+        }
+        const visibles = Object.fromEntries(Object.entries(merged).filter(([, v]) => v.visible !== false));
+        return Object.keys(visibles).length > 0 ? visibles : DEFAULT_PLANES_PUBLICOS;
+      })();
+
+      const ADDONS_LISTA = (
         Array.isArray(catalogoDinamico?.addons) && catalogoDinamico.addons.length > 0
           ? catalogoDinamico.addons
           : [
-              { id: "tesoreria", nombre: "Tesorería Pro (Nequi, Bre-B, Arbitrajes y Multas)", mensual: 19900, trimestral: 49900 },
-              { id: "juegoLimpio", nombre: "Juego Limpio y Disciplina (Tarjetas, Sanciones y Boletín)", mensual: 12900, trimestral: 32900 },
-              { id: "carneQR", nombre: "Carné Digital QR y Verificación en Cancha", mensual: 9900, trimestral: 24900 },
-              { id: "estadisticasPro", nombre: "Estadísticas Pro (Goleadores y Valla Menos Vencida)", mensual: 9900, trimestral: 24900 },
-              { id: "ampliacion64", nombre: "Ampliación de Cupo (32 → 64 Equipos)", mensual: 20000, trimestral: 49000 },
-              { id: "publicidadPropia", nombre: "Gestión de Publicidad y Patrocinadores Propios", mensual: 14900, trimestral: 36900 }
-            ];
+              { id: "tesoreria", nombre: "Tesorería Pro (Nequi, Bre-B, Arbitrajes y Multas)", mensual: 19900, trimestral: 49900, visible: true },
+              { id: "juegoLimpio", nombre: "Juego Limpio y Disciplina (Tarjetas, Sanciones y Boletín)", mensual: 12900, trimestral: 32900, visible: true },
+              { id: "carneQR", nombre: "Carné Digital QR y Verificación en Cancha", mensual: 9900, trimestral: 24900, visible: true },
+              { id: "estadisticasPro", nombre: "Estadísticas Pro (Goleadores y Valla Menos Vencida)", mensual: 9900, trimestral: 24900, visible: true },
+              { id: "planilleroCancha", nombre: "Modo Planillero / Árbitro en Cancha", mensual: 14900, trimestral: 37900, visible: true },
+              { id: "placasGraficasPro", nombre: "Placas Gráficas Pro para Redes y WhatsApp", mensual: 12900, trimestral: 32900, visible: true },
+              { id: "ampliacion64", nombre: "Ampliación de Cupo (32 → 64 Equipos)", mensual: 20000, trimestral: 49000, visible: true },
+              { id: "publicidadPropia", nombre: "Gestión de Publicidad y Patrocinadores Propios", mensual: 14900, trimestral: 36900, visible: true }
+            ]
+      ).filter((a) => a.visible !== false);
 
-            const baseSel = PLANES_BASE[calcPlanBase] || PLANES_BASE.esencial;
-            const incluidosPlan = baseSel.incluidos || [];
-            const costoBase = calcPeriodo === "mensual" ? baseSel.mensual : baseSel.trimestral;
+      const baseSel = PLANES_BASE[calcPlanBase] || Object.values(PLANES_BASE)[0] || DEFAULT_PLANES_PUBLICOS.esencial;
+      const incluidosPlan = baseSel.incluidos || [];
+      const costoBase = calcPeriodo === "mensual" ? baseSel.mensual : baseSel.trimestral;
 
-            const costoAddons = ADDONS_LISTA.reduce((acc, item) => {
-              if (incluidosPlan.includes(item.id)) return acc;
-              return acc + (calcAddons[item.id] ? (calcPeriodo === "mensual" ? item.mensual : item.trimestral) : 0);
-            }, 0);
+      const costoAddons = ADDONS_LISTA.reduce((acc, item) => {
+        if (incluidosPlan.includes(item.id)) return acc;
+        return acc + (calcAddons[item.id] ? (calcPeriodo === "mensual" ? item.mensual : item.trimestral) : 0);
+      }, 0);
 
-            const costoSetup = calcAddons.setupLlaveEnMano ? 60000 : 0;
+      const valorSetupDinamico = typeof catalogoDinamico?.setupLlaveEnMano === "number" ? catalogoDinamico.setupLlaveEnMano : 49900;
+      const costoSetup = calcAddons.setupLlaveEnMano ? valorSetupDinamico : 0;
             const totalCalculado = costoBase + costoAddons + costoSetup;
             const formatCOP = (v) => `$${Number(v || 0).toLocaleString("es-CO")}`;
 

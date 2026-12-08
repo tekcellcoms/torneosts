@@ -391,24 +391,28 @@ export default function TorneosTS({
   const [solicitudesPlanMaster, setSolicitudesPlanMaster] = useState([]);
   const DEFAULT_CATALOGO_PLANES = {
     planes: {
-      poc: { id: "poc", nombre: "PoC Prueba 30 Días", torneos: "1 torneo (16 eq.)", descripcion: "Prueba gratuita por 30 días con todas las herramientas activas.", nivel: 0, maxTorneos: 1, cupoEquipos: 16, mensual: 0, trimestral: 0, incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "publicidadPropia"] },
-      esencial: { id: "esencial", nombre: "Plan Esencial", torneos: "1 torneo (32 eq.)", descripcion: "Ideal para un campeonato individual con tablas, fixture y planillas blindadas.", nivel: 1, maxTorneos: 1, cupoEquipos: 32, mensual: 39900, trimestral: 99000, incluidos: [] },
-      cancha: { id: "cancha", nombre: "Plan Cancha", torneos: "1 a 3 torneos (32 eq.)", descripcion: "Pensado para canchas sintéticas y organizadores con hasta 3 torneos simultáneos.", nivel: 2, maxTorneos: 3, cupoEquipos: 32, mensual: 69900, trimestral: 179000, incluidos: ["juegoLimpio", "estadisticasPro"] },
-      liga: { id: "liga", nombre: "Plan Liga", torneos: "3 a 6 torneos (64 eq.)", descripcion: "Operación multi-torneo con todos los módulos Pro, Carné QR y publicidad propia.", nivel: 3, maxTorneos: 6, cupoEquipos: 64, mensual: 119900, trimestral: 299000, incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "ampliacion64", "publicidadPropia"] },
-      corporativo: { id: "corporativo", nombre: "Plan Corporativo", torneos: "+6 torneos (+64 eq.)", descripcion: "Capacidad ilimitada para ligas, cajas de compensación y complejos deportivos.", nivel: 4, maxTorneos: 99, cupoEquipos: 128, mensual: 199900, trimestral: 499000, incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "ampliacion64", "publicidadPropia"] }
+      poc: { id: "poc", nombre: "PoC Prueba 30 Días", torneos: "1 torneo (16 eq.)", descripcion: "Prueba gratuita por 30 días con todas las herramientas activas.", nivel: 0, maxTorneos: 1, cupoEquipos: 16, mensual: 0, trimestral: 0, visible: true, incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "publicidadPropia", "planilleroCancha", "placasGraficasPro"] },
+      esencial: { id: "esencial", nombre: "Plan Esencial", torneos: "1 torneo (32 eq.)", descripcion: "Ideal para un campeonato individual con tablas, fixture y planillas blindadas.", nivel: 1, maxTorneos: 1, cupoEquipos: 32, mensual: 39900, trimestral: 99000, visible: true, incluidos: [] },
+      cancha: { id: "cancha", nombre: "Plan Cancha", torneos: "1 a 3 torneos (32 eq.)", descripcion: "Pensado para canchas sintéticas y organizadores con hasta 3 torneos simultáneos.", nivel: 2, maxTorneos: 3, cupoEquipos: 32, mensual: 69900, trimestral: 179000, visible: true, incluidos: ["juegoLimpio", "estadisticasPro", "planilleroCancha"] },
+      liga: { id: "liga", nombre: "Plan Liga", torneos: "3 a 6 torneos (64 eq.)", descripcion: "Operación multi-torneo con todos los módulos Pro, Carné QR y publicidad propia.", nivel: 3, maxTorneos: 6, cupoEquipos: 64, mensual: 119900, trimestral: 299000, visible: true, incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "ampliacion64", "publicidadPropia", "planilleroCancha", "placasGraficasPro"] },
+      corporativo: { id: "corporativo", nombre: "Plan Corporativo", torneos: "+6 torneos (+64 eq.)", descripcion: "Capacidad ilimitada para ligas, cajas de compensación y complejos deportivos.", nivel: 4, maxTorneos: 99, cupoEquipos: 128, mensual: 199900, trimestral: 499000, visible: true, incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "ampliacion64", "publicidadPropia", "planilleroCancha", "placasGraficasPro"] }
     },
     addons: [
-      { id: "tesoreria", nombre: "Tesorería Pro (Nequi, Bre-B, Arbitrajes y Multas)", descripcion: "Control de inscripciones, abonos, arbitrajes automáticos y estado de cuenta WhatsApp.", mensual: 19900, trimestral: 49900 },
-      { id: "juegoLimpio", nombre: "Juego Limpio y Disciplina (Tarjetas, Sanciones y Boletín)", descripcion: "Control de amarillas, azules, rojas, suspensiones automáticas y ranking Fair Play.", mensual: 12900, trimestral: 32900 },
-      { id: "carneQR", nombre: "Carné Digital QR y Verificación en Cancha", descripcion: "Credencial digital con código QR y semáforo de habilitación en tiempo real.", mensual: 9900, trimestral: 24900 },
-      { id: "estadisticasPro", nombre: "Estadísticas Pro (Goleadores y Valla Menos Vencida)", descripcion: "Registro de goles individuales y tablas públicas de goleadores y vallas.", mensual: 9900, trimestral: 24900 },
-      { id: "ampliacion64", nombre: "Ampliación de Cupo (32 → 64 Equipos)", descripcion: "Amplía el límite de equipos inscritos en planes Esencial o Cancha.", mensual: 20000, trimestral: 49000 },
-      { id: "publicidadPropia", nombre: "Gestión de Publicidad y Patrocinadores Propios", descripcion: "Habilita espacios propios para banners de patrocinadores dentro de tus torneos.", mensual: 14900, trimestral: 36900 }
+      { id: "tesoreria", nombre: "Tesorería Pro (Nequi, Bre-B, Arbitrajes y Multas)", descripcion: "Control de inscripciones, abonos, arbitrajes automáticos y estado de cuenta WhatsApp.", mensual: 19900, trimestral: 49900, visible: true },
+      { id: "juegoLimpio", nombre: "Juego Limpio y Disciplina (Tarjetas, Sanciones y Boletín)", descripcion: "Control de amarillas, azules, rojas, suspensiones automáticas y ranking Fair Play.", mensual: 12900, trimestral: 32900, visible: true },
+      { id: "carneQR", nombre: "Carné Digital QR y Verificación en Cancha", descripcion: "Credencial digital con código QR y semáforo de habilitación en tiempo real.", mensual: 9900, trimestral: 24900, visible: true },
+      { id: "estadisticasPro", nombre: "Estadísticas Pro (Goleadores y Valla Menos Vencida)", descripcion: "Registro de goles individuales y tablas públicas de goleadores y vallas.", mensual: 9900, trimestral: 24900, visible: true },
+      { id: "planilleroCancha", nombre: "Modo Planillero / Árbitro en Cancha", descripcion: "Acceso con PIN temporal por partido para registrar goles, tarjetas y marcador desde el celular sin ver tesorería.", mensual: 14900, trimestral: 37900, visible: true },
+      { id: "placasGraficasPro", nombre: "Placas Gráficas Pro para Redes y WhatsApp", descripcion: "Descarga en 1 clic de imágenes PNG de resultados, tabla y próxima fecha con logos de patrocinadores.", mensual: 12900, trimestral: 32900, visible: true },
+      { id: "ampliacion64", nombre: "Ampliación de Cupo (32 → 64 Equipos)", descripcion: "Amplía el límite de equipos inscritos en planes Esencial o Cancha.", mensual: 20000, trimestral: 49000, visible: true },
+      { id: "publicidadPropia", nombre: "Gestión de Publicidad y Patrocinadores Propios", descripcion: "Habilita espacios propios para banners de patrocinadores dentro de tus torneos.", mensual: 14900, trimestral: 36900, visible: true }
     ],
     setupLlaveEnMano: 49900
   };
   const [catalogoPlanesForm, setCatalogoPlanesForm] = useState(DEFAULT_CATALOGO_PLANES);
   const [guardandoCatalogoPlanes, setGuardandoCatalogoPlanes] = useState(false);
+  const [nuevoPlanDraft, setNuevoPlanDraft] = useState({ activo: false, id: "", nombre: "", torneos: "1 torneo (32 eq.)", descripcion: "", nivel: 5, maxTorneos: 2, cupoEquipos: 32, mensual: 49900, trimestral: 129000 });
+  const [nuevoAddonDraft, setNuevoAddonDraft] = useState({ activo: false, id: "", nombre: "", descripcion: "", mensual: 12900, trimestral: 32900 });
   const [analiticaPortal, setAnaliticaPortal] = useState({ visitasPortada: 0, visitasPorTorneo: {}, logsAcceso: [] });
   const [downgradePendiente, setDowngradePendiente] = useState(null);
   const [confirmarDowngradeCheck, setConfirmarDowngradeCheck] = useState(false);
@@ -2130,7 +2134,7 @@ export default function TorneosTS({
                 <div>
                   <h2 className="text-lg font-black text-white">Administración de Planes Comerciales y Complementos</h2>
                   <p className="text-xs text-slate-400">
-                    Modifica precios, descripciones, cupos y módulos incluidos. Los cambios se reflejan en vivo en torneo.live y el Portal del Organizador.
+                    Crea, edita precios, define módulos incluidos y controla la visibilidad pública de cada plan y complemento en vivo.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -2154,7 +2158,7 @@ export default function TorneosTS({
                         await setDoc(doc(db, "configuracion_web", "planes_catalogo"), {
                           ...catalogoPlanesForm,
                           actualizadoEn: serverTimestamp()
-                        }, { merge: true });
+                        });
                         alert("Catálogo de Planes y Complementos guardado y publicado en vivo.");
                       } catch (err) {
                         alert("Error al guardar catálogo: " + err.message);
@@ -2170,17 +2174,169 @@ export default function TorneosTS({
               </div>
 
               <div className="space-y-4">
-                <h3 className="text-sm font-black text-emerald-400 uppercase tracking-wider">1. Planes Base</h3>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <h3 className="text-sm font-black text-emerald-400 uppercase tracking-wider">1. Planes Comerciales</h3>
+                  <button
+                    type="button"
+                    onClick={() => setNuevoPlanDraft((prev) => ({ ...prev, activo: !prev.activo }))}
+                    className="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-black transition"
+                  >
+                    {nuevoPlanDraft.activo ? "✕ Cancelar Nuevo Plan" : "+ Crear Nuevo Plan"}
+                  </button>
+                </div>
+
+                {nuevoPlanDraft.activo && (
+                  <div className="p-5 rounded-2xl bg-emerald-950/20 border border-emerald-500/40 space-y-3">
+                    <div className="text-xs font-black text-emerald-300 uppercase">Nuevo Plan Comercial</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-[11px] text-slate-400 font-bold mb-1">ID Único (ej. relampago)</label>
+                        <input
+                          type="text"
+                          placeholder="relampago"
+                          value={nuevoPlanDraft.id}
+                          onChange={(e) => setNuevoPlanDraft((prev) => ({ ...prev, id: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "") }))}
+                          className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-400 font-bold mb-1">Nombre del Plan</label>
+                        <input
+                          type="text"
+                          placeholder="Plan Relámpago"
+                          value={nuevoPlanDraft.nombre}
+                          onChange={(e) => setNuevoPlanDraft((prev) => ({ ...prev, nombre: e.target.value }))}
+                          className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-400 font-bold mb-1">Etiqueta Torneos / Cupo</label>
+                        <input
+                          type="text"
+                          value={nuevoPlanDraft.torneos}
+                          onChange={(e) => setNuevoPlanDraft((prev) => ({ ...prev, torneos: e.target.value }))}
+                          className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-400 font-bold mb-1">Descripción Comercial</label>
+                      <input
+                        type="text"
+                        placeholder="Ideal para torneos de fin de semana..."
+                        value={nuevoPlanDraft.descripcion}
+                        onChange={(e) => setNuevoPlanDraft((prev) => ({ ...prev, descripcion: e.target.value }))}
+                        className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                      <div>
+                        <label className="block text-[11px] text-slate-400 font-bold mb-1">Mensual ($)</label>
+                        <input type="number" value={nuevoPlanDraft.mensual} onChange={(e) => setNuevoPlanDraft((prev) => ({ ...prev, mensual: Number(e.target.value) }))} className="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono" />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-400 font-bold mb-1">Trimestral ($)</label>
+                        <input type="number" value={nuevoPlanDraft.trimestral} onChange={(e) => setNuevoPlanDraft((prev) => ({ ...prev, trimestral: Number(e.target.value) }))} className="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono" />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-400 font-bold mb-1">Máx. Torneos</label>
+                        <input type="number" value={nuevoPlanDraft.maxTorneos} onChange={(e) => setNuevoPlanDraft((prev) => ({ ...prev, maxTorneos: Number(e.target.value) }))} className="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono" />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-400 font-bold mb-1">Cupo Equipos</label>
+                        <input type="number" value={nuevoPlanDraft.cupoEquipos} onChange={(e) => setNuevoPlanDraft((prev) => ({ ...prev, cupoEquipos: Number(e.target.value) }))} className="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono" />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-400 font-bold mb-1">Nivel</label>
+                        <input type="number" value={nuevoPlanDraft.nivel} onChange={(e) => setNuevoPlanDraft((prev) => ({ ...prev, nivel: Number(e.target.value) }))} className="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono" />
+                      </div>
+                    </div>
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const cleanId = nuevoPlanDraft.id.trim();
+                          if (!cleanId || !nuevoPlanDraft.nombre.trim()) {
+                            alert("Ingresa un ID único y un nombre para el nuevo plan.");
+                            return;
+                          }
+                          if (catalogoPlanesForm.planes[cleanId]) {
+                            alert("Ya existe un plan con ese ID.");
+                            return;
+                          }
+                          setCatalogoPlanesForm((prev) => ({
+                            ...prev,
+                            planes: {
+                              ...prev.planes,
+                              [cleanId]: {
+                                id: cleanId,
+                                nombre: nuevoPlanDraft.nombre.trim(),
+                                torneos: nuevoPlanDraft.torneos.trim() || "1 torneo",
+                                descripcion: nuevoPlanDraft.descripcion.trim(),
+                                nivel: Number(nuevoPlanDraft.nivel) || 5,
+                                maxTorneos: Number(nuevoPlanDraft.maxTorneos) || 1,
+                                cupoEquipos: Number(nuevoPlanDraft.cupoEquipos) || 32,
+                                mensual: Number(nuevoPlanDraft.mensual) || 0,
+                                trimestral: Number(nuevoPlanDraft.trimestral) || 0,
+                                visible: true,
+                                incluidos: []
+                              }
+                            }
+                          }));
+                          setNuevoPlanDraft({ activo: false, id: "", nombre: "", torneos: "1 torneo (32 eq.)", descripcion: "", nivel: 5, maxTorneos: 2, cupoEquipos: 32, mensual: 49900, trimestral: 129000 });
+                        }}
+                        className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition"
+                      >
+                        ✓ Agregar Plan a la Lista
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  {["poc", "esencial", "cancha", "liga", "corporativo"].map((planKey) => {
-                    const p = catalogoPlanesForm.planes[planKey] || DEFAULT_CATALOGO_PLANES.planes[planKey];
+                  {Object.keys(catalogoPlanesForm.planes).map((planKey) => {
+                    const p = catalogoPlanesForm.planes[planKey];
+                    const esBase = ["poc", "esencial", "cancha", "liga", "corporativo"].includes(planKey);
+                    const esVisible = p.visible !== false;
                     return (
-                      <div key={planKey} className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-black uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                            ID: {planKey}
-                          </span>
-                          <span className="text-[11px] text-slate-500 font-mono">Nivel {p.nivel}</span>
+                      <div key={planKey} className={`p-5 rounded-2xl border space-y-3 transition ${esVisible ? "bg-slate-950 border-slate-800" : "bg-slate-950/40 border-slate-800/50 opacity-75"}`}>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-black uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                              ID: {planKey}
+                            </span>
+                            <span className="text-[11px] text-slate-500 font-mono">Nivel {p.nivel}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <label className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer select-none ${esVisible ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300" : "bg-slate-900 border-slate-700 text-slate-400"}`}>
+                              <input
+                                type="checkbox"
+                                checked={esVisible}
+                                onChange={(e) =>
+                                  setCatalogoPlanesForm((prev) => ({
+                                    ...prev,
+                                    planes: { ...prev.planes, [planKey]: { ...p, visible: e.target.checked } }
+                                  }))
+                                }
+                              />
+                              {esVisible ? "Visible en Portal" : "Oculto en Portal"}
+                            </label>
+                            {!esBase && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (confirm(`¿Eliminar el plan personalizado "${p.nombre}"?`)) {
+                                    const copia = { ...catalogoPlanesForm.planes };
+                                    delete copia[planKey];
+                                    setCatalogoPlanesForm((prev) => ({ ...prev, planes: copia }));
+                                  }
+                                }}
+                                className="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 text-[11px] font-bold"
+                              >
+                                Eliminar
+                              </button>
+                            )}
+                          </div>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2332,7 +2488,16 @@ export default function TorneosTS({
 
               <div className="space-y-4 pt-4 border-t border-slate-800">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <h3 className="text-sm font-black text-cyan-400 uppercase tracking-wider">2. Complementos / Add-ons Modulares</h3>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <h3 className="text-sm font-black text-cyan-400 uppercase tracking-wider">2. Complementos / Add-ons Modulares</h3>
+                    <button
+                      type="button"
+                      onClick={() => setNuevoAddonDraft((prev) => ({ ...prev, activo: !prev.activo }))}
+                      className="px-3.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-xs font-black transition"
+                    >
+                      {nuevoAddonDraft.activo ? "✕ Cancelar Nuevo Complemento" : "+ Crear Nuevo Complemento"}
+                    </button>
+                  </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-slate-400 font-bold">Servicio Setup Llave en Mano ($):</span>
                     <input
@@ -2346,68 +2511,184 @@ export default function TorneosTS({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {catalogoPlanesForm.addons.map((addon, idx) => (
-                    <div key={addon.id} className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-mono text-cyan-400 font-bold">{addon.id}</span>
+                {nuevoAddonDraft.activo && (
+                  <div className="p-5 rounded-2xl bg-cyan-950/20 border border-cyan-500/40 space-y-3">
+                    <div className="text-xs font-black text-cyan-300 uppercase">Nuevo Complemento / Add-on</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] text-slate-400 font-bold mb-1">ID Único (ej. votacionMvp)</label>
+                        <input
+                          type="text"
+                          placeholder="votacionMvp"
+                          value={nuevoAddonDraft.id}
+                          onChange={(e) => setNuevoAddonDraft((prev) => ({ ...prev, id: e.target.value.replace(/[^a-zA-Z0-9_]/g, "") }))}
+                          className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono"
+                        />
                       </div>
                       <div>
                         <label className="block text-[11px] text-slate-400 font-bold mb-1">Nombre Visible</label>
                         <input
                           type="text"
-                          value={addon.nombre || ""}
-                          onChange={(e) => {
-                            const copia = [...catalogoPlanesForm.addons];
-                            copia[idx] = { ...addon, nombre: e.target.value };
-                            setCatalogoPlanesForm((prev) => ({ ...prev, addons: copia }));
-                          }}
+                          placeholder="Votación Jugador del Partido (MVP)"
+                          value={nuevoAddonDraft.nombre}
+                          onChange={(e) => setNuevoAddonDraft((prev) => ({ ...prev, nombre: e.target.value }))}
                           className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
                         />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] text-slate-400 font-bold mb-1">Descripción / Beneficio</label>
-                        <input
-                          type="text"
-                          value={addon.descripcion || ""}
-                          onChange={(e) => {
-                            const copia = [...catalogoPlanesForm.addons];
-                            copia[idx] = { ...addon, descripcion: e.target.value };
-                            setCatalogoPlanesForm((prev) => ({ ...prev, addons: copia }));
-                          }}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
-                        />
-                      </div>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-[11px] text-slate-400 font-bold mb-1">Precio Mensual ($)</label>
-                          <input
-                            type="number"
-                            value={addon.mensual ?? 0}
-                            onChange={(e) => {
-                              const copia = [...catalogoPlanesForm.addons];
-                              copia[idx] = { ...addon, mensual: Number(e.target.value) };
-                              setCatalogoPlanesForm((prev) => ({ ...prev, addons: copia }));
-                            }}
-                            className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] text-slate-400 font-bold mb-1">Precio Trimestral ($)</label>
-                          <input
-                            type="number"
-                            value={addon.trimestral ?? 0}
-                            onChange={(e) => {
-                              const copia = [...catalogoPlanesForm.addons];
-                              copia[idx] = { ...addon, trimestral: Number(e.target.value) };
-                              setCatalogoPlanesForm((prev) => ({ ...prev, addons: copia }));
-                            }}
-                            className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono"
-                          />
-                        </div>
                       </div>
                     </div>
-                  ))}
+                    <div>
+                      <label className="block text-[11px] text-slate-400 font-bold mb-1">Descripción / Beneficio</label>
+                      <input
+                        type="text"
+                        placeholder="Permite que los hinchas elijan la figura de cada encuentro..."
+                        value={nuevoAddonDraft.descripcion}
+                        onChange={(e) => setNuevoAddonDraft((prev) => ({ ...prev, descripcion: e.target.value }))}
+                        className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] text-slate-400 font-bold mb-1">Precio Mensual ($)</label>
+                        <input type="number" value={nuevoAddonDraft.mensual} onChange={(e) => setNuevoAddonDraft((prev) => ({ ...prev, mensual: Number(e.target.value) }))} className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono" />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-400 font-bold mb-1">Precio Trimestral ($)</label>
+                        <input type="number" value={nuevoAddonDraft.trimestral} onChange={(e) => setNuevoAddonDraft((prev) => ({ ...prev, trimestral: Number(e.target.value) }))} className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono" />
+                      </div>
+                    </div>
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const cleanId = nuevoAddonDraft.id.trim();
+                          if (!cleanId || !nuevoAddonDraft.nombre.trim()) {
+                            alert("Ingresa un ID único y un nombre para el nuevo complemento.");
+                            return;
+                          }
+                          if (catalogoPlanesForm.addons.some((a) => a.id === cleanId)) {
+                            alert("Ya existe un complemento con ese ID.");
+                            return;
+                          }
+                          setCatalogoPlanesForm((prev) => ({
+                            ...prev,
+                            addons: [
+                              ...prev.addons,
+                              {
+                                id: cleanId,
+                                nombre: nuevoAddonDraft.nombre.trim(),
+                                descripcion: nuevoAddonDraft.descripcion.trim(),
+                                mensual: Number(nuevoAddonDraft.mensual) || 0,
+                                trimestral: Number(nuevoAddonDraft.trimestral) || 0,
+                                visible: true
+                              }
+                            ]
+                          }));
+                          setNuevoAddonDraft({ activo: false, id: "", nombre: "", descripcion: "", mensual: 12900, trimestral: 32900 });
+                        }}
+                        className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs transition"
+                      >
+                        ✓ Agregar Complemento a la Lista
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {catalogoPlanesForm.addons.map((addon, idx) => {
+                    const esBaseAddon = ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "ampliacion64", "publicidadPropia"].includes(addon.id);
+                    const esVisibleAddon = addon.visible !== false;
+                    return (
+                      <div key={addon.id} className={`p-4 rounded-2xl border space-y-3 transition ${esVisibleAddon ? "bg-slate-950 border-slate-800" : "bg-slate-950/40 border-slate-800/50 opacity-75"}`}>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[11px] font-mono text-cyan-400 font-bold">{addon.id}</span>
+                          <div className="flex items-center gap-2">
+                            <label className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer select-none ${esVisibleAddon ? "bg-cyan-500/15 border-cyan-500/40 text-cyan-300" : "bg-slate-900 border-slate-700 text-slate-400"}`}>
+                              <input
+                                type="checkbox"
+                                checked={esVisibleAddon}
+                                onChange={(e) => {
+                                  const copia = [...catalogoPlanesForm.addons];
+                                  copia[idx] = { ...addon, visible: e.target.checked };
+                                  setCatalogoPlanesForm((prev) => ({ ...prev, addons: copia }));
+                                }}
+                              />
+                              {esVisibleAddon ? "Visible en Portal" : "Oculto en Portal"}
+                            </label>
+                            {!esBaseAddon && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (confirm(`¿Eliminar el complemento "${addon.nombre}"?`)) {
+                                    setCatalogoPlanesForm((prev) => ({
+                                      ...prev,
+                                      addons: prev.addons.filter((_, i) => i !== idx)
+                                    }));
+                                  }
+                                }}
+                                className="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 text-[11px] font-bold"
+                              >
+                                Eliminar
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] text-slate-400 font-bold mb-1">Nombre Visible</label>
+                          <input
+                            type="text"
+                            value={addon.nombre || ""}
+                            onChange={(e) => {
+                              const copia = [...catalogoPlanesForm.addons];
+                              copia[idx] = { ...addon, nombre: e.target.value };
+                              setCatalogoPlanesForm((prev) => ({ ...prev, addons: copia }));
+                            }}
+                            className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] text-slate-400 font-bold mb-1">Descripción / Beneficio</label>
+                          <input
+                            type="text"
+                            value={addon.descripcion || ""}
+                            onChange={(e) => {
+                              const copia = [...catalogoPlanesForm.addons];
+                              copia[idx] = { ...addon, descripcion: e.target.value };
+                              setCatalogoPlanesForm((prev) => ({ ...prev, addons: copia }));
+                            }}
+                            className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-[11px] text-slate-400 font-bold mb-1">Precio Mensual ($)</label>
+                            <input
+                              type="number"
+                              value={addon.mensual ?? 0}
+                              onChange={(e) => {
+                                const copia = [...catalogoPlanesForm.addons];
+                                copia[idx] = { ...addon, mensual: Number(e.target.value) };
+                                setCatalogoPlanesForm((prev) => ({ ...prev, addons: copia }));
+                              }}
+                              className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] text-slate-400 font-bold mb-1">Precio Trimestral ($)</label>
+                            <input
+                              type="number"
+                              value={addon.trimestral ?? 0}
+                              onChange={(e) => {
+                                const copia = [...catalogoPlanesForm.addons];
+                                copia[idx] = { ...addon, trimestral: Number(e.target.value) };
+                                setCatalogoPlanesForm((prev) => ({ ...prev, addons: copia }));
+                              }}
+                              className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
