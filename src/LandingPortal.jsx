@@ -1499,7 +1499,6 @@ export default function LandingPortal({
       )}
 
       {/* PIE DE PÁGINA GLOBAL: TEKCELLCOM SOLUTIONS + COPYRIGHT 2026 */}
-      )}
 
       <footer className="mt-auto border-t border-slate-800/80 bg-slate-950 py-8 px-4 text-xs text-slate-400">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
@@ -1525,7 +1524,6 @@ export default function LandingPortal({
           </div>
         </div>
       </footer>
-      )}
 
       {/* Modal Portal de Autenticación de Organizador */}
       {showLoginOrgModal && (
@@ -1729,6 +1727,8 @@ export default function LandingPortal({
             </form>
           </div>
         </div>
-      )
+      )}
+
     </div>
   );
+}
