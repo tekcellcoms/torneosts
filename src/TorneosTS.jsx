@@ -4799,7 +4799,7 @@ export default function TorneosTS({
                             <th className="py-2.5 px-4">#</th>
                             <th className="py-2.5 px-4">Equipo</th>
                             <th className="py-2.5 px-3 text-center">🟨 Amarillas</th>
-                            <th className="py-2.5 px-3 text-center">🟦 Azules</th>
+                            {torneo.configuracionDeportiva?.modalidadFutbol !== "futbol_11" && <th className="py-2.5 px-3 text-center">🟦 Azules</th>}
                             <th className="py-2.5 px-3 text-center">🟥 Rojas</th>
                             <th className="py-2.5 px-3 text-center">W</th>
                             <th className="py-2.5 px-4 text-right">Pts Castigo</th>
@@ -4818,7 +4818,7 @@ export default function TorneosTS({
                                 )}
                               </td>
                               <td className="py-2.5 px-3 text-center font-mono text-amber-300">{fp.amarillas}</td>
-                              <td className="py-2.5 px-3 text-center font-mono text-cyan-300">{fp.azules}</td>
+                              {torneo.configuracionDeportiva?.modalidadFutbol !== "futbol_11" && <td className="py-2.5 px-3 text-center font-mono text-cyan-300">{fp.azules}</td>}
                               <td className="py-2.5 px-3 text-center font-mono text-red-400">{fp.rojas}</td>
                               <td className="py-2.5 px-3 text-center font-mono text-slate-300">{fp.derrotasW}</td>
                               <td className="py-2.5 px-4 text-right font-mono font-black text-emerald-400">
@@ -5044,7 +5044,7 @@ export default function TorneosTS({
           (p.eventos || []).forEach((ev) => {
             if (ev.equipoId === eq.id) {
               if (ev.tipo === "amarilla") tarjetasAutoPartidosMonto += tarifas.multaAmarilla;
-              else if (ev.tipo === "azul") tarjetasAutoPartidosMonto += tarifas.multaAzul;
+              else if (ev.tipo === "azul" && torneo.configuracionDeportiva?.modalidadFutbol !== "futbol_11") tarjetasAutoPartidosMonto += tarifas.multaAzul;
               else if (ev.tipo === "roja") tarjetasAutoPartidosMonto += tarifas.multaRoja;
             }
           });
@@ -5239,7 +5239,8 @@ export default function TorneosTS({
                           className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono disabled:opacity-40"
                         />
                       </div>
-                      <div>
+                      {torneo.configuracionDeportiva?.modalidadFutbol !== "futbol_11" && (
+<div>
                         <label className="block text-cyan-400 mb-1">Multa Azul ($)</label>
                         <input
                           type="number"
@@ -5249,6 +5250,7 @@ export default function TorneosTS({
                           className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono disabled:opacity-40"
                         />
                       </div>
+)}
                       <div>
                         <label className="block text-red-400 mb-1">Multa Roja ($)</label>
                         <input
@@ -5396,7 +5398,8 @@ export default function TorneosTS({
                                       >
                                         + Amarilla
                                       </button>
-                                      <button
+                                      {torneo.configuracionDeportiva?.modalidadFutbol !== "futbol_11" && (
+<button
                                         type="button"
                                         onClick={() =>
                                           registrarCargoRapido(eq.id, "tarjeta_azul", tarifas.multaAzul, "Tarjeta Azul")
@@ -5405,6 +5408,7 @@ export default function TorneosTS({
                                       >
                                         + Azul
                                       </button>
+)}
                                       <button
                                         type="button"
                                         onClick={() =>
@@ -6459,7 +6463,200 @@ export default function TorneosTS({
                 </div>
                 </div>
 
-              {/* Transmisión en Vivo */}
+              {/* Reglamento Disciplinario y Sanciones */}
+          {(() => {
+            const esFutbol11 = torneo.configuracionDeportiva?.modalidadFutbol === "futbol_11";
+            const rd = {
+              amarillasParaSuspension: 3,
+              fechasPorAmarillas: 1,
+              azulesParaSuspension: 2,
+              fechasPorAzules: 1,
+              fechasPorRoja: 1,
+              maxDerrotasW: 2,
+              puntosAmarilla: 1,
+              puntosAzul: 2,
+              puntosRoja: 3,
+              puntosW: 5,
+              ...(torneo.reglasDisciplina || {})
+            };
+            const actualizarReglaDisc = (campo, valor) => {
+              guardarTorneo({
+                ...torneo,
+                reglasDisciplina: {
+                  ...rd,
+                  [campo]: Math.max(0, Number(valor) || 0)
+                }
+              });
+            };
+
+            return (
+              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-black text-white text-sm">
+                      ⚖️ Reglamento Disciplinario, Tarjetas y Suspensiones
+                    </h3>
+                    <p className="text-xs text-slate-400">
+                      Configura las fechas de suspensión automática y los puntos de castigo para el Ranking Fair Play.
+                    </p>
+                  </div>
+                  <span
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                      esFutbol11
+                        ? "bg-slate-800 border-slate-700 text-slate-300"
+                        : "bg-cyan-500/15 border-cyan-500/30 text-cyan-300"
+                    }`}
+                  >
+                    {esFutbol11
+                      ? "Modalidad Fútbol 11 · Tarjeta Azul deshabilitada"
+                      : "Tarjeta Azul habilitada para esta modalidad"}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                  <div>
+                    <label className="block text-amber-300 font-bold mb-1">
+                      🟨 Amarillas para suspensión
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={20}
+                      value={rd.amarillasParaSuspension}
+                      onChange={(e) => actualizarReglaDisc("amarillasParaSuspension", e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-amber-300 font-bold mb-1">
+                      🟨 Fechas sanción por amarillas
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={10}
+                      value={rd.fechasPorAmarillas}
+                      onChange={(e) => actualizarReglaDisc("fechasPorAmarillas", e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                    />
+                  </div>
+
+                  {!esFutbol11 && (
+                    <>
+                      <div>
+                        <label className="block text-cyan-300 font-bold mb-1">
+                          🟦 Azules para suspensión
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={20}
+                          value={rd.azulesParaSuspension}
+                          onChange={(e) => actualizarReglaDisc("azulesParaSuspension", e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-cyan-300 font-bold mb-1">
+                          🟦 Fechas sanción por azules
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={10}
+                          value={rd.fechasPorAzules}
+                          onChange={(e) => actualizarReglaDisc("fechasPorAzules", e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  <div>
+                    <label className="block text-rose-400 font-bold mb-1">
+                      🟥 Fechas sanción Roja directa
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={20}
+                      value={rd.fechasPorRoja}
+                      onChange={(e) => actualizarReglaDisc("fechasPorRoja", e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-300 font-bold mb-1">
+                      🚫 Máx. derrotas por W (descalif.)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={10}
+                      value={rd.maxDerrotasW}
+                      onChange={(e) => actualizarReglaDisc("maxDerrotasW", e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-slate-800/80">
+                  <p className="text-[11px] font-bold text-slate-400 mb-2">
+                    Puntos negativos para Ranking Juego Limpio (Fair Play):
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                    <div>
+                      <label className="block text-slate-400 mb-1">Pts. Amarilla</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={rd.puntosAmarilla}
+                        onChange={(e) => actualizarReglaDisc("puntosAmarilla", e.target.value)}
+                        className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                      />
+                    </div>
+                    {!esFutbol11 && (
+                      <div>
+                        <label className="block text-slate-400 mb-1">Pts. Azul</label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={rd.puntosAzul}
+                          onChange={(e) => actualizarReglaDisc("puntosAzul", e.target.value)}
+                          className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                        />
+                      </div>
+                    )}
+                    <div>
+                      <label className="block text-slate-400 mb-1">Pts. Roja</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={rd.puntosRoja}
+                        onChange={(e) => actualizarReglaDisc("puntosRoja", e.target.value)}
+                        className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-slate-400 mb-1">Pts. Derrota W</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={rd.puntosW}
+                        onChange={(e) => actualizarReglaDisc("puntosW", e.target.value)}
+                        className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Transmisión en Vivo */}
               <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
                 <h3 className="font-black text-white text-sm">Transmisión en Vivo (YouTube / Facebook / Twitch / Kick)</h3>
                 <label className="flex items-center gap-2 text-xs font-bold text-slate-200">
@@ -6910,7 +7107,7 @@ export default function TorneosTS({
                       >
                         <option value="gol">⚽ Gol</option>
                         <option value="amarilla">🟨 Amarilla</option>
-                        <option value="azul">🟦 Azul</option>
+                        {torneo.configuracionDeportiva?.modalidadFutbol !== "futbol_11" && <option value="azul">🟦 Azul</option>}
                         <option value="roja">🟥 Roja</option>
                       </select>
 

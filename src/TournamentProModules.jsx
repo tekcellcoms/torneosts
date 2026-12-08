@@ -216,7 +216,7 @@ export function calcularDisciplinaYEstadisticas(torneo) {
           }
         }
       }
-      if (ev.tipo === "azul") {
+      if (ev.tipo === "azul" && torneo?.configuracionDeportiva?.modalidadFutbol !== "futbol_11") {
         if (eqFp) {
           eqFp.azules += 1;
           eqFp.puntosNegativos += Number(reglasDisc.puntosAzul || 2);
