@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { arrayUnion, collection, deleteDoc, doc, increment, onSnapshot, setDoc } from "firebase/firestore";
+import { arrayUnion, collection, deleteDoc, doc, increment, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { db, uploadMediaToCloudinary } from "./firebase";
 import {
   Trophy,
