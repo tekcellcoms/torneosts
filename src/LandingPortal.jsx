@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { collection, doc, onSnapshot, setDoc } from "firebase/firestore";
+import { collection, doc, onSnapshot, setDoc, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "./firebase";
 import {
   Trophy,
@@ -62,6 +62,33 @@ export default function LandingPortal({
   const [loginOrgForm, setLoginOrgForm] = useState({ celular: "", pin: "" });
   const [misTorneosLogin, setMisTorneosLogin] = useState(null);
   const [creando, setCreando] = useState(false);
+  const [sesionOrganizador, setSesionOrganizador] = useState(null);
+  const [planDestinoSel, setPlanDestinoSel] = useState("cancha");
+  const [addonsSolicitados, setAddonsSolicitados] = useState({
+    tesoreria: false,
+    juegoLimpio: true,
+    carneQR: false,
+    estadisticasPro: true,
+    publicidadPropia: false
+  });
+  const [confirmarDowngradeOrg, setConfirmarDowngradeOrg] = useState(false);
+  const [enviandoSolicitudPlan, setEnviandoSolicitudPlan] = useState(false);
+  const [solicitudesEnviadasOrg, setSolicitudesEnviadasOrg] = useState([]);
+
+  const CATALOGO_PLANES_ORG = {
+    esencial: { id: "esencial", nombre: "Plan Esencial", nivel: 1, maxTorneos: 1, cupoEquipos: 32, mensual: 39900, incluidos: [] },
+    cancha: { id: "cancha", nombre: "Plan Cancha", nivel: 2, maxTorneos: 3, cupoEquipos: 32, mensual: 69900, incluidos: ["juegoLimpio", "estadisticasPro"] },
+    liga: { id: "liga", nombre: "Plan Liga", nivel: 3, maxTorneos: 6, cupoEquipos: 64, mensual: 119900, incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "publicidadPropia"] },
+    corporativo: { id: "corporativo", nombre: "Plan Corporativo", nivel: 4, maxTorneos: 99, cupoEquipos: 128, mensual: 199900, incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "publicidadPropia"] }
+  };
+
+  const CATALOGO_ADDONS_ORG = [
+    { id: "tesoreria", label: "Tesorería Pro", precio: 25000 },
+    { id: "juegoLimpio", label: "Juego Limpio y Disciplina", precio: 15000 },
+    { id: "carneQR", label: "Carné Digital QR", precio: 20000 },
+    { id: "estadisticasPro", label: "Estadísticas Pro", precio: 15000 },
+    { id: "publicidadPropia", label: "Publicidad Propia", precio: 20000 }
+  ];
   const [contactForm, setContactForm] = useState({
     nombre: "",
     celular: "",
@@ -189,23 +216,34 @@ export default function LandingPortal({
       return celLimpio && celT === celLimpio && (t.pinAdmin || "2026") === pinIngresado;
     });
 
-    if (torneosCoincidentes.length === 1) {
-      const target = torneosCoincidentes[0];
-      sessionStorage.setItem(`torneosts_auth_${target.slug}`, "true");
-      setShowLoginOrgModal(false);
-      onOpenTournament(target.slug);
-    } else if (torneosCoincidentes.length > 1) {
+    if (torneosCoincidentes.length > 0 || orgMatch) {
       torneosCoincidentes.forEach((t) => sessionStorage.setItem(`torneosts_auth_${t.slug}`, "true"));
-      setMisTorneosLogin(torneosCoincidentes);
-    } else if (orgMatch) {
-      alert(`Bienvenido ${orgMatch.nombre}. Aún no tienes torneos asignados; puedes crear tu torneo ahora.`);
+      const torneoRef = torneosCoincidentes[0] || null;
+      const planBaseActual = torneoRef?.suscripcion?.plan || "esencial";
+      const planNormalizado = CATALOGO_PLANES_ORG[planBaseActual] ? planBaseActual : "esencial";
+      const modActivos = torneoRef?.reglasJuego?.modulosActivos || {};
+
+      setSesionOrganizador({
+        nombre: orgMatch?.nombre || torneoRef?.identidad?.organizador || "Organizador",
+        celular: celLimpio || (torneoRef?.identidad?.celularContacto || "").replace(/\D/g, ""),
+        torneos: torneosCoincidentes,
+        planActualId: planNormalizado
+      });
+      setPlanDestinoSel(planNormalizado);
+      setAddonsSolicitados({
+        tesoreria: !!modActivos.tesoreria,
+        juegoLimpio: !!modActivos.juegoLimpio,
+        carneQR: !!(modActivos.carneDigitalQR || modActivos.carneQR),
+        estadisticasPro: !!modActivos.estadisticasPro,
+        publicidadPropia: !!modActivos.publicidadPropia
+      });
+      setConfirmarDowngradeOrg(false);
       setShowLoginOrgModal(false);
-      setShowPocModal(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
       alert("Usuario/Celular o PIN incorrectos.");
     }
   };
-
   const torneosEnVivo = torneos.filter((t) => t.transmisionEnVivo?.activa && t.suscripcion?.estado === "activo");
   const torneosFiltrados = torneos.filter((t) => {
     if (t.suscripcion?.estado === "pendiente_autorizacion") return false;
@@ -963,7 +1001,325 @@ export default function LandingPortal({
       {/* ===================================================================== */}
       {/* VISTA PRINCIPAL (INICIO): HERO + VITRINA DE TORNEOS ACTIVOS           */}
       {/* ===================================================================== */}
-      {vistaActual === "inicio" && (
+            {sesionOrganizador && (
+        <section className="max-w-6xl mx-auto w-full px-4 py-10 space-y-8 flex-1">
+          {(() => {
+            const planActual = CATALOGO_PLANES_ORG[sesionOrganizador.planActualId] || CATALOGO_PLANES_ORG.esencial;
+            const planDestino = CATALOGO_PLANES_ORG[planDestinoSel] || planActual;
+            const addonsEfectivos = CATALOGO_ADDONS_ORG.filter(
+              (a) => planDestino.incluidos.includes(a.id) || !!addonsSolicitados[a.id]
+            );
+            const costoComboActual =
+              planDestino.mensual +
+              CATALOGO_ADDONS_ORG.reduce((sum, a) => {
+                if (planDestino.incluidos.includes(a.id)) return sum;
+                return sum + (addonsSolicitados[a.id] ? a.precio : 0);
+              }, 0);
+
+            const sugerenciaPlanSuperior = Object.values(CATALOGO_PLANES_ORG).find(
+              (p) =>
+                p.nivel > planDestino.nivel &&
+                addonsEfectivos.every((act) => p.incluidos.includes(act.id)) &&
+                p.mensual < costoComboActual
+            );
+
+            const modulosActuales = CATALOGO_ADDONS_ORG.filter((a) => {
+              const refT = sesionOrganizador.torneos?.[0];
+              const m = refT?.reglasJuego?.modulosActivos || {};
+              return planActual.incluidos.includes(a.id) || !!m[a.id] || (a.id === "carneQR" && !!m.carneDigitalQR);
+            });
+
+            const ganados = addonsEfectivos.filter((a) => !modulosActuales.some((m) => m.id === a.id));
+            const perdidos = modulosActuales.filter((m) => !addonsEfectivos.some((a) => a.id === m.id));
+            const esDowngrade =
+              planDestino.nivel < planActual.nivel ||
+              planDestino.cupoEquipos < planActual.cupoEquipos ||
+              perdidos.length > 0;
+
+            const handleEnviarSolicitudPlan = async () => {
+              if (esDowngrade && !confirmarDowngradeOrg) {
+                alert("Debes marcar la confirmación de que entiendes los módulos y capacidades que pierdes o congelas al bajar de plan.");
+                return;
+              }
+              setEnviandoSolicitudPlan(true);
+              try {
+                const payload = {
+                  organizadorNombre: sesionOrganizador.nombre,
+                  celular: sesionOrganizador.celular,
+                  torneosSlugs: (sesionOrganizador.torneos || []).map((t) => t.slug),
+                  planActual: planActual.id,
+                  planSolicitado: planDestino.id,
+                  cupoSolicitado: planDestino.cupoEquipos,
+                  complementosSolicitados: addonsEfectivos.map((a) => a.id),
+                  esDowngrade,
+                  modulosPerdidos: perdidos.map((p) => p.label),
+                  modulosGanados: ganados.map((g) => g.label),
+                  estado: "pendiente_aprobacion",
+                  creadoEn: new Date().toISOString(),
+                  timestamp: serverTimestamp()
+                };
+                await addDoc(collection(db, "solicitudes_plan"), payload);
+                setSolicitudesEnviadasOrg((prev) => [payload, ...prev]);
+                alert(
+                  `Solicitud enviada para aprobación del Master Admin.\n\nPlan solicitado: ${planDestino.nombre}\nEstado: Pendiente de aprobación.`
+                );
+              } catch (err) {
+                alert("No se pudo enviar la solicitud: " + err.message);
+              } finally {
+                setEnviandoSolicitudPlan(false);
+              }
+            };
+
+            return (
+              <>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-6">
+                  <div>
+                    <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-black uppercase">
+                      Panel del Organizador · {sesionOrganizador.nombre}
+                    </span>
+                    <h1 className="text-2xl sm:text-3xl font-black text-white mt-2">
+                      Mis Torneos y Gestión de Plan
+                    </h1>
+                    <p className="text-xs text-slate-400 mt-1">
+                      Celular: {sesionOrganizador.celular} · Plan actual: <strong className="text-emerald-400">{planActual.nombre}</strong> (hasta {planActual.maxTorneos} torneos · {planActual.cupoEquipos} equipos)
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSesionOrganizador(null)}
+                    className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 self-start"
+                  >
+                    ← Volver al Portal
+                  </button>
+                </div>
+
+                <div className="space-y-3">
+                  <h2 className="text-lg font-black text-white">Tus Torneos ({sesionOrganizador.torneos.length})</h2>
+                  {sesionOrganizador.torneos.length === 0 ? (
+                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-6 text-sm text-slate-300 flex items-center justify-between gap-4">
+                      <span>Aún no tienes torneos creados con este número.</span>
+                      <button
+                        type="button"
+                        onClick={() => setShowPocModal(true)}
+                        className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs"
+                      >
+                        Solicitar PoC Inicial
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {sesionOrganizador.torneos.map((t) => (
+                        <div key={t.slug} className="rounded-2xl bg-slate-900 border border-slate-800 p-5 flex flex-col justify-between gap-4">
+                          <div>
+                            <div className="flex items-center justify-between text-[11px] font-bold mb-2">
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 uppercase">
+                                {t.suscripcion?.estado || "activo"}
+                              </span>
+                              <span className="text-slate-400">?torneo={t.slug}</span>
+                            </div>
+                            <h3 className="text-base font-black text-white">{t.identidad?.nombreTorneo}</h3>
+                            <p className="text-xs text-slate-400 mt-1">
+                              {(t.equipos || []).length} equipos · Plan: {(t.suscripcion?.plan || planActual.id).toUpperCase()}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onOpenTournament(t.slug)}
+                            className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition"
+                          >
+                            Administrar Torneo →
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6 sm:p-8 space-y-6">
+                  <div>
+                    <h2 className="text-xl font-black text-white">Solicitar Cambio de Plan o Complementos</h2>
+                    <p className="text-xs text-slate-400 mt-1">
+                      La opción PoC no está disponible en cambios de plan para cuentas activas (solo la habilita Master Admin). Todo cambio envía una solicitud para aprobación del Master Admin.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {Object.values(CATALOGO_PLANES_ORG).map((p) => {
+                      const activo = planDestinoSel === p.id;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => {
+                            setPlanDestinoSel(p.id);
+                            setConfirmarDowngradeOrg(false);
+                          }}
+                          className={`p-4 rounded-2xl border text-left transition ${
+                            activo
+                              ? "bg-emerald-500/15 border-emerald-500 text-white"
+                              : "bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700"
+                          }`}
+                        >
+                          <div className="font-black text-sm">{p.nombre}</div>
+                          <div className="text-[11px] text-slate-400 mt-0.5">
+                            Hasta {p.maxTorneos} torneos · {p.cupoEquipos} eq.
+                          </div>
+                          <div className="text-xs font-mono font-bold text-emerald-400 mt-2">
+                            ${p.mensual.toLocaleString("es-CO")} / mes
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="text-xs font-bold text-slate-300">Complementos modulares:</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                      {CATALOGO_ADDONS_ORG.map((addon) => {
+                        const incluidoEnPlan = planDestino.incluidos.includes(addon.id);
+                        const marcado = incluidoEnPlan || !!addonsSolicitados[addon.id];
+                        return (
+                          <label
+                            key={addon.id}
+                            className={`flex items-center justify-between gap-2 p-3 rounded-xl border text-xs cursor-pointer ${
+                              marcado
+                                ? "bg-slate-950 border-emerald-500/40 text-white"
+                                : "bg-slate-950/60 border-slate-800 text-slate-400"
+                            }`}
+                          >
+                            <span className="inline-flex items-center gap-2 font-bold">
+                              <input
+                                type="checkbox"
+                                checked={marcado}
+                                disabled={incluidoEnPlan}
+                                onChange={(e) => {
+                                  setAddonsSolicitados((prev) => ({ ...prev, [addon.id]: e.target.checked }));
+                                  setConfirmarDowngradeOrg(false);
+                                }}
+                              />
+                              {addon.label}
+                            </span>
+                            <span className="text-[11px] font-mono text-emerald-400">
+                              {incluidoEnPlan ? "Incluido" : `+$${addon.precio.toLocaleString("es-CO")}`}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {sugerenciaPlanSuperior && (
+                    <div className="rounded-2xl bg-cyan-500/10 border border-cyan-500/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="text-xs text-cyan-100">
+                        <strong className="text-cyan-300 block text-sm">
+                          💡 Opción más económica recomendada: {sugerenciaPlanSuperior.nombre}
+                        </strong>
+                        Sumar complementos aparte te cuesta <strong>${costoComboActual.toLocaleString("es-CO")}/mes</strong>, mientras que{" "}
+                        <strong>{sugerenciaPlanSuperior.nombre}</strong> ya los incluye todos y te da mayor capacidad por{" "}
+                        <strong>${sugerenciaPlanSuperior.mensual.toLocaleString("es-CO")}/mes</strong>.
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPlanDestinoSel(sugerenciaPlanSuperior.id);
+                          setConfirmarDowngradeOrg(false);
+                        }}
+                        className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-xs shrink-0"
+                      >
+                        Elegir {sugerenciaPlanSuperior.nombre}
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 p-4">
+                      <div className="font-black text-emerald-400 mb-1.5">✅ Lo que adquieres al subir / activar</div>
+                      {ganados.length > 0 || planDestino.nivel > planActual.nivel ? (
+                        <ul className="space-y-1 text-emerald-100 list-disc pl-4">
+                          {planDestino.maxTorneos > planActual.maxTorneos && (
+                            <li>Capacidad de hasta {planDestino.maxTorneos} torneos activos ({planDestino.cupoEquipos} equipos).</li>
+                          )}
+                          {ganados.map((g) => (
+                            <li key={g.id}>{g.label}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-slate-300">Mantienes tu nivel y complementos actuales.</p>
+                      )}
+                    </div>
+
+                    <div
+                      className={`rounded-2xl p-4 border ${
+                        esDowngrade
+                          ? "bg-red-500/15 border-red-500/50 text-red-100"
+                          : "bg-slate-950 border-slate-800 text-slate-300"
+                      }`}
+                    >
+                      <div className={`font-black mb-1.5 ${esDowngrade ? "text-red-400 text-sm" : "text-slate-200"}`}>
+                        {esDowngrade ? "⚠️ ADVERTENCIA: Lo que PIERDES o CONGELAS al bajar de plan" : "Impacto de reducción"}
+                      </div>
+                      {esDowngrade ? (
+                        <div className="space-y-2">
+                          <ul className="space-y-1 list-disc pl-4">
+                            {planDestino.maxTorneos < planActual.maxTorneos && (
+                              <li>Límite de torneos baja de <strong>{planActual.maxTorneos}</strong> a <strong>{planDestino.maxTorneos}</strong>.</li>
+                            )}
+                            {planDestino.cupoEquipos < planActual.cupoEquipos && (
+                              <li>Cupo por torneo baja de <strong>{planActual.cupoEquipos}</strong> a <strong>{planDestino.cupoEquipos}</strong> equipos.</li>
+                            )}
+                            {perdidos.map((p) => (
+                              <li key={p.id}>
+                                Pierdes/congelas <strong>{p.label}</strong> (los registros históricos no se borran, pero el módulo deja de operar en vivo).
+                              </li>
+                            ))}
+                          </ul>
+                          <label className="flex items-center gap-2 pt-2 font-bold text-amber-300 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={confirmarDowngradeOrg}
+                              onChange={(e) => setConfirmarDowngradeOrg(e.target.checked)}
+                            />
+                            Confirmo que entiendo lo que pierdo o congelo al bajar de plan.
+                          </label>
+                        </div>
+                      ) : (
+                        <p className="text-slate-400">No pierdes complementos ni reduces capacidad con esta selección.</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-slate-800">
+                    <div className="text-sm font-black text-white">
+                      Total estimado: <span className="text-emerald-400 font-mono">${costoComboActual.toLocaleString("es-CO")} / mes</span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={enviandoSolicitudPlan}
+                      onClick={handleEnviarSolicitudPlan}
+                      className="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition disabled:opacity-50"
+                    >
+                      {enviandoSolicitudPlan ? "Enviando solicitud..." : "Enviar Solicitud de Cambio a Master Admin →"}
+                    </button>
+                  </div>
+
+                  {solicitudesEnviadasOrg.length > 0 && (
+                    <div className="rounded-2xl bg-slate-950 border border-slate-800 p-4 text-xs space-y-1">
+                      <div className="font-black text-emerald-400">Solicitudes enviadas en esta sesión:</div>
+                      {solicitudesEnviadasOrg.map((s, idx) => (
+                        <div key={idx} className="text-slate-300">
+                          • {s.planActual.toUpperCase()} → <strong>{s.planSolicitado.toUpperCase()}</strong> ({s.estado})
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            );
+          })()}
+        </section>
+      )
+
+      {!sesionOrganizador && vistaActual === "inicio" && ('
         <>
           <section className="relative overflow-hidden border-b border-slate-800/80 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950">
             <div className="max-w-7xl mx-auto px-4 py-14 md:py-20 text-center">
@@ -1143,6 +1499,8 @@ export default function LandingPortal({
       )}
 
       {/* PIE DE PÁGINA GLOBAL: TEKCELLCOM SOLUTIONS + COPYRIGHT 2026 */}
+      )}
+
       <footer className="mt-auto border-t border-slate-800/80 bg-slate-950 py-8 px-4 text-xs text-slate-400">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
           <div>

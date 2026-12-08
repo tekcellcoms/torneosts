@@ -388,6 +388,7 @@ export default function TorneosTS({
     () => sessionStorage.getItem("torneosts_master_auth") === "true"
   );
   const [masterCreds, setMasterCreds] = useState({ usuario: "admin", clave: "TorneosTS2026*" });
+  const [solicitudesPlanMaster, setSolicitudesPlanMaster] = useState([]);
   const [analiticaPortal, setAnaliticaPortal] = useState({ visitasPortada: 0, visitasPorTorneo: {}, logsAcceso: [] });
   const [downgradePendiente, setDowngradePendiente] = useState(null);
   const [confirmarDowngradeCheck, setConfirmarDowngradeCheck] = useState(false);
@@ -563,6 +564,13 @@ export default function TorneosTS({
       }
     });
 
+    const unsubSolicitudesPlan = onSnapshot(collection(db, "solicitudes_plan"), (snap) => {
+      const lista = [];
+      snap.forEach((d) => lista.push({ id: d.id, ...d.data() }));
+      lista.sort((a, b) => (b.creadoEn || "").localeCompare(a.creadoEn || ""));
+      setSolicitudesPlanMaster(lista);
+    });
+
     const unsubCreds = onSnapshot(doc(db, "configuracion_web", "master_auth"), (snap) => {
       if (snap.exists() && snap.data().usuario && snap.data().clave) {
         setMasterCreds({ usuario: snap.data().usuario, clave: snap.data().clave });
@@ -625,6 +633,7 @@ export default function TorneosTS({
       unsubAnalitica();
       unsub();
       unsubCreds();
+      unsubSolicitudesPlan();
       unsubContactoMaster();
       unsubOrgs();
       unsubAll();
@@ -1228,6 +1237,7 @@ export default function TorneosTS({
             { id: "tesoreria_saas", label: "Tesorería Plataforma" },
             { id: "marketing", label: "Pop-ups y Pauta" },
             { id: "analitica_master", label: "Estadísticas y Accesos" },
+            { id: "solicitudes_plan_master", label: `Solicitudes Plan (${solicitudesPlanMaster.filter((s) => s.estado === "pendiente_aprobacion").length})` },
             { id: "contacto_master", label: "Contacto y Redes Master" },
             { id: "seguridad_master", label: "Usuario y Clave Master" }
           ].map((tItem) => (
