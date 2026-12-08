@@ -389,6 +389,26 @@ export default function TorneosTS({
   );
   const [masterCreds, setMasterCreds] = useState({ usuario: "admin", clave: "TorneosTS2026*" });
   const [solicitudesPlanMaster, setSolicitudesPlanMaster] = useState([]);
+  const DEFAULT_CATALOGO_PLANES = {
+    planes: {
+      poc: { id: "poc", nombre: "PoC Prueba 30 Días", torneos: "1 torneo (16 eq.)", descripcion: "Prueba gratuita por 30 días con todas las herramientas activas.", nivel: 0, maxTorneos: 1, cupoEquipos: 16, mensual: 0, trimestral: 0, incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "publicidadPropia"] },
+      esencial: { id: "esencial", nombre: "Plan Esencial", torneos: "1 torneo (32 eq.)", descripcion: "Ideal para un campeonato individual con tablas, fixture y planillas blindadas.", nivel: 1, maxTorneos: 1, cupoEquipos: 32, mensual: 39900, trimestral: 99000, incluidos: [] },
+      cancha: { id: "cancha", nombre: "Plan Cancha", torneos: "1 a 3 torneos (32 eq.)", descripcion: "Pensado para canchas sintéticas y organizadores con hasta 3 torneos simultáneos.", nivel: 2, maxTorneos: 3, cupoEquipos: 32, mensual: 69900, trimestral: 179000, incluidos: ["juegoLimpio", "estadisticasPro"] },
+      liga: { id: "liga", nombre: "Plan Liga", torneos: "3 a 6 torneos (64 eq.)", descripcion: "Operación multi-torneo con todos los módulos Pro, Carné QR y publicidad propia.", nivel: 3, maxTorneos: 6, cupoEquipos: 64, mensual: 119900, trimestral: 299000, incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "ampliacion64", "publicidadPropia"] },
+      corporativo: { id: "corporativo", nombre: "Plan Corporativo", torneos: "+6 torneos (+64 eq.)", descripcion: "Capacidad ilimitada para ligas, cajas de compensación y complejos deportivos.", nivel: 4, maxTorneos: 99, cupoEquipos: 128, mensual: 199900, trimestral: 499000, incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "ampliacion64", "publicidadPropia"] }
+    },
+    addons: [
+      { id: "tesoreria", nombre: "Tesorería Pro (Nequi, Bre-B, Arbitrajes y Multas)", descripcion: "Control de inscripciones, abonos, arbitrajes automáticos y estado de cuenta WhatsApp.", mensual: 19900, trimestral: 49900 },
+      { id: "juegoLimpio", nombre: "Juego Limpio y Disciplina (Tarjetas, Sanciones y Boletín)", descripcion: "Control de amarillas, azules, rojas, suspensiones automáticas y ranking Fair Play.", mensual: 12900, trimestral: 32900 },
+      { id: "carneQR", nombre: "Carné Digital QR y Verificación en Cancha", descripcion: "Credencial digital con código QR y semáforo de habilitación en tiempo real.", mensual: 9900, trimestral: 24900 },
+      { id: "estadisticasPro", nombre: "Estadísticas Pro (Goleadores y Valla Menos Vencida)", descripcion: "Registro de goles individuales y tablas públicas de goleadores y vallas.", mensual: 9900, trimestral: 24900 },
+      { id: "ampliacion64", nombre: "Ampliación de Cupo (32 → 64 Equipos)", descripcion: "Amplía el límite de equipos inscritos en planes Esencial o Cancha.", mensual: 20000, trimestral: 49000 },
+      { id: "publicidadPropia", nombre: "Gestión de Publicidad y Patrocinadores Propios", descripcion: "Habilita espacios propios para banners de patrocinadores dentro de tus torneos.", mensual: 14900, trimestral: 36900 }
+    ],
+    setupLlaveEnMano: 49900
+  };
+  const [catalogoPlanesForm, setCatalogoPlanesForm] = useState(DEFAULT_CATALOGO_PLANES);
+  const [guardandoCatalogoPlanes, setGuardandoCatalogoPlanes] = useState(false);
   const [analiticaPortal, setAnaliticaPortal] = useState({ visitasPortada: 0, visitasPorTorneo: {}, logsAcceso: [] });
   const [downgradePendiente, setDowngradePendiente] = useState(null);
   const [confirmarDowngradeCheck, setConfirmarDowngradeCheck] = useState(false);
@@ -560,6 +580,17 @@ export default function TorneosTS({
           slug: slugNormalizado,
           ...DEMO_TOURNAMENT_DATA,
           identidad: { ...DEMO_TOURNAMENT_DATA.identidad, nombreTorneo: slugNormalizado }
+        });
+      }
+    });
+
+    const unsubCatalogoPlanes = onSnapshot(doc(db, "configuracion_web", "planes_catalogo"), (snap) => {
+      if (snap.exists()) {
+        const d = snap.data();
+        setCatalogoPlanesForm({
+          planes: { ...DEFAULT_CATALOGO_PLANES.planes, ...(d.planes || {}) },
+          addons: Array.isArray(d.addons) && d.addons.length > 0 ? d.addons : DEFAULT_CATALOGO_PLANES.addons,
+          setupLlaveEnMano: typeof d.setupLlaveEnMano === "number" ? d.setupLlaveEnMano : DEFAULT_CATALOGO_PLANES.setupLlaveEnMano
         });
       }
     });
@@ -1260,7 +1291,8 @@ export default function TorneosTS({
             { id: "tesoreria_saas", label: "Tesorería Plataforma" },
             { id: "marketing", label: "Pop-ups y Pauta" },
             { id: "analitica_master", label: "Estadísticas y Accesos" },
-            { id: "solicitudes_plan_master", label: `Solicitudes Plan (${solicitudesPlanMaster.filter((s) => s.estado === "pendiente_aprobacion").length})` },
+            { id: "planes_catalogo_master", label: "Planes y Complementos" },
+          { id: "solicitudes_plan_master", label: `Solicitudes Plan (${solicitudesPlanMaster.filter((s) => s.estado === "pendiente_aprobacion").length})` },
             { id: "contacto_master", label: "Contacto y Redes Master" },
             { id: "seguridad_master", label: "Usuario y Clave Master" }
           ].map((tItem) => (
@@ -2088,6 +2120,296 @@ export default function TorneosTS({
                   ))}
                 </div>
               )}
+            </div>
+          </div>
+        )}
+        {masterTab === "planes_catalogo_master" && (
+          <div className="space-y-6">
+            <div className="bg-slate-900 border border-emerald-500/30 rounded-3xl p-6 space-y-6">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+                <div>
+                  <h2 className="text-lg font-black text-white">Administración de Planes Comerciales y Complementos</h2>
+                  <p className="text-xs text-slate-400">
+                    Modifica precios, descripciones, cupos y módulos incluidos. Los cambios se reflejan en vivo en torneo.live y el Portal del Organizador.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (confirm("¿Restaurar todos los planes y complementos a sus valores originales?")) {
+                        setCatalogoPlanesForm(DEFAULT_CATALOGO_PLANES);
+                      }
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition"
+                  >
+                    ↺ Valores por Defecto
+                  </button>
+                  <button
+                    type="button"
+                    disabled={guardandoCatalogoPlanes}
+                    onClick={async () => {
+                      setGuardandoCatalogoPlanes(true);
+                      try {
+                        await setDoc(doc(db, "configuracion_web", "planes_catalogo"), {
+                          ...catalogoPlanesForm,
+                          actualizadoEn: serverTimestamp()
+                        }, { merge: true });
+                        alert("Catálogo de Planes y Complementos guardado y publicado en vivo.");
+                      } catch (err) {
+                        alert("Error al guardar catálogo: " + err.message);
+                      } finally {
+                        setGuardandoCatalogoPlanes(false);
+                      }
+                    }}
+                    className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition disabled:opacity-50"
+                  >
+                    {guardandoCatalogoPlanes ? "Guardando..." : "💾 Guardar Catálogo en Vivo"}
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <h3 className="text-sm font-black text-emerald-400 uppercase tracking-wider">1. Planes Base</h3>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {["poc", "esencial", "cancha", "liga", "corporativo"].map((planKey) => {
+                    const p = catalogoPlanesForm.planes[planKey] || DEFAULT_CATALOGO_PLANES.planes[planKey];
+                    return (
+                      <div key={planKey} className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-black uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            ID: {planKey}
+                          </span>
+                          <span className="text-[11px] text-slate-500 font-mono">Nivel {p.nivel}</span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-[11px] text-slate-400 font-bold mb-1">Nombre del Plan</label>
+                            <input
+                              type="text"
+                              value={p.nombre || ""}
+                              onChange={(e) =>
+                                setCatalogoPlanesForm((prev) => ({
+                                  ...prev,
+                                  planes: { ...prev.planes, [planKey]: { ...p, nombre: e.target.value } }
+                                }))
+                              }
+                              className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] text-slate-400 font-bold mb-1">Etiqueta Torneos / Cupo</label>
+                            <input
+                              type="text"
+                              value={p.torneos || ""}
+                              onChange={(e) =>
+                                setCatalogoPlanesForm((prev) => ({
+                                  ...prev,
+                                  planes: { ...prev.planes, [planKey]: { ...p, torneos: e.target.value } }
+                                }))
+                              }
+                              className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] text-slate-400 font-bold mb-1">Descripción Comercial</label>
+                          <input
+                            type="text"
+                            value={p.descripcion || ""}
+                            onChange={(e) =>
+                              setCatalogoPlanesForm((prev) => ({
+                                ...prev,
+                                planes: { ...prev.planes, [planKey]: { ...p, descripcion: e.target.value } }
+                              }))
+                            }
+                            className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                          <div>
+                            <label className="block text-[11px] text-slate-400 font-bold mb-1">Mensual ($)</label>
+                            <input
+                              type="number"
+                              value={p.mensual ?? 0}
+                              onChange={(e) =>
+                                setCatalogoPlanesForm((prev) => ({
+                                  ...prev,
+                                  planes: { ...prev.planes, [planKey]: { ...p, mensual: Number(e.target.value) } }
+                                }))
+                              }
+                              className="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] text-slate-400 font-bold mb-1">Trimestral ($)</label>
+                            <input
+                              type="number"
+                              value={p.trimestral ?? 0}
+                              onChange={(e) =>
+                                setCatalogoPlanesForm((prev) => ({
+                                  ...prev,
+                                  planes: { ...prev.planes, [planKey]: { ...p, trimestral: Number(e.target.value) } }
+                                }))
+                              }
+                              className="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] text-slate-400 font-bold mb-1">Máx. Torneos</label>
+                            <input
+                              type="number"
+                              value={p.maxTorneos ?? 1}
+                              onChange={(e) =>
+                                setCatalogoPlanesForm((prev) => ({
+                                  ...prev,
+                                  planes: { ...prev.planes, [planKey]: { ...p, maxTorneos: Number(e.target.value) } }
+                                }))
+                              }
+                              className="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] text-slate-400 font-bold mb-1">Cupo Equipos</label>
+                            <input
+                              type="number"
+                              value={p.cupoEquipos ?? 32}
+                              onChange={(e) =>
+                                setCatalogoPlanesForm((prev) => ({
+                                  ...prev,
+                                  planes: { ...prev.planes, [planKey]: { ...p, cupoEquipos: Number(e.target.value) } }
+                                }))
+                              }
+                              className="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <span className="block text-[11px] text-slate-400 font-bold mb-1.5">Complementos Incluidos sin costo adicional:</span>
+                          <div className="flex flex-wrap gap-2">
+                            {catalogoPlanesForm.addons.map((ad) => {
+                              const activo = (p.incluidos || []).includes(ad.id);
+                              return (
+                                <label
+                                  key={ad.id}
+                                  className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer select-none transition ${
+                                    activo
+                                      ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-300"
+                                      : "bg-slate-900 border-slate-800 text-slate-400"
+                                  }`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    className="hidden"
+                                    checked={activo}
+                                    onChange={() => {
+                                      const actuales = p.incluidos || [];
+                                      const nuevos = activo
+                                        ? actuales.filter((x) => x !== ad.id)
+                                        : [...actuales, ad.id];
+                                      setCatalogoPlanesForm((prev) => ({
+                                        ...prev,
+                                        planes: { ...prev.planes, [planKey]: { ...p, incluidos: nuevos } }
+                                      }));
+                                    }}
+                                  />
+                                  {activo ? "✓ " : "+ "}
+                                  {ad.id}
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-4 pt-4 border-t border-slate-800">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <h3 className="text-sm font-black text-cyan-400 uppercase tracking-wider">2. Complementos / Add-ons Modulares</h3>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-slate-400 font-bold">Servicio Setup Llave en Mano ($):</span>
+                    <input
+                      type="number"
+                      value={catalogoPlanesForm.setupLlaveEnMano ?? 49900}
+                      onChange={(e) =>
+                        setCatalogoPlanesForm((prev) => ({ ...prev, setupLlaveEnMano: Number(e.target.value) }))
+                      }
+                      className="w-28 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {catalogoPlanesForm.addons.map((addon, idx) => (
+                    <div key={addon.id} className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-mono text-cyan-400 font-bold">{addon.id}</span>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-400 font-bold mb-1">Nombre Visible</label>
+                        <input
+                          type="text"
+                          value={addon.nombre || ""}
+                          onChange={(e) => {
+                            const copia = [...catalogoPlanesForm.addons];
+                            copia[idx] = { ...addon, nombre: e.target.value };
+                            setCatalogoPlanesForm((prev) => ({ ...prev, addons: copia }));
+                          }}
+                          className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-400 font-bold mb-1">Descripción / Beneficio</label>
+                        <input
+                          type="text"
+                          value={addon.descripcion || ""}
+                          onChange={(e) => {
+                            const copia = [...catalogoPlanesForm.addons];
+                            copia[idx] = { ...addon, descripcion: e.target.value };
+                            setCatalogoPlanesForm((prev) => ({ ...prev, addons: copia }));
+                          }}
+                          className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[11px] text-slate-400 font-bold mb-1">Precio Mensual ($)</label>
+                          <input
+                            type="number"
+                            value={addon.mensual ?? 0}
+                            onChange={(e) => {
+                              const copia = [...catalogoPlanesForm.addons];
+                              copia[idx] = { ...addon, mensual: Number(e.target.value) };
+                              setCatalogoPlanesForm((prev) => ({ ...prev, addons: copia }));
+                            }}
+                            className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] text-slate-400 font-bold mb-1">Precio Trimestral ($)</label>
+                          <input
+                            type="number"
+                            value={addon.trimestral ?? 0}
+                            onChange={(e) => {
+                              const copia = [...catalogoPlanesForm.addons];
+                              copia[idx] = { ...addon, trimestral: Number(e.target.value) };
+                              setCatalogoPlanesForm((prev) => ({ ...prev, addons: copia }));
+                            }}
+                            className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         )}

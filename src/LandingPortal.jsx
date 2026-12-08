@@ -75,20 +75,28 @@ export default function LandingPortal({
   const [enviandoSolicitudPlan, setEnviandoSolicitudPlan] = useState(false);
   const [solicitudesEnviadasOrg, setSolicitudesEnviadasOrg] = useState([]);
 
+  const [catalogoDinamico, setCatalogoDinamico] = useState(null);
+
   const CATALOGO_PLANES_ORG = {
-    esencial: { id: "esencial", nombre: "Plan Esencial", nivel: 1, maxTorneos: 1, cupoEquipos: 32, mensual: 39900, incluidos: [] },
-    cancha: { id: "cancha", nombre: "Plan Cancha", nivel: 2, maxTorneos: 3, cupoEquipos: 32, mensual: 69900, incluidos: ["juegoLimpio", "estadisticasPro"] },
-    liga: { id: "liga", nombre: "Plan Liga", nivel: 3, maxTorneos: 6, cupoEquipos: 64, mensual: 119900, incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "publicidadPropia"] },
-    corporativo: { id: "corporativo", nombre: "Plan Corporativo", nivel: 4, maxTorneos: 99, cupoEquipos: 128, mensual: 199900, incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "publicidadPropia"] }
+    esencial: { id: "esencial", nombre: "Plan Esencial", nivel: 1, maxTorneos: 1, cupoEquipos: 32, mensual: 39900, incluidos: [], ...(catalogoDinamico?.planes?.esencial || {}) },
+    cancha: { id: "cancha", nombre: "Plan Cancha", nivel: 2, maxTorneos: 3, cupoEquipos: 32, mensual: 69900, incluidos: ["juegoLimpio", "estadisticasPro"], ...(catalogoDinamico?.planes?.cancha || {}) },
+    liga: { id: "liga", nombre: "Plan Liga", nivel: 3, maxTorneos: 6, cupoEquipos: 64, mensual: 119900, incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "publicidadPropia"], ...(catalogoDinamico?.planes?.liga || {}) },
+    corporativo: { id: "corporativo", nombre: "Plan Corporativo", nivel: 4, maxTorneos: 99, cupoEquipos: 128, mensual: 199900, incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "publicidadPropia"], ...(catalogoDinamico?.planes?.corporativo || {}) }
   };
 
-  const CATALOGO_ADDONS_ORG = [
-    { id: "tesoreria", label: "Tesorería Pro", precio: 25000 },
-    { id: "juegoLimpio", label: "Juego Limpio y Disciplina", precio: 15000 },
-    { id: "carneQR", label: "Carné Digital QR", precio: 20000 },
-    { id: "estadisticasPro", label: "Estadísticas Pro", precio: 15000 },
-    { id: "publicidadPropia", label: "Publicidad Propia", precio: 20000 }
-  ];
+  const CATALOGO_ADDONS_ORG = (
+    Array.isArray(catalogoDinamico?.addons) && catalogoDinamico.addons.length > 0
+      ? catalogoDinamico.addons
+          .filter((a) => a.id !== "ampliacion64")
+          .map((a) => ({ id: a.id, label: a.nombre.split(" (")[0], precio: a.mensual }))
+      : [
+          { id: "tesoreria", label: "Tesorería Pro", precio: 19900 },
+          { id: "juegoLimpio", label: "Juego Limpio y Disciplina", precio: 12900 },
+          { id: "carneQR", label: "Carné Digital QR", precio: 9900 },
+          { id: "estadisticasPro", label: "Estadísticas Pro", precio: 9900 },
+          { id: "publicidadPropia", label: "Publicidad Propia", precio: 14900 }
+        ]
+  );
   const [contactForm, setContactForm] = useState({
     nombre: "",
     celular: "",
@@ -170,6 +178,12 @@ export default function LandingPortal({
         setOrganizadores(list);
       },
       () => {}
+    );
+    const unsubCatalogo = onSnapshot(
+      doc(db, "configuracion_web", "planes_catalogo"),
+      (snap) => {
+        if (snap.exists()) setCatalogoDinamico(snap.data());
+      }
     );
     const unsubContacto = onSnapshot(
       doc(db, "configuracion_web", "contacto_master"),
@@ -481,45 +495,53 @@ export default function LandingPortal({
       {vistaActual === "planes" && (
         <section className="max-w-6xl mx-auto w-full px-4 py-12 space-y-10">
           {(() => {
-            const PLANES_BASE = {
-              poc: {
-                nombre: "PoC Prueba 30 Días",
-                torneos: "1 torneo (16 eq.)",
-                mensual: 0,
-                trimestral: 0,
-                incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "publicidadPropia"]
-              },
-              esencial: {
-                nombre: "Plan Esencial",
-                torneos: "1 torneo (32 eq.)",
-                mensual: 39900,
-                trimestral: 99000,
-                incluidos: []
-              },
-              cancha: {
-                nombre: "Plan Cancha",
-                torneos: "1 a 3 torneos (32 eq.)",
-                mensual: 69900,
-                trimestral: 179000,
-                incluidos: ["juegoLimpio", "estadisticasPro"]
-              },
-              liga: {
-                nombre: "Plan Liga",
-                torneos: "3 a 6 torneos (64 eq.)",
-                mensual: 119900,
-                trimestral: 299000,
-                incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "ampliacion64", "publicidadPropia"]
-              },
-              corporativo: {
-                nombre: "Plan Corporativo",
-                torneos: "+6 torneos (+64 eq.)",
-                mensual: 199900,
-                trimestral: 499000,
-                incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "ampliacion64", "publicidadPropia"]
-              }
-            };
+      const PLANES_BASE = {
+        poc: {
+          nombre: "PoC Prueba 30 Días",
+          torneos: "1 torneo (16 eq.)",
+          mensual: 0,
+          trimestral: 0,
+          incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "publicidadPropia"],
+          ...(catalogoDinamico?.planes?.poc || {})
+        },
+        esencial: {
+          nombre: "Plan Esencial",
+          torneos: "1 torneo (32 eq.)",
+          mensual: 39900,
+          trimestral: 99000,
+          incluidos: [],
+          ...(catalogoDinamico?.planes?.esencial || {})
+        },
+        cancha: {
+          nombre: "Plan Cancha",
+          torneos: "1 a 3 torneos (32 eq.)",
+          mensual: 69900,
+          trimestral: 179000,
+          incluidos: ["juegoLimpio", "estadisticasPro"],
+          ...(catalogoDinamico?.planes?.cancha || {})
+        },
+        liga: {
+          nombre: "Plan Liga",
+          torneos: "3 a 6 torneos (64 eq.)",
+          mensual: 119900,
+          trimestral: 299000,
+          incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "ampliacion64", "publicidadPropia"],
+          ...(catalogoDinamico?.planes?.liga || {})
+        },
+        corporativo: {
+          nombre: "Plan Corporativo",
+          torneos: "+6 torneos (+64 eq.)",
+          mensual: 199900,
+          trimestral: 499000,
+          incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "ampliacion64", "publicidadPropia"],
+          ...(catalogoDinamico?.planes?.corporativo || {})
+        }
+      };
 
-            const ADDONS_LISTA = [
+      const ADDONS_LISTA =
+        Array.isArray(catalogoDinamico?.addons) && catalogoDinamico.addons.length > 0
+          ? catalogoDinamico.addons
+          : [
               { id: "tesoreria", nombre: "Tesorería Pro (Nequi, Bre-B, Arbitrajes y Multas)", mensual: 19900, trimestral: 49900 },
               { id: "juegoLimpio", nombre: "Juego Limpio y Disciplina (Tarjetas, Sanciones y Boletín)", mensual: 12900, trimestral: 32900 },
               { id: "carneQR", nombre: "Carné Digital QR y Verificación en Cancha", mensual: 9900, trimestral: 24900 },
