@@ -5409,13 +5409,14 @@ export default function TorneosTS({
               const handleRegistrarIngreso = (e) => {
                 e.preventDefault();
                 if (!movimientoTesoreriaForm.equipoId || !Number(movimientoTesoreriaForm.monto)) return;
+                const esCargoAdmin = movimientoTesoreriaForm.concepto === "multa_administrativa";
                 const nuevoMov = {
                   id: `mov_${Date.now()}`,
                   equipoId: movimientoTesoreriaForm.equipoId,
-                  tipo: "ingreso",
+                  tipo: esCargoAdmin ? "cargo" : "ingreso",
                   concepto: movimientoTesoreriaForm.concepto,
                   monto: Number(movimientoTesoreriaForm.monto),
-                  medioPago: movimientoTesoreriaForm.medioPago,
+                  medioPago: esCargoAdmin ? "Cargo Administrativo" : movimientoTesoreriaForm.medioPago,
                   nota: movimientoTesoreriaForm.nota.trim(),
                   fecha: new Date().toISOString()
                 };
@@ -5547,6 +5548,8 @@ export default function TorneosTS({
                         <option value="anticipo_inscripcion">Anticipo / Abono Inscripción</option>
                         <option value="pago_arbitraje">Pago de Arbitraje</option>
                         {cobroTarjetas && <option value="pago_multa_tarjeta">Pago Multa de Tarjeta</option>}
+                        <option value="multa_administrativa">+ Cargo / Multa Administrativa (Deuda)</option>
+                        <option value="pago_multa_administrativa">Pago Multa Administrativa</option>
                       </select>
 
                       <input
@@ -5633,49 +5636,7 @@ export default function TorneosTS({
                                   >
                                     <MessageCircle className="w-3 h-3" /> WhatsApp Cuenta
                                   </button>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      registrarCargoRapido(eq.id, "cargo_arbitraje", tarifas.valorArbitraje, "Arbitraje extra")
-                                    }
-                                    className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200"
-                                  >
-                                    + Arbitraje
-                                  </button>
-                                  {cobroTarjetas && (
-                                    <>
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          registrarCargoRapido(eq.id, "tarjeta_amarilla", tarifas.multaAmarilla, "Tarjeta Amarilla")
-                                        }
-                                        className="px-2 py-1 rounded-lg bg-amber-500/20 text-[11px] font-bold text-amber-300"
-                                      >
-                                        + Amarilla
-                                      </button>
-                                      {torneo.configuracionDeportiva?.modalidadFutbol !== "futbol_11" && (
-<button
-                                        type="button"
-                                        onClick={() =>
-                                          registrarCargoRapido(eq.id, "tarjeta_azul", tarifas.multaAzul, "Tarjeta Azul")
-                                        }
-                                        className="px-2 py-1 rounded-lg bg-cyan-500/20 text-[11px] font-bold text-cyan-300"
-                                      >
-                                        + Azul
-                                      </button>
-)}
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          registrarCargoRapido(eq.id, "tarjeta_roja", tarifas.multaRoja, "Tarjeta Roja")
-                                        }
-                                        className="px-2 py-1 rounded-lg bg-red-500/20 text-[11px] font-bold text-red-300"
-                                      >
-                                        + Roja
-                                      </button>
-                                    </>
-                                  )}
-                                </div>
+                              </div>
                               </td>
                             </tr>
                           ))}
