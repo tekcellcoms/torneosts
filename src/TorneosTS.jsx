@@ -5024,18 +5024,35 @@ export default function TorneosTS({
                   .filter((m) => m.tipo === "ingreso" && m.concepto === "pago_arbitraje")
                   .reduce((s, m) => s + Number(m.monto || 0), 0);
 
-                const cargosTarjetas = cobroTarjetas
-                  ? movsEq
-                      .filter((m) => m.tipo === "cargo" && m.concepto.startsWith("tarjeta_"))
-                      .reduce((s, m) => s + Number(m.monto || 0), 0)
-                  : 0;
-                const pagosTarjetas = cobroTarjetas
-                  ? movsEq
-                      .filter((m) => m.tipo === "ingreso" && m.concepto === "pago_multa_tarjeta")
-                      .reduce((s, m) => s + Number(m.monto || 0), 0)
-                  : 0;
+                // Suma automática de tarjetas registradas en partidos jugados + cargos manuales extra
+      let tarjetasAutoPartidosMonto = 0;
+      if (cobroTarjetas) {
+        partidosJugados.forEach((p) => {
+          (p.eventos || []).forEach((ev) => {
+            if (ev.equipoId === eq.id) {
+              if (ev.tipo === "amarilla") tarjetasAutoPartidosMonto += tarifas.multaAmarilla;
+              else if (ev.tipo === "azul") tarjetasAutoPartidosMonto += tarifas.multaAzul;
+              else if (ev.tipo === "roja") tarjetasAutoPartidosMonto += tarifas.multaRoja;
+            }
+          });
+        });
+      }
 
-                const saldoInscripcion = Math.max(0, inscripcionPactada - anticiposInsc);
+      const cargosTarjetasManual = cobroTarjetas
+        ? movsEq
+            .filter((m) => m.tipo === "cargo" && m.concepto.startsWith("tarjeta_"))
+            .reduce((s, m) => s + Number(m.monto || 0), 0)
+        : 0;
+
+      const cargosTarjetas = cobroTarjetas ? tarjetasAutoPartidosMonto + cargosTarjetasManual : 0;
+
+      const pagosTarjetas = cobroTarjetas
+        ? movsEq
+            .filter((m) => m.tipo === "ingreso" && m.concepto === "pago_multa_tarjeta")
+            .reduce((s, m) => s + Number(m.monto || 0), 0)
+        : 0;
+
+      const saldoInscripcion = Math.max(0, inscripcionPactada - anticiposInsc);
                 const saldoArbitraje = Math.max(0, totalArbitrajeCausado - pagosArbitraje);
                 const saldoTarjetas = cobroTarjetas ? Math.max(0, cargosTarjetas - pagosTarjetas) : 0;
                 const saldoTotal = saldoInscripcion + saldoArbitraje + saldoTarjetas;
