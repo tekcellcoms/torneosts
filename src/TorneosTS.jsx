@@ -3794,8 +3794,11 @@ export default function TorneosTS({
                       : 0;
                     const saldoTarj = Math.max(0, cargosTarj - pagosTarj);
 
-                    const saldoTotal = saldoInsc + saldoArb + saldoTarj;
-                    const totalAbonado = anticiposInsc + pagosArb + pagosTarj;
+                    const cargosAdmin = movsEq.filter((m) => m.tipo === "cargo" && m.concepto === "multa_administrativa").reduce((s, m) => s + Number(m.monto || 0), 0);
+                    const pagosAdmin = movsEq.filter((m) => m.tipo === "ingreso" && m.concepto === "pago_multa_administrativa").reduce((s, m) => s + Number(m.monto || 0), 0);
+                    const saldoAdmin = Math.max(0, cargosAdmin - pagosAdmin);
+                    const saldoTotal = saldoInsc + saldoArb + saldoTarj + saldoAdmin;
+                    const totalAbonado = anticiposInsc + pagosArb + pagosTarj + pagosAdmin;
 
                     if (saldoTotal <= 0) {
                       return "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.85)]";
@@ -5323,8 +5326,15 @@ export default function TorneosTS({
       const saldoInscripcion = Math.max(0, inscripcionPactada - anticiposInsc);
                 const saldoArbitraje = Math.max(0, totalArbitrajeCausado - pagosArbitraje);
                 const saldoTarjetas = cobroTarjetas ? Math.max(0, cargosTarjetas - pagosTarjetas) : 0;
-                const saldoTotal = saldoInscripcion + saldoArbitraje + saldoTarjetas;
-                const totalPagadoEquipo = anticiposInsc + pagosArbitraje + pagosTarjetas;
+                const cargosAdmin = movsEq
+                  .filter((m) => m.tipo === "cargo" && m.concepto === "multa_administrativa")
+                  .reduce((s, m) => s + Number(m.monto || 0), 0);
+                const pagosAdmin = movsEq
+                  .filter((m) => m.tipo === "ingreso" && m.concepto === "pago_multa_administrativa")
+                  .reduce((s, m) => s + Number(m.monto || 0), 0);
+                const saldoAdmin = Math.max(0, cargosAdmin - pagosAdmin);
+                const saldoTotal = saldoInscripcion + saldoArbitraje + saldoTarjetas + saldoAdmin;
+                const totalPagadoEquipo = anticiposInsc + pagosArbitraje + pagosTarjetas + pagosAdmin;
 
                 return {
                   ...eq,
