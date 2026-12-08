@@ -304,92 +304,183 @@ export function calcularDisciplinaYEstadisticas(torneo) {
   };
 }
 
-export function generarPlacaTablaCanvas(torneo, grupo, filas = []) {
+export async function generarPlacaTablaCanvas(torneo, grupo, filas = [], slugActivo = "") {
   const lista = Array.isArray(filas) ? filas : [];
-  const tituloTorneo = String(torneo?.identidad?.nombreTorneo || torneo?.titulo || torneo?.nombre || "CAMPEONATO OFICIAL").trim();
-  const subtituloSede = String(torneo?.sedes?.[0]?.nombre || torneo?.identidad?.eslogan || torneo?.subtitulo || torneo?.cancha || "").trim();
+  const cfg = torneo?.identidad?.placaConfig || {};
+  const patrocinadores = (torneo?.identidad?.patrocinadores || []).filter((p) => p.nombre || p.logoUrl);
+
+  const temas = {
+    oscuro: { bg1: "#020617", bg2: "#0f172a", bg3: "#022c22", acento: "#10b981", sub: "#38bdf8", texto: "#ffffff", card: "rgba(15, 23, 42, 0.90)" },
+    esmeralda: { bg1: "#022c22", bg2: "#064e3b", bg3: "#020617", acento: "#34d399", sub: "#a7f3d0", texto: "#ffffff", card: "rgba(6, 78, 59, 0.58)" },
+    azul: { bg1: "#0c192c", bg2: "#172554", bg3: "#020617", acento: "#38bdf8", sub: "#93c5fd", texto: "#ffffff", card: "rgba(30, 58, 138, 0.48)" },
+    rojo: { bg1: "#1f070c", bg2: "#450a0a", bg3: "#09090b", acento: "#f43f5e", sub: "#fda4af", texto: "#ffffff", card: "rgba(69, 10, 10, 0.58)" }
+  };
+  const basePal = temas[cfg.tema] || temas.oscuro;
+  const pal = {
+    bg1: cfg.usarColoresLibres && cfg.colorFondo ? cfg.colorFondo : basePal.bg1,
+    bg2: cfg.usarColoresLibres && cfg.colorFondo ? cfg.colorFondo : basePal.bg2,
+    bg3: cfg.usarColoresLibres && cfg.colorFondo ? "#020617" : basePal.bg3,
+    acento: cfg.usarColoresLibres && cfg.colorAcento ? cfg.colorAcento : basePal.acento,
+    sub: cfg.usarColoresLibres && cfg.colorAcento ? cfg.colorAcento : basePal.sub,
+    texto: cfg.usarColoresLibres && cfg.colorTexto ? cfg.colorTexto : basePal.texto,
+    card: basePal.card
+  };
+
+  const fuentes = {
+    sans: "system-ui, -apple-system, Segoe UI, sans-serif",
+    impact: "Impact, Arial Black, sans-serif",
+    serif: "Georgia, Times New Roman, serif",
+    mono: "Consolas, monospace"
+  };
+  const fontFam = fuentes[cfg.fuente] || fuentes.sans;
+  const mayus = cfg.soloMayusculas !== false;
+  const fmtTexto = (t) => (mayus ? String(t || "").toUpperCase() : String(t || ""));
+  const tamTitulo = Number(cfg.tamanoTitulo) || 40;
+
+  const cargarImg = (url) =>
+    new Promise((resolve) => {
+      if (!url) return resolve(null);
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+
+  const [imgFondo, imgLogo] = await Promise.all([
+    cargarImg(cfg.fondoUrl),
+    cfg.mostrarLogo !== false ? cargarImg(torneo?.identidad?.logoUrl) : Promise.resolve(null)
+  ]);
+
   const usaPenales = Boolean(
-    torneo?.reglasJuego?.penaltisEnEmpate || torneo?.reglasJuego?.empatePenales ||
+    torneo?.reglasJuego?.penaltisEnEmpate ||
+    torneo?.reglasJuego?.empatePenales ||
     torneo?.reglasJuego?.definicionPenales ||
     lista.some((f) => Number(f.pgp || f.penalesGanados || 0) > 0 || Number(f.ppp || f.penalesPerdidos || 0) > 0)
   );
+  const cuposClasif = Number(
+    torneo?.configuracionDeportiva?.fasesConfig?.[0]?.clasificados ??
+    (grupo === "General" ? 8 : 4)
+  );
 
+  const posLogo = cfg.posicionLogo || "izquierda";
+  const headerH = posLogo === "centro" && imgLogo ? 310 : 245;
   const rowHeight = 52;
-  const headerArea = subtituloSede ? 275 : 250;
-  const footerArea = 110;
+  const mostrarPub = cfg.mostrarEspaciosPublicidad !== false;
+  const cantPub = Math.min(4, Math.max(2, Number(cfg.cantidadPublicidad) || 3));
+  const footerH = mostrarPub ? 255 : 108;
   const width = 1080;
-  const height = Math.max(720, headerArea + (lista.length + 1) * rowHeight + footerArea);
+  const contenidoH = headerH + (Math.max(1, lista.length) + 1) * rowHeight + 36 + footerH;
+  const minH = cfg.formato === "historia" ? 1920 : cfg.formato === "post" ? 1350 : 760;
+  const height = Math.max(minH, contenidoH);
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
 
-  // 1. Fondo degradado deportivo oscuro
-  const bgGrad = ctx.createLinearGradient(0, 0, width, height);
-  bgGrad.addColorStop(0, "#060b19");
-  bgGrad.addColorStop(1, "#0f172a");
-  ctx.fillStyle = bgGrad;
+  // 1. Fondo y foto opcional con opacidad configurada
+  const grad = ctx.createLinearGradient(0, 0, width, height);
+  grad.addColorStop(0, pal.bg1);
+  grad.addColorStop(0.55, pal.bg2);
+  grad.addColorStop(1, pal.bg3);
+  ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
-  // Barra superior esmeralda
-  ctx.fillStyle = "#10b981";
-  ctx.fillRect(0, 0, width, 14);
-
-  // Función auxiliar para envolver texto en máximo 2 líneas sin cortarse
-  const dibujarTituloMultilinea = (texto, x, y, maxWidth, lineHeight) => {
-    const palabras = String(texto).toUpperCase().split(" ");
-    let linea = "";
-    const lineas = [];
-    for (let n = 0; n < palabras.length; n++) {
-      const prueba = linea + palabras[n] + " ";
-      if (ctx.measureText(prueba).width > maxWidth && n > 0) {
-        lineas.push(linea.trim());
-        linea = palabras[n] + " ";
-      } else {
-        linea = prueba;
-      }
-    }
-    lineas.push(linea.trim());
-    const finalLineas = lineas.slice(0, 2);
-    finalLineas.forEach((l, idx) => {
-      ctx.fillText(l, x, y + idx * lineHeight);
-    });
-    return finalLineas.length;
-  };
-
-  // 2. Título real del campeonato + Sede/Lema opcional
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "900 36px system-ui, -apple-system, Segoe UI, sans-serif";
-  const numLineasTitulo = dibujarTituloMultilinea(tituloTorneo, 56, 72, width - 112, 42);
-
-  let cursorY = numLineasTitulo > 1 ? 156 : 118;
-  if (subtituloSede) {
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "600 18px system-ui, -apple-system, Segoe UI, sans-serif";
-    ctx.fillText(subtituloSede.slice(0, 75), 56, cursorY);
-    cursorY += 32;
+  if (imgFondo) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.85, Math.max(0.08, (Number(cfg.fondoOpacidad) || 25) / 100));
+    const scale = Math.max(width / imgFondo.width, height / imgFondo.height);
+    const dw = imgFondo.width * scale;
+    const dh = imgFondo.height * scale;
+    ctx.drawImage(imgFondo, (width - dw) / 2, (height - dh) / 2, dw, dh);
+    ctx.restore();
   }
 
-  ctx.fillStyle = "#34d399";
-  ctx.font = "800 22px system-ui, -apple-system, Segoe UI, sans-serif";
-  ctx.fillText(`TABLA DE POSICIONES · GRUPO ${String(grupo || "A").toUpperCase()}`, 56, cursorY);
+  // Barra superior de acento
+  ctx.fillStyle = pal.acento;
+  ctx.fillRect(0, 0, width, 14);
 
-  // 3. Cabecera de tabla (con PGP y PPP dinámicos si el torneo maneja penales en empates)
-  const tableTop = cursorY + 30;
+  // 2. Cabecera y Logo (izquierda / centro / derecha)
+  const dibujarLogo = (lx, ly, size) => {
+    if (!imgLogo) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(lx, ly, size, size, 20);
+    ctx.clip();
+    ctx.drawImage(imgLogo, lx, ly, size, size);
+    ctx.restore();
+    ctx.strokeStyle = pal.acento;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(lx, ly, size, size, 20);
+    ctx.stroke();
+  };
+
+  const nombreTorneo = fmtTexto(torneo?.identidad?.nombreTorneo || torneo?.titulo || torneo?.nombre || "TORNEO OFICIAL");
+  const tituloGrupo = fmtTexto(
+    grupo === "General" ? "TABLA DE POSICIONES GENERAL" : `TABLA DE POSICIONES · GRUPO ${String(grupo || "A").toUpperCase()}`
+  );
+  const subtituloFinal = String(cfg.subtitulo || `Sede: ${torneo?.identidad?.sede || "torneo.live"} · Actualizado en vivo`);
+
+  if (posLogo === "centro") {
+    if (imgLogo) dibujarLogo(width / 2 - 52, 34, 104);
+    const baseY = imgLogo ? 172 : 68;
+    ctx.textAlign = "center";
+    ctx.fillStyle = pal.acento;
+    ctx.font = `800 18px ${fontFam}`;
+    ctx.fillText("TORNEOSTS · PLACA GRÁFICA PRO", width / 2, baseY);
+    ctx.fillStyle = pal.texto;
+    ctx.font = `900 ${tamTitulo}px ${fontFam}`;
+    ctx.fillText(nombreTorneo.slice(0, 34), width / 2, baseY + 46);
+    ctx.fillStyle = pal.sub;
+    ctx.font = `800 23px ${fontFam}`;
+    ctx.fillText(tituloGrupo.slice(0, 44), width / 2, baseY + 84);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = `600 17px ${fontFam}`;
+    ctx.fillText(subtituloFinal.slice(0, 68), width / 2, baseY + 114);
+  } else {
+    const logoDer = posLogo === "derecha";
+    if (imgLogo) dibujarLogo(logoDer ? width - 168 : 56, 48, 112);
+    const tx = !logoDer && imgLogo ? 190 : 56;
+    ctx.textAlign = "left";
+    ctx.fillStyle = pal.acento;
+    ctx.font = `800 19px ${fontFam}`;
+    ctx.fillText("TORNEOSTS · PLACA GRÁFICA PRO", tx, 64);
+    ctx.fillStyle = pal.texto;
+    ctx.font = `900 ${tamTitulo}px ${fontFam}`;
+    ctx.fillText(nombreTorneo.slice(0, 30), tx, 114);
+    ctx.fillStyle = pal.sub;
+    ctx.font = `800 24px ${fontFam}`;
+    ctx.fillText(tituloGrupo.slice(0, 42), tx, 154);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = `600 18px ${fontFam}`;
+    ctx.fillText(subtituloFinal.slice(0, 62), tx, 188);
+  }
+
+  const truncar = (txt, maxW) => {
+    let s = String(txt || "");
+    while (ctx.measureText(s).width > maxW && s.length > 3) s = s.slice(0, -1);
+    return s !== String(txt || "") ? s + "…" : s;
+  };
+
+  // 3. Cabecera de tabla
+  const tableTop = headerH + (height > contenidoH ? Math.min(70, (height - contenidoH) / 3) : 0);
   const tableX = 48;
   const tableW = width - 96;
 
-  ctx.fillStyle = "#1e293b";
+  ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
   ctx.beginPath();
-  ctx.roundRect(tableX, tableTop, tableW, rowHeight, 10);
+  ctx.roundRect(tableX, tableTop, tableW, rowHeight, 12);
   ctx.fill();
+  ctx.strokeStyle = pal.acento;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
 
   const cols = usaPenales
     ? [
-        { label: "#", x: 72, align: "center" },
-        { label: "EQUIPO", x: 106, align: "left" },
+        { label: "#", x: 74, align: "center" },
+        { label: "EQUIPO", x: 108, align: "left" },
         { label: "PJ", x: 455, align: "center" },
         { label: "PG", x: 508, align: "center" },
         { label: "PE", x: 561, align: "center" },
@@ -402,8 +493,8 @@ export function generarPlacaTablaCanvas(torneo, grupo, filas = []) {
         { label: "PTS", x: 968, align: "center" }
       ]
     : [
-        { label: "#", x: 74, align: "center" },
-        { label: "EQUIPO", x: 112, align: "left" },
+        { label: "#", x: 76, align: "center" },
+        { label: "EQUIPO", x: 114, align: "left" },
         { label: "PJ", x: 525, align: "center" },
         { label: "PG", x: 585, align: "center" },
         { label: "PE", x: 645, align: "center" },
@@ -414,40 +505,41 @@ export function generarPlacaTablaCanvas(torneo, grupo, filas = []) {
         { label: "PTS", x: 968, align: "center" }
       ];
 
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = "800 16px system-ui, -apple-system, Segoe UI, sans-serif";
+  ctx.fillStyle = pal.sub;
+  ctx.font = `800 16px ${fontFam}`;
   cols.forEach((c) => {
     ctx.textAlign = c.align;
     ctx.fillText(c.label, c.x, tableTop + 32);
   });
 
-  // 4. Filas de cada equipo
+  // 4. Filas de clasificación
   const maxAnchoNombre = usaPenales ? 315 : 375;
   lista.forEach((eq, idx) => {
     const y = tableTop + (idx + 1) * rowHeight + 8;
-    ctx.fillStyle = idx % 2 === 0 ? "rgba(15, 23, 42, 0.9)" : "rgba(30, 41, 59, 0.55)";
+    const clasifica = idx < cuposClasif;
+
+    ctx.fillStyle = idx % 2 === 0 ? pal.card : "rgba(30, 41, 59, 0.58)";
     ctx.beginPath();
-    ctx.roundRect(tableX, y, tableW, rowHeight - 6, 8);
+    ctx.roundRect(tableX, y, tableW, rowHeight - 6, 10);
     ctx.fill();
 
-    // Posición
-    ctx.textAlign = "center";
-    ctx.fillStyle = idx < 2 ? "#34d399" : "#cbd5e1";
-    ctx.font = "900 19px system-ui, -apple-system, Segoe UI, sans-serif";
-    ctx.fillText(String(idx + 1), usaPenales ? 72 : 74, y + 30);
-
-    // Nombre del equipo
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "700 18px system-ui, -apple-system, Segoe UI, sans-serif";
-    let nombreEq = String(eq.nombre || "Equipo");
-    while (ctx.measureText(nombreEq).width > maxAnchoNombre && nombreEq.length > 4) {
-      nombreEq = nombreEq.slice(0, -1);
+    if (clasifica) {
+      ctx.fillStyle = pal.acento;
+      ctx.beginPath();
+      ctx.roundRect(tableX, y + 6, 6, rowHeight - 18, 3);
+      ctx.fill();
     }
-    if (nombreEq !== String(eq.nombre || "Equipo")) nombreEq += "…";
-    ctx.fillText(nombreEq, usaPenales ? 106 : 112, y + 30);
 
-    // Estadísticas
+    ctx.textAlign = "center";
+    ctx.fillStyle = clasifica ? pal.acento : "#cbd5e1";
+    ctx.font = `900 19px ${fontFam}`;
+    ctx.fillText(String(idx + 1), usaPenales ? 74 : 76, y + 30);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = pal.texto;
+    ctx.font = `700 18px ${fontFam}`;
+    ctx.fillText(truncar(eq.nombre || "Equipo", maxAnchoNombre), usaPenales ? 108 : 114, y + 30);
+
     const pj = Number(eq.pj ?? 0);
     const pg = Number(eq.pg ?? 0);
     const pe = Number(eq.pe ?? 0);
@@ -488,30 +580,87 @@ export function generarPlacaTablaCanvas(torneo, grupo, filas = []) {
       ctx.fillText(dg > 0 ? `+${dg}` : String(dg), 890, y + 30);
     }
 
-    ctx.fillStyle = "#34d399";
+    ctx.fillStyle = pal.acento;
     ctx.font = "900 21px monospace";
     ctx.fillText(String(pts), 968, y + 30);
   });
 
-  // 5. Pie de marca + leyenda de penales si aplica
-  const footY = height - 68;
+  // 5. Zona de Espacios Publicitarios (2, 3 o 4 recuadros sincronizados con el Estudio)
+  if (mostrarPub) {
+    const pubY = height - footerH + 26;
+    ctx.textAlign = "left";
+    ctx.fillStyle = pal.acento;
+    ctx.font = `800 16px ${fontFam}`;
+    ctx.fillText("PATROCINADORES OFICIALES  ·  ESPACIOS PUBLICITARIOS", 56, pubY);
+
+    const totalW = width - 96;
+    const boxGap = 18;
+    const boxW = (totalW - boxGap * (cantPub - 1)) / cantPub;
+    const boxH = 104;
+    const textoPauta = String(cfg.textoPauta || "Paute su marca aquí");
+
+    for (let s = 0; s < cantPub; s++) {
+      const bx = 48 + s * (boxW + boxGap);
+      const by = pubY + 18;
+      const pat = patrocinadores[s];
+
+      ctx.fillStyle = "rgba(15, 23, 42, 0.80)";
+      ctx.beginPath();
+      ctx.roundRect(bx, by, boxW, boxH, 14);
+      ctx.fill();
+
+      ctx.save();
+      if (!pat) ctx.setLineDash([8, 6]);
+      ctx.strokeStyle = pat ? pal.acento : "rgba(148, 163, 184, 0.42)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+
+      if (pat) {
+        const imgPat = await cargarImg(pat.logoUrl);
+        if (imgPat && boxW >= 240) {
+          ctx.drawImage(imgPat, bx + 14, by + 18, 66, 66);
+          ctx.textAlign = "left";
+          ctx.fillStyle = pal.texto;
+          ctx.font = `800 18px ${fontFam}`;
+          ctx.fillText(truncar(pat.nombre || "Patrocinador", boxW - 100), bx + 90, by + 58);
+        } else if (imgPat) {
+          ctx.drawImage(imgPat, bx + boxW / 2 - 28, by + 10, 56, 56);
+          ctx.textAlign = "center";
+          ctx.fillStyle = pal.texto;
+          ctx.font = `800 14px ${fontFam}`;
+          ctx.fillText(truncar(pat.nombre || "Patrocinador", boxW - 20), bx + boxW / 2, by + 88);
+        } else {
+          ctx.textAlign = "center";
+          ctx.fillStyle = pal.texto;
+          ctx.font = `800 18px ${fontFam}`;
+          ctx.fillText(truncar(pat.nombre, boxW - 24), bx + boxW / 2, by + 58);
+        }
+      } else {
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = `800 15px ${fontFam}`;
+        ctx.fillText(`ESPACIO ${s + 1}`, bx + boxW / 2, by + 46);
+        ctx.fillStyle = pal.sub;
+        ctx.font = `600 13px ${fontFam}`;
+        ctx.fillText(truncar(textoPauta, boxW - 24), bx + boxW / 2, by + 72);
+      }
+    }
+  }
+
+  // 6. Pie de marca con enlace real y leyenda de penales si aplica
+  const urlSlug = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("torneo") : "";
+  const slugFinal = slugActivo || torneo?.slug || torneo?.id || urlSlug || "";
+
   ctx.textAlign = "left";
-  ctx.fillStyle = "rgba(30, 41, 59, 0.7)";
-  ctx.beginPath();
-  ctx.roundRect(tableX, footY, tableW, 44, 10);
-  ctx.fill();
-
   ctx.fillStyle = "#94a3b8";
-  ctx.font = "700 15px system-ui, -apple-system, Segoe UI, sans-serif";
-  const textoPie = usaPenales
-    ? "PGP: Penales Ganados · PPP: Penales Perdidos  |  torneo.live · Tekcellcom Solutions"
-    : "Resultados en vivo en torneo.live · Tekcellcom Solutions";
-  ctx.fillText(textoPie, tableX + 20, footY + 28);
+  ctx.font = `700 16px ${fontFam}`;
+  const leyendaPen = usaPenales ? "PGP: Penales Ganados · PPP: Penales Perdidos  |  " : "";
+  ctx.fillText(`${leyendaPen}En vivo: https://torneo.live/?torneo=${slugFinal}`, 56, height - 30);
 
-  // Descargar PNG con el nombre real del campeonato
   const link = document.createElement("a");
-  const slugTorneo = tituloTorneo.replace(/[\\/:*?"<>|]/g, "").trim();
-  link.download = `Tabla_${grupo}_${slugTorneo}.png`;
+  const slugArchivo = String(slugFinal || nombreTorneo).replace(/[\\/:*?"<>|]/g, "").trim();
+  link.download = `placa-tabla-${String(grupo || "general").toLowerCase()}-${slugArchivo}.png`;
   link.href = canvas.toDataURL("image/png");
   link.click();
 }
