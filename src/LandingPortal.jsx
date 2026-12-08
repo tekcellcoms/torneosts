@@ -1318,8 +1318,10 @@ export default function LandingPortal({
           })()}
         </section>
       )
+      )}
 
-      {!sesionOrganizador && vistaActual === "inicio" && ('
+      )}
+      {!sesionOrganizador && vistaActual === "inicio" && (
         <>
           <section className="relative overflow-hidden border-b border-slate-800/80 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950">
             <div className="max-w-7xl mx-auto px-4 py-14 md:py-20 text-center">
@@ -1728,7 +1730,6 @@ export default function LandingPortal({
             </form>
           </div>
         </div>
-      )}
+      )
     </div>
   );
-}
