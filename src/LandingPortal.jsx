@@ -210,7 +210,6 @@ export default function LandingPortal({
     );
 
     const torneosCoincidentes = torneos.filter((t) => {
-      if (t.slug === "cop") return false;
       const celT = (t.identidad?.celularContacto || "").replace(/\D/g, "");
       if (orgMatch) return celT === celLimpio || t.organizadorId === orgMatch.id;
       return celLimpio && celT === celLimpio && (t.pinAdmin || "2026") === pinIngresado;

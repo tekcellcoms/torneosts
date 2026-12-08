@@ -1280,7 +1280,7 @@ export default function TorneosTS({
                         </td>
                         <td className="py-3 text-slate-300">
                           <span className="font-mono font-bold text-white block">
-                            {t.slug === "cop" ? "Usuario: demo" : t.identidad?.celularContacto || "Sin celular"}
+                            {t.slug === "cop" && (!t.identidad?.organizador || t.identidad?.organizador === "TorneosTS Demo") ? "Usuario: demo" : t.identidad?.celularContacto || "Sin celular"}
                           </span>
                           <span className="text-slate-400">{t.identidad?.organizador}</span>
                         </td>
