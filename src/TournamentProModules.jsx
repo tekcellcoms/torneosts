@@ -588,24 +588,34 @@ export function CarneDigitalModal({ torneo, slug, jugador, equipo, suspendidoInf
   );
 }
 
-export const generarPlacaJornadaCanvas = async (
+export const renderizarPlacaJornadaDataUrl = async (
   torneo,
   partidosLista = [],
   teamMap = {},
   tituloSeccion = "PRÓXIMA JORNADA / RESULTADOS",
   slugActivo = ""
 ) => {
-  const lista = (partidosLista || []).slice(0, 10);
   const cfg = torneo?.identidad?.placaConfig || {};
+  const maxPartidos = cfg.formato === "historia" ? 12 : cfg.formato === "post" ? 8 : 10;
+  const lista = (partidosLista || []).slice(0, maxPartidos);
   const patrocinadores = (torneo?.identidad?.patrocinadores || []).filter((p) => p.nombre || p.logoUrl);
 
   const temas = {
-    oscuro: { bg1: "#020617", bg2: "#0f172a", bg3: "#022c22", acento: "#10b981", sub: "#38bdf8", card: "rgba(15, 23, 42, 0.90)" },
-    esmeralda: { bg1: "#022c22", bg2: "#064e3b", bg3: "#020617", acento: "#34d399", sub: "#a7f3d0", card: "rgba(6, 78, 59, 0.55)" },
-    azul: { bg1: "#0c192c", bg2: "#172554", bg3: "#020617", acento: "#38bdf8", sub: "#93c5fd", card: "rgba(30, 58, 138, 0.45)" },
-    rojo: { bg1: "#1f070c", bg2: "#450a0a", bg3: "#09090b", acento: "#f43f5e", sub: "#fda4af", card: "rgba(69, 10, 10, 0.55)" }
+    oscuro: { bg1: "#020617", bg2: "#0f172a", bg3: "#022c22", acento: "#10b981", sub: "#38bdf8", texto: "#ffffff", card: "rgba(15, 23, 42, 0.90)" },
+    esmeralda: { bg1: "#022c22", bg2: "#064e3b", bg3: "#020617", acento: "#34d399", sub: "#a7f3d0", texto: "#ffffff", card: "rgba(6, 78, 59, 0.58)" },
+    azul: { bg1: "#0c192c", bg2: "#172554", bg3: "#020617", acento: "#38bdf8", sub: "#93c5fd", texto: "#ffffff", card: "rgba(30, 58, 138, 0.48)" },
+    rojo: { bg1: "#1f070c", bg2: "#450a0a", bg3: "#09090b", acento: "#f43f5e", sub: "#fda4af", texto: "#ffffff", card: "rgba(69, 10, 10, 0.58)" }
   };
-  const pal = temas[cfg.tema] || temas.oscuro;
+  const basePal = temas[cfg.tema] || temas.oscuro;
+  const pal = {
+    bg1: cfg.usarColoresLibres && cfg.colorFondo ? cfg.colorFondo : basePal.bg1,
+    bg2: cfg.usarColoresLibres && cfg.colorFondo ? cfg.colorFondo : basePal.bg2,
+    bg3: cfg.usarColoresLibres && cfg.colorFondo ? "#020617" : basePal.bg3,
+    acento: cfg.usarColoresLibres && cfg.colorAcento ? cfg.colorAcento : basePal.acento,
+    sub: cfg.usarColoresLibres && cfg.colorAcento ? cfg.colorAcento : basePal.sub,
+    texto: cfg.usarColoresLibres && cfg.colorTexto ? cfg.colorTexto : basePal.texto,
+    card: basePal.card
+  };
 
   const fuentes = {
     sans: "system-ui, -apple-system, Segoe UI, sans-serif",
@@ -614,6 +624,9 @@ export const generarPlacaJornadaCanvas = async (
     mono: "Consolas, monospace"
   };
   const fontFam = fuentes[cfg.fuente] || fuentes.sans;
+  const mayus = cfg.soloMayusculas !== false;
+  const fmtTexto = (t) => (mayus ? String(t || "").toUpperCase() : String(t || ""));
+  const tamTitulo = Number(cfg.tamanoTitulo) || 40;
 
   const cargarImg = (url) =>
     new Promise((resolve) => {
@@ -630,21 +643,37 @@ export const generarPlacaJornadaCanvas = async (
     cfg.mostrarLogo !== false ? cargarImg(torneo?.identidad?.logoUrl) : Promise.resolve(null)
   ]);
 
+  const mostrarEscudos = cfg.mostrarEscudos !== false;
+  const escudosMap = {};
+  if (mostrarEscudos) {
+    const idsUnicos = Array.from(new Set(lista.flatMap((p) => [p.localId, p.visitanteId]).filter(Boolean)));
+    await Promise.all(
+      idsUnicos.map(async (id) => {
+        const eq = teamMap[id];
+        const url = eq?.escudo || eq?.escudoUrl || eq?.logoUrl || "";
+        if (url) escudosMap[id] = await cargarImg(url);
+      })
+    );
+  }
+
+  const posLogo = cfg.posicionLogo || "izquierda";
+  const headerH = posLogo === "centro" && imgLogo ? 310 : 245;
   const cardH = 104;
   const cardGap = 14;
-  const headerH = 240;
   const mostrarPub = cfg.mostrarEspaciosPublicidad !== false;
-  const footerH = mostrarPub ? 235 : 95;
+  const cantPub = Math.min(4, Math.max(2, Number(cfg.cantidadPublicidad) || 3));
+  const footerH = mostrarPub ? 238 : 96;
   const width = 1080;
-  const bodyH = Math.max(1, lista.length) * (cardH + cardGap);
-  const height = Math.max(760, headerH + bodyH + footerH);
+  const contenidoH = headerH + Math.max(1, lista.length) * (cardH + cardGap) + footerH;
+  const minH = cfg.formato === "historia" ? 1920 : cfg.formato === "post" ? 1350 : 760;
+  const height = Math.max(minH, contenidoH);
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
 
-  // 1. Fondo (degradado + imagen opcional con velo oscuro)
+  // 1. Fondo y textura opcional
   const grad = ctx.createLinearGradient(0, 0, width, height);
   grad.addColorStop(0, pal.bg1);
   grad.addColorStop(0.55, pal.bg2);
@@ -654,8 +683,11 @@ export const generarPlacaJornadaCanvas = async (
 
   if (imgFondo) {
     ctx.save();
-    ctx.globalAlpha = 0.25;
-    ctx.drawImage(imgFondo, 0, 0, width, height);
+    ctx.globalAlpha = Math.min(0.85, Math.max(0.08, (Number(cfg.fondoOpacidad) || 25) / 100));
+    const scale = Math.max(width / imgFondo.width, height / imgFondo.height);
+    const dw = imgFondo.width * scale;
+    const dh = imgFondo.height * scale;
+    ctx.drawImage(imgFondo, (width - dw) / 2, (height - dh) / 2, dw, dh);
     ctx.restore();
   }
 
@@ -663,67 +695,86 @@ export const generarPlacaJornadaCanvas = async (
   ctx.fillStyle = pal.acento;
   ctx.fillRect(0, 0, width, 14);
 
-  // 2. Cabecera con logo opcional
-  const leftX = imgLogo ? 190 : 56;
-  if (imgLogo) {
+  // 2. Cabecera y Logo (izquierda / centro / derecha)
+  const dibujarLogo = (lx, ly, size) => {
+    if (!imgLogo) return;
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(56, 48, 112, 112, 20);
+    ctx.roundRect(lx, ly, size, size, 20);
     ctx.clip();
-    ctx.drawImage(imgLogo, 56, 48, 112, 112);
+    ctx.drawImage(imgLogo, lx, ly, size, size);
     ctx.restore();
     ctx.strokeStyle = pal.acento;
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.roundRect(56, 48, 112, 112, 20);
+    ctx.roundRect(lx, ly, size, size, 20);
     ctx.stroke();
+  };
+
+  const nombreTorneo = fmtTexto(torneo?.identidad?.nombreTorneo || "TORNEO OFICIAL");
+  const tituloFinal = fmtTexto(cfg.titulo || tituloSeccion || "PRÓXIMA JORNADA / RESULTADOS");
+  const subtituloFinal = String(cfg.subtitulo || `Sede: ${torneo?.identidad?.sede || "torneo.live"} · Actualizado en vivo`);
+
+  if (posLogo === "centro") {
+    if (imgLogo) dibujarLogo(width / 2 - 52, 34, 104);
+    const baseY = imgLogo ? 172 : 68;
+    ctx.textAlign = "center";
+    ctx.fillStyle = pal.acento;
+    ctx.font = `800 18px ${fontFam}`;
+    ctx.fillText("TORNEOSTS · PLACA GRÁFICA PRO", width / 2, baseY);
+    ctx.fillStyle = pal.texto;
+    ctx.font = `900 ${tamTitulo}px ${fontFam}`;
+    ctx.fillText(nombreTorneo.slice(0, 34), width / 2, baseY + 46);
+    ctx.fillStyle = pal.sub;
+    ctx.font = `800 23px ${fontFam}`;
+    ctx.fillText(tituloFinal.slice(0, 44), width / 2, baseY + 84);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = `600 17px ${fontFam}`;
+    ctx.fillText(subtituloFinal.slice(0, 68), width / 2, baseY + 114);
+  } else {
+    const logoDer = posLogo === "derecha";
+    if (imgLogo) dibujarLogo(logoDer ? width - 168 : 56, 48, 112);
+    const tx = !logoDer && imgLogo ? 190 : 56;
+    ctx.textAlign = "left";
+    ctx.fillStyle = pal.acento;
+    ctx.font = `800 19px ${fontFam}`;
+    ctx.fillText("TORNEOSTS · PLACA GRÁFICA PRO", tx, 64);
+    ctx.fillStyle = pal.texto;
+    ctx.font = `900 ${tamTitulo}px ${fontFam}`;
+    ctx.fillText(nombreTorneo.slice(0, 30), tx, 114);
+    ctx.fillStyle = pal.sub;
+    ctx.font = `800 24px ${fontFam}`;
+    ctx.fillText(tituloFinal.slice(0, 40), tx, 154);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = `600 18px ${fontFam}`;
+    ctx.fillText(subtituloFinal.slice(0, 62), tx, 188);
   }
 
-  ctx.textAlign = "left";
-  ctx.fillStyle = pal.acento;
-  ctx.font = `800 19px ${fontFam}`;
-  ctx.fillText("TORNEOSTS · PLACA GRÁFICA PRO", leftX, 64);
-
-  const nombreTorneo = String(torneo?.identidad?.nombreTorneo || "TORNEO OFICIAL").toUpperCase();
-  ctx.fillStyle = "#ffffff";
-  ctx.font = `900 40px ${fontFam}`;
-  ctx.fillText(nombreTorneo.slice(0, 34), leftX, 114);
-
-  const tituloFinal = String(cfg.titulo || tituloSeccion || "PRÓXIMA JORNADA / RESULTADOS").toUpperCase();
-  ctx.fillStyle = pal.sub;
-  ctx.font = `800 24px ${fontFam}`;
-  ctx.fillText(tituloFinal.slice(0, 44), leftX, 154);
-
-  const subtituloFinal = String(cfg.subtitulo || `Sede: ${torneo?.identidad?.sede || "torneo.live"} · Actualizado en vivo`);
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = `600 18px ${fontFam}`;
-  ctx.fillText(subtituloFinal.slice(0, 68), leftX, 188);
-
-  // Función auxiliar para truncar texto limpiamente sin montarse
   const truncar = (txt, maxW) => {
     let s = String(txt || "");
     while (ctx.measureText(s).width > maxW && s.length > 3) s = s.slice(0, -1);
     return s !== String(txt || "") ? s + "…" : s;
   };
 
-  // 3. Tarjetas ordenadas de partidos (sin superposición)
+  // 3. Tarjetas de partidos ordenadas
+  const startY = headerH + (height > contenidoH ? Math.min(80, (height - contenidoH) / 3) : 0);
   if (lista.length === 0) {
+    ctx.textAlign = "center";
     ctx.fillStyle = "#94a3b8";
     ctx.font = `700 24px ${fontFam}`;
-    ctx.fillText("No hay partidos disponibles en esta vista para graficar.", 56, headerH + 60);
+    ctx.fillText("No hay partidos disponibles en esta vista para graficar.", width / 2, startY + 60);
   } else {
     lista.forEach((p, idx) => {
-      const y = headerH + idx * (cardH + cardGap);
+      const y = startY + idx * (cardH + cardGap);
       ctx.fillStyle = pal.card;
       ctx.beginPath();
       ctx.roundRect(48, y, width - 96, cardH, 16);
       ctx.fill();
 
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.24)";
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      // Fila superior interna: Jornada, Fecha, Hora y Cancha
       ctx.textAlign = "left";
       ctx.fillStyle = pal.acento;
       ctx.font = `700 15px ${fontFam}`;
@@ -736,19 +787,37 @@ export const generarPlacaJornadaCanvas = async (
       const metaDer = p.cancha ? `📍 ${p.cancha}` : "";
       if (metaDer) ctx.fillText(metaDer.slice(0, 38), width - 72, y + 28);
 
-      // Línea divisoria sutil
       ctx.fillStyle = "rgba(148, 163, 184, 0.14)";
       ctx.fillRect(72, y + 38, width - 144, 1);
 
-      // Fila principal: Local | Marcador/VS | Visitante
       const jugado = p.estado === "jugado";
       const centro = jugado ? `${p.golesLocal ?? 0}  -  ${p.golesVisitante ?? 0}` : "VS";
-      const maxAnchoEq = 355;
+      const eqL = teamMap[p.localId];
+      const eqV = teamMap[p.visitanteId];
+      const maxAnchoEq = mostrarEscudos ? 305 : 355;
 
-      ctx.font = `800 23px ${fontFam}`;
-      ctx.fillStyle = "#f8fafc";
+      // Escudo Local
+      if (mostrarEscudos) {
+        const imgL = escudosMap[p.localId];
+        if (imgL) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(width / 2 - 108, y + 70, 18, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(imgL, width / 2 - 126, y + 52, 36, 36);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = eqL?.color || pal.acento;
+          ctx.beginPath();
+          ctx.arc(width / 2 - 108, y + 70, 12, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.font = `800 22px ${fontFam}`;
+      ctx.fillStyle = pal.texto;
       ctx.textAlign = "right";
-      ctx.fillText(truncar(teamMap[p.localId]?.nombre || "Por definir", maxAnchoEq), width / 2 - 92, y + 78);
+      ctx.fillText(truncar(eqL?.nombre || "Por definir", maxAnchoEq), width / 2 - (mostrarEscudos ? 136 : 92), y + 78);
 
       ctx.fillStyle = jugado ? pal.acento : "#f59e0b";
       ctx.beginPath();
@@ -760,14 +829,32 @@ export const generarPlacaJornadaCanvas = async (
       ctx.textAlign = "center";
       ctx.fillText(centro, width / 2, y + 76);
 
-      ctx.font = `800 23px ${fontFam}`;
-      ctx.fillStyle = "#f8fafc";
+      // Escudo Visitante
+      if (mostrarEscudos) {
+        const imgV = escudosMap[p.visitanteId];
+        if (imgV) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(width / 2 + 108, y + 70, 18, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(imgV, width / 2 + 90, y + 52, 36, 36);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = eqV?.color || "#f59e0b";
+          ctx.beginPath();
+          ctx.arc(width / 2 + 108, y + 70, 12, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.font = `800 22px ${fontFam}`;
+      ctx.fillStyle = pal.texto;
       ctx.textAlign = "left";
-      ctx.fillText(truncar(teamMap[p.visitanteId]?.nombre || "Por definir", maxAnchoEq), width / 2 + 92, y + 78);
+      ctx.fillText(truncar(eqV?.nombre || "Por definir", maxAnchoEq), width / 2 + (mostrarEscudos ? 136 : 92), y + 78);
     });
   }
 
-  // 4. Zona de Espacios Publicitarios / Patrocinadores (3 recuadros ordenados)
+  // 4. Zona de Espacios Publicitarios (2, 3 o 4 recuadros configurables)
   if (mostrarPub) {
     const pubY = height - footerH + 22;
     ctx.textAlign = "left";
@@ -775,61 +862,414 @@ export const generarPlacaJornadaCanvas = async (
     ctx.font = `800 16px ${fontFam}`;
     ctx.fillText("PATROCINADORES OFICIALES  ·  ESPACIOS PUBLICITARIOS", 56, pubY);
 
-    const boxW = 310;
+    const totalW = width - 96;
+    const boxGap = 18;
+    const boxW = (totalW - boxGap * (cantPub - 1)) / cantPub;
     const boxH = 104;
-    const boxGap = 27;
-    for (let s = 0; s < 3; s++) {
+    const textoPauta = String(cfg.textoPauta || "Paute su marca aquí");
+
+    for (let s = 0; s < cantPub; s++) {
       const bx = 48 + s * (boxW + boxGap);
       const by = pubY + 18;
       const pat = patrocinadores[s];
 
-      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+      ctx.fillStyle = "rgba(15, 23, 42, 0.80)";
       ctx.beginPath();
       ctx.roundRect(bx, by, boxW, boxH, 14);
       ctx.fill();
 
       ctx.save();
       if (!pat) ctx.setLineDash([8, 6]);
-      ctx.strokeStyle = pat ? pal.acento : "rgba(148, 163, 184, 0.4)";
+      ctx.strokeStyle = pat ? pal.acento : "rgba(148, 163, 184, 0.42)";
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.restore();
 
       if (pat) {
         const imgPat = await cargarImg(pat.logoUrl);
-        if (imgPat) {
-          ctx.drawImage(imgPat, bx + 16, by + 18, 68, 68);
+        if (imgPat && boxW >= 240) {
+          ctx.drawImage(imgPat, bx + 14, by + 18, 66, 66);
           ctx.textAlign = "left";
-          ctx.fillStyle = "#ffffff";
-          ctx.font = `800 19px ${fontFam}`;
-          ctx.fillText(truncar(pat.nombre || "Patrocinador", 205), bx + 98, by + 58);
+          ctx.fillStyle = pal.texto;
+          ctx.font = `800 18px ${fontFam}`;
+          ctx.fillText(truncar(pat.nombre || "Patrocinador", boxW - 100), bx + 90, by + 58);
+        } else if (imgPat) {
+          ctx.drawImage(imgPat, bx + boxW / 2 - 28, by + 10, 56, 56);
+          ctx.textAlign = "center";
+          ctx.fillStyle = pal.texto;
+          ctx.font = `800 14px ${fontFam}`;
+          ctx.fillText(truncar(pat.nombre || "Patrocinador", boxW - 20), bx + boxW / 2, by + 88);
         } else {
           ctx.textAlign = "center";
-          ctx.fillStyle = "#ffffff";
-          ctx.font = `800 20px ${fontFam}`;
-          ctx.fillText(truncar(pat.nombre, 270), bx + boxW / 2, by + 58);
+          ctx.fillStyle = pal.texto;
+          ctx.font = `800 18px ${fontFam}`;
+          ctx.fillText(truncar(pat.nombre, boxW - 24), bx + boxW / 2, by + 58);
         }
       } else {
         ctx.textAlign = "center";
         ctx.fillStyle = "#94a3b8";
-        ctx.font = `800 16px ${fontFam}`;
-        ctx.fillText(`ESPACIO PUBLICITARIO ${s + 1}`, bx + boxW / 2, by + 48);
+        ctx.font = `800 15px ${fontFam}`;
+        ctx.fillText(`ESPACIO ${s + 1}`, bx + boxW / 2, by + 46);
         ctx.fillStyle = pal.sub;
-        ctx.font = `600 14px ${fontFam}`;
-        ctx.fillText("Paute su marca aquí", bx + boxW / 2, by + 74);
+        ctx.font = `600 13px ${fontFam}`;
+        ctx.fillText(truncar(textoPauta, boxW - 24), bx + boxW / 2, by + 72);
       }
     }
   }
 
-  // 5. Pie de marca con enlace real del torneo
+  // 5. Pie de marca
   const slugFinal = slugActivo || torneo?.id || "";
   ctx.textAlign = "left";
   ctx.fillStyle = "#94a3b8";
   ctx.font = `700 17px ${fontFam}`;
   ctx.fillText(`Resultados y tablas en vivo: https://torneo.live/?torneo=${slugFinal}`, 56, height - 30);
 
+  return canvas.toDataURL("image/png");
+};
+
+export const generarPlacaJornadaCanvas = async (
+  torneo,
+  partidosLista = [],
+  teamMap = {},
+  tituloSeccion = "PRÓXIMA JORNADA / RESULTADOS",
+  slugActivo = ""
+) => {
+  const dataUrl = await renderizarPlacaJornadaDataUrl(torneo, partidosLista, teamMap, tituloSeccion, slugActivo);
+  const slugFinal = slugActivo || torneo?.id || "torneo";
   const link = document.createElement("a");
-  link.download = `placa-jornada-${slugFinal || "torneo"}.png`;
-  link.href = canvas.toDataURL("image/png");
+  link.download = `placa-jornada-${slugFinal}.png`;
+  link.href = dataUrl;
   link.click();
+};
+
+export const EstudioPlacaGraficaPro = ({ torneo, partidosFiltrados = [], teamMap = {}, slugActivo = "", guardarTorneo }) => {
+  const cfg = torneo?.identidad?.placaConfig || {};
+  const [previewUrl, setPreviewUrl] = React.useState("");
+  const [generando, setGenerando] = React.useState(false);
+
+  const updateCfg = (patch) => {
+    guardarTorneo({
+      ...torneo,
+      identidad: {
+        ...torneo.identidad,
+        placaConfig: { ...(torneo.identidad?.placaConfig || {}), ...patch }
+      }
+    });
+  };
+
+  const handleSubirFondo = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 900;
+        const scale = Math.min(1, maxW / img.width);
+        const cv = document.createElement("canvas");
+        cv.width = Math.round(img.width * scale);
+        cv.height = Math.round(img.height * scale);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        updateCfg({ fondoUrl: cv.toDataURL("image/jpeg", 0.68) });
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  React.useEffect(() => {
+    let activo = true;
+    const timer = setTimeout(async () => {
+      setGenerando(true);
+      try {
+        const url = await renderizarPlacaJornadaDataUrl(
+          torneo,
+          partidosFiltrados,
+          teamMap,
+          cfg.titulo || "PRÓXIMA JORNADA / RESULTADOS",
+          slugActivo
+        );
+        if (activo) setPreviewUrl(url);
+      } finally {
+        if (activo) setGenerando(false);
+      }
+    }, 350);
+    return () => {
+      activo = false;
+      clearTimeout(timer);
+    };
+  }, [JSON.stringify(cfg), torneo?.identidad?.logoUrl, torneo?.identidad?.nombreTorneo, (torneo?.identidad?.patrocinadores || []).length, partidosFiltrados.length]);
+
+  return (
+    <div className="rounded-2xl bg-slate-900 border border-emerald-500/40 p-5 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="font-black text-emerald-300 text-sm uppercase tracking-wide">
+            🎨 Estudio Personalizador de Placa Gráfica Pro
+          </h3>
+          <p className="text-[11px] text-slate-400">
+            Personaliza colores, fondo, tipografía, escudos, formato para redes y espacios publicitarios con vista previa en vivo.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() =>
+            generarPlacaJornadaCanvas(
+              torneo,
+              partidosFiltrados,
+              teamMap,
+              cfg.titulo || "PRÓXIMA JORNADA / RESULTADOS",
+              slugActivo
+            )
+          }
+          className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition"
+        >
+          ⬇ Descargar Placa PNG
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="lg:col-span-7 space-y-4 text-xs">
+          {/* Fila 1: Tema, Formato, Fuente, Tamaño */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label className="block text-[11px] text-slate-400 font-bold mb-1">Paleta Base</label>
+              <select
+                value={cfg.tema || "oscuro"}
+                onChange={(e) => updateCfg({ tema: e.target.value, usarColoresLibres: false })}
+                className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+              >
+                <option value="oscuro">Oscuro Deportivo</option>
+                <option value="esmeralda">Verde Esmeralda</option>
+                <option value="azul">Azul Noche</option>
+                <option value="rojo">Rojo Final</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] text-slate-400 font-bold mb-1">Formato Red</label>
+              <select
+                value={cfg.formato || "auto"}
+                onChange={(e) => updateCfg({ formato: e.target.value })}
+                className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+              >
+                <option value="auto">Automático</option>
+                <option value="post">Post (1080×1350)</option>
+                <option value="historia">Historia (1080×1920)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] text-slate-400 font-bold mb-1">Tipografía</label>
+              <select
+                value={cfg.fuente || "sans"}
+                onChange={(e) => updateCfg({ fuente: e.target.value })}
+                className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+              >
+                <option value="sans">Moderna Sans</option>
+                <option value="impact">Deportiva Impacto</option>
+                <option value="serif">Clásica Serif</option>
+                <option value="mono">Técnica Mono</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] text-slate-400 font-bold mb-1">Tamaño Título</label>
+              <select
+                value={cfg.tamanoTitulo || 40}
+                onChange={(e) => updateCfg({ tamanoTitulo: Number(e.target.value) })}
+                className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+              >
+                <option value={32}>Compacto</option>
+                <option value={40}>Normal</option>
+                <option value={48}>Grande</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Fila 2: Colores libres */}
+          <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2">
+            <label className="flex items-center gap-2 text-slate-200 font-bold cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(cfg.usarColoresLibres)}
+                onChange={(e) => updateCfg({ usarColoresLibres: e.target.checked })}
+              />
+              Usar colores personalizados libres
+            </label>
+            <div className="grid grid-cols-3 gap-3">
+              <label className="flex items-center justify-between gap-2 bg-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-800">
+                <span className="text-[11px] text-slate-400">Fondo</span>
+                <input
+                  type="color"
+                  value={cfg.colorFondo || "#0f172a"}
+                  onChange={(e) => updateCfg({ colorFondo: e.target.value, usarColoresLibres: true })}
+                  className="w-7 h-7 rounded cursor-pointer bg-transparent border-0"
+                />
+              </label>
+              <label className="flex items-center justify-between gap-2 bg-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-800">
+                <span className="text-[11px] text-slate-400">Acento</span>
+                <input
+                  type="color"
+                  value={cfg.colorAcento || "#10b981"}
+                  onChange={(e) => updateCfg({ colorAcento: e.target.value, usarColoresLibres: true })}
+                  className="w-7 h-7 rounded cursor-pointer bg-transparent border-0"
+                />
+              </label>
+              <label className="flex items-center justify-between gap-2 bg-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-800">
+                <span className="text-[11px] text-slate-400">Texto</span>
+                <input
+                  type="color"
+                  value={cfg.colorTexto || "#ffffff"}
+                  onChange={(e) => updateCfg({ colorTexto: e.target.value, usarColoresLibres: true })}
+                  className="w-7 h-7 rounded cursor-pointer bg-transparent border-0"
+                />
+              </label>
+            </div>
+          </div>
+
+          {/* Fila 3: Títulos */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] text-slate-400 font-bold mb-1">Título Principal</label>
+              <input
+                type="text"
+                placeholder="PRÓXIMA JORNADA / RESULTADOS"
+                value={cfg.titulo || ""}
+                onChange={(e) => updateCfg({ titulo: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] text-slate-400 font-bold mb-1">Subtítulo / Lema</label>
+              <input
+                type="text"
+                placeholder="Ej. Estadio de Techo · Entrada libre"
+                value={cfg.subtitulo || ""}
+                onChange={(e) => updateCfg({ subtitulo: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+              />
+            </div>
+          </div>
+
+          {/* Fila 4: Imagen de Fondo + Opacidad */}
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div className="sm:col-span-5">
+              <label className="block text-[11px] text-slate-400 font-bold mb-1">Imagen de Fondo (URL o Archivo)</label>
+              <input
+                type="url"
+                placeholder="https://... (JPG/PNG)"
+                value={cfg.fondoUrl?.startsWith("data:") ? "" : (cfg.fondoUrl || "")}
+                onChange={(e) => updateCfg({ fondoUrl: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+              />
+            </div>
+            <div className="sm:col-span-4 flex items-center gap-2">
+              <label className="flex-1 text-center px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-black cursor-pointer">
+                📤 Subir Foto
+                <input type="file" accept="image/*" onChange={handleSubirFondo} className="hidden" />
+              </label>
+              {cfg.fondoUrl && (
+                <button
+                  type="button"
+                  onClick={() => updateCfg({ fondoUrl: "" })}
+                  className="px-2.5 py-2 rounded-xl bg-rose-500/20 text-rose-300 font-bold"
+                  title="Quitar fondo"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+            <div className="sm:col-span-3">
+              <label className="block text-[11px] text-slate-400 font-bold mb-1">
+                Opacidad Fondo ({cfg.fondoOpacidad || 25}%)
+              </label>
+              <input
+                type="range"
+                min={10}
+                max={85}
+                value={cfg.fondoOpacidad || 25}
+                onChange={(e) => updateCfg({ fondoOpacidad: Number(e.target.value) })}
+                className="w-full accent-emerald-400"
+              />
+            </div>
+          </div>
+
+          {/* Fila 5: Logos, Escudos y Publicidad */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-[11px] text-slate-400 font-bold mb-1">Posición Logo Torneo</label>
+              <select
+                value={cfg.posicionLogo || "izquierda"}
+                onChange={(e) => updateCfg({ posicionLogo: e.target.value })}
+                className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+              >
+                <option value="izquierda">Izquierda</option>
+                <option value="centro">Centrado</option>
+                <option value="derecha">Derecha</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] text-slate-400 font-bold mb-1">Espacios Publicitarios</label>
+              <select
+                value={cfg.cantidadPublicidad || 3}
+                onChange={(e) => updateCfg({ cantidadPublicidad: Number(e.target.value) })}
+                className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+              >
+                <option value={2}>2 Espacios</option>
+                <option value={3}>3 Espacios</option>
+                <option value={4}>4 Espacios</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] text-slate-400 font-bold mb-1">Texto Cupo Disponible</label>
+              <input
+                type="text"
+                placeholder="Paute su marca aquí"
+                value={cfg.textoPauta || ""}
+                onChange={(e) => updateCfg({ textoPauta: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+              />
+            </div>
+          </div>
+
+          {/* Fila 6: Interruptores */}
+          <div className="flex flex-wrap gap-4 pt-1">
+            <label className="flex items-center gap-2 text-slate-300 font-bold cursor-pointer">
+              <input type="checkbox" checked={cfg.mostrarLogo !== false} onChange={(e) => updateCfg({ mostrarLogo: e.target.checked })} />
+              Logo torneo
+            </label>
+            <label className="flex items-center gap-2 text-slate-300 font-bold cursor-pointer">
+              <input type="checkbox" checked={cfg.mostrarEscudos !== false} onChange={(e) => updateCfg({ mostrarEscudos: e.target.checked })} />
+              Escudos equipos
+            </label>
+            <label className="flex items-center gap-2 text-slate-300 font-bold cursor-pointer">
+              <input type="checkbox" checked={cfg.soloMayusculas !== false} onChange={(e) => updateCfg({ soloMayusculas: e.target.checked })} />
+              Títulos en MAYÚSCULAS
+            </label>
+            <label className="flex items-center gap-2 text-slate-300 font-bold cursor-pointer">
+              <input type="checkbox" checked={cfg.mostrarEspaciosPublicidad !== false} onChange={(e) => updateCfg({ mostrarEspaciosPublicidad: e.target.checked })} />
+              Espacios de publicidad
+            </label>
+          </div>
+        </div>
+
+        {/* Columna derecha: Vista Previa en Vivo */}
+        <div className="lg:col-span-5 rounded-2xl bg-slate-950 border border-slate-800 p-3 space-y-2">
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="font-black text-emerald-300 uppercase">Vista Previa en Vivo</span>
+            <span className="text-slate-400">{generando ? "Renderizando..." : "1080px HD"}</span>
+          </div>
+          {previewUrl ? (
+            <img
+              src={previewUrl}
+              alt="Vista previa Placa Gráfica Pro"
+              className="w-full max-h-[460px] object-contain rounded-xl border border-slate-800 bg-slate-900"
+            />
+          ) : (
+            <div className="h-64 flex items-center justify-center text-xs text-slate-500">
+              Generando vista previa...
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 };
