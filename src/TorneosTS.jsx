@@ -2379,58 +2379,6 @@ export default function TorneosTS({
                           </div>
 
                           <div className="flex items-center gap-1.5">
-                            <span className="text-[11px] text-slate-400 font-bold">Plan Base:</span>
-                    <select
-                      value={editTorneoMaster.suscripcion?.plan || "esencial"}
-                      onChange={(e) => {
-                        const planSel = e.target.value;
-                        const presetsPlan = {
-                          poc: {
-                            limiteEquipos: 16,
-                            modulos: { tesoreria: true, juegoLimpio: true, carneDigitalQR: true, estadisticasPro: true, publicidadPropia: true }
-                          },
-                          esencial: {
-                            limiteEquipos: 32,
-                            modulos: { tesoreria: false, juegoLimpio: false, carneDigitalQR: false, estadisticasPro: false, publicidadPropia: false }
-                          },
-                          cancha: {
-                            limiteEquipos: 32,
-                            modulos: { tesoreria: false, juegoLimpio: true, carneDigitalQR: false, estadisticasPro: true, publicidadPropia: false }
-                          },
-                          liga: {
-                            limiteEquipos: 64,
-                            modulos: { tesoreria: true, juegoLimpio: true, carneDigitalQR: true, estadisticasPro: true, publicidadPropia: true }
-                          },
-                          corporativo: {
-                            limiteEquipos: 128,
-                            modulos: { tesoreria: true, juegoLimpio: true, carneDigitalQR: true, estadisticasPro: true, publicidadPropia: true }
-                          }
-                        };
-                        const preset = presetsPlan[planSel] || presetsPlan.esencial;
-                        setEditTorneoMaster({
-                          ...editTorneoMaster,
-                          suscripcion: {
-                            ...editTorneoMaster.suscripcion,
-                            plan: planSel,
-                            limiteEquipos: preset.limiteEquipos
-                          },
-                          reglasJuego: {
-                            ...editTorneoMaster.reglasJuego,
-                            modulosActivos: {
-                              ...(editTorneoMaster.reglasJuego?.modulosActivos || {}),
-                              ...preset.modulos
-                            }
-                          }
-                        });
-                      }}
-                      className="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-cyan-300 font-bold text-xs"
-                    >
-                      <option value="poc">PoC 30 Días</option>
-                      <option value="esencial">Plan Esencial (1 Torneo)</option>
-                      <option value="cancha">Plan Cancha (1-3 Torneos)</option>
-                      <option value="liga">Plan Liga (3-6 Torneos)</option>
-                      <option value="corporativo">Plan Corporativo (+6)</option>
-                    </select>
                     <span className="text-[11px] text-slate-400 font-bold">Cupo Equipos:</span>
                             <select
                               value={Number(editTorneoMaster.suscripcion?.limiteEquipos ?? 32)}
