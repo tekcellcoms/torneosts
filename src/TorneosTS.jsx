@@ -1005,12 +1005,25 @@ export default function TorneosTS({
     };
 
     const handleReiniciarDemoDesdeCero = async () => {
-      if (!confirm('¿Limpiar fechas, resultados y puntuaciones del torneo demo ("cop") para ingresar datos desde cero?')) {
-        return;
-      }
-      await setDoc(doc(db, "tournaments", "cop"), DEMO_TOURNAMENT_DATA);
-      alert("Torneo Demo limpiado desde cero.");
-    };
+    if (!confirm('¿Limpiar fechas, resultados y puntuaciones del torneo demo ("cop") conservando todos los equipos y jugadores inscritos?')) {
+      return;
+    }
+    const demoActual = (todosTorneos || []).find((t) => t.slug === "cop") || (torneo?.slug === "cop" ? torneo : null);
+    const equiposConservados =
+      demoActual?.equipos && demoActual.equipos.length > 0
+        ? demoActual.equipos.map((eq) => ({
+            ...eq,
+            eliminadoEnFase: null,
+            jugadores: (eq.jugadores || []).map((j) => ({ ...j }))
+          }))
+        : DEMO_TOURNAMENT_DATA.equipos;
+
+    await setDoc(doc(db, "tournaments", "cop"), {
+      ...DEMO_TOURNAMENT_DATA,
+      equipos: equiposConservados
+    });
+    alert("Torneo Demo limpiado desde cero. Se conservaron intactos todos los equipos y jugadores.");
+  };
 
     const handleActualizarPinRapido = async (slugTorneo, nuevoPin) => {
       if (!nuevoPin || !nuevoPin.trim()) return;
