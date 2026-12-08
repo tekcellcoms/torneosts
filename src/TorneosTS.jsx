@@ -4444,7 +4444,7 @@ export default function TorneosTS({
                       {tieneModuloPlacasPro && (
                         <button
                           type="button"
-                          onClick={() => generarPlacaJornadaCanvas(torneo, partidosFiltrados, teamMap, "PRÓXIMA JORNADA / RESULTADOS")}
+                          onClick={() => generarPlacaJornadaCanvas(torneo, partidosFiltrados, teamMap, torneo.identidad?.placaConfig?.titulo || "PRÓXIMA JORNADA / RESULTADOS", slugActivo)}
                           className="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-xs font-black"
                         >
                           🎨 Placa Gráfica Jornada
@@ -4750,7 +4750,7 @@ export default function TorneosTS({
                             )}
                           </div>
 
-                          {isAdmin && (
+                          {puedeEditarMarcadores && (
                             <div className="flex items-center gap-2">
                               <button
                                 onClick={() =>
@@ -4764,7 +4764,7 @@ export default function TorneosTS({
                               >
                                 {p.estado === "jugado" ? "Editar Marcador" : "Registrar Marcador"}
                               </button>
-                              <button
+                              {isAdmin && (<button
                                 onClick={() =>
                                   guardarTorneo({
                                     ...torneo,
@@ -4774,7 +4774,7 @@ export default function TorneosTS({
                                 className="p-1.5 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20"
                               >
                                 <Trash2 className="w-4 h-4" />
-                              </button>
+                              </button>)}
                             </div>
                           )}
                         </div>
@@ -5175,7 +5175,7 @@ export default function TorneosTS({
             )}
 
             {/* PESTAÑA 3: EQUIPOS Y PLANILLAS (AISLAMIENTO TOTAL PARA DELEGADOS) */}
-            {(esVistaDelegadoAislada || tab === "equipos") && (
+            {((esVistaDelegadoAislada && !esModoPlanilleroUrl) || (!esModoPlanilleroUrl && tab === "equipos")) && (
               <div className="space-y-6">
                 {esVistaDelegadoAislada ? (
                   equipoPatrocinadorActual ? (
@@ -6742,6 +6742,176 @@ export default function TorneosTS({
                       🔗 Copiar Enlace de Planillero
                     </button>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {/* MÓDULO COMPLEMENTARIO: PERSONALIZADOR DE PLACA GRÁFICA PRO */}
+            {tieneModuloPlacasPro && (
+              <div className="rounded-2xl bg-slate-900 border border-emerald-500/40 p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-black text-emerald-300 text-sm uppercase tracking-wide">
+                      🎨 Personalizador de Placa Gráfica Pro
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      Define colores, fuente tipográfica, fondo, logo y espacios publicitarios para las placas PNG de tu torneo.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      generarPlacaJornadaCanvas(
+                        torneo,
+                        partidosFiltrados,
+                        teamMap,
+                        torneo.identidad?.placaConfig?.titulo || "PRÓXIMA JORNADA / RESULTADOS",
+                        slugActivo
+                      )
+                    }
+                    className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition"
+                  >
+                    ⬇ Descargar Placa de Prueba
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                  <div>
+                    <label className="block text-[11px] text-slate-400 font-bold mb-1">Paleta de Color</label>
+                    <select
+                      value={torneo.identidad?.placaConfig?.tema || "oscuro"}
+                      onChange={(e) =>
+                        guardarTorneo({
+                          ...torneo,
+                          identidad: {
+                            ...torneo.identidad,
+                            placaConfig: { ...(torneo.identidad?.placaConfig || {}), tema: e.target.value }
+                          }
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                    >
+                      <option value="oscuro">Oscuro Deportivo</option>
+                      <option value="esmeralda">Verde Esmeralda</option>
+                      <option value="azul">Azul Noche</option>
+                      <option value="rojo">Rojo Final</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] text-slate-400 font-bold mb-1">Fuente Tipográfica</label>
+                    <select
+                      value={torneo.identidad?.placaConfig?.fuente || "sans"}
+                      onChange={(e) =>
+                        guardarTorneo({
+                          ...torneo,
+                          identidad: {
+                            ...torneo.identidad,
+                            placaConfig: { ...(torneo.identidad?.placaConfig || {}), fuente: e.target.value }
+                          }
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                    >
+                      <option value="sans">Moderna Sans</option>
+                      <option value="impact">Deportiva Impacto</option>
+                      <option value="serif">Clásica Serif</option>
+                      <option value="mono">Técnica Mono</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] text-slate-400 font-bold mb-1">Título de la Placa</label>
+                    <input
+                      type="text"
+                      placeholder="PRÓXIMA JORNADA / RESULTADOS"
+                      value={torneo.identidad?.placaConfig?.titulo || ""}
+                      onChange={(e) =>
+                        guardarTorneo({
+                          ...torneo,
+                          identidad: {
+                            ...torneo.identidad,
+                            placaConfig: { ...(torneo.identidad?.placaConfig || {}), titulo: e.target.value }
+                          }
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] text-slate-400 font-bold mb-1">Subtítulo / Lema</label>
+                    <input
+                      type="text"
+                      placeholder="Ej. Estadio de Techo · Entrada libre"
+                      value={torneo.identidad?.placaConfig?.subtitulo || ""}
+                      onChange={(e) =>
+                        guardarTorneo({
+                          ...torneo,
+                          identidad: {
+                            ...torneo.identidad,
+                            placaConfig: { ...(torneo.identidad?.placaConfig || {}), subtitulo: e.target.value }
+                          }
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center text-xs">
+                  <div className="sm:col-span-1">
+                    <label className="block text-[11px] text-slate-400 font-bold mb-1">Imagen de Fondo (URL opcional)</label>
+                    <input
+                      type="url"
+                      placeholder="https://... (JPG o PNG)"
+                      value={torneo.identidad?.placaConfig?.fondoUrl || ""}
+                      onChange={(e) =>
+                        guardarTorneo({
+                          ...torneo,
+                          identidad: {
+                            ...torneo.identidad,
+                            placaConfig: { ...(torneo.identidad?.placaConfig || {}), fondoUrl: e.target.value }
+                          }
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                    />
+                  </div>
+
+                  <label className="flex items-center gap-2 text-slate-300 font-bold cursor-pointer pt-4">
+                    <input
+                      type="checkbox"
+                      checked={torneo.identidad?.placaConfig?.mostrarLogo !== false}
+                      onChange={(e) =>
+                        guardarTorneo({
+                          ...torneo,
+                          identidad: {
+                            ...torneo.identidad,
+                            placaConfig: { ...(torneo.identidad?.placaConfig || {}), mostrarLogo: e.target.checked }
+                          }
+                        })
+                      }
+                    />
+                    Mostrar logo del torneo
+                  </label>
+
+                  <label className="flex items-center gap-2 text-slate-300 font-bold cursor-pointer pt-4">
+                    <input
+                      type="checkbox"
+                      checked={torneo.identidad?.placaConfig?.mostrarEspaciosPublicidad !== false}
+                      onChange={(e) =>
+                        guardarTorneo({
+                          ...torneo,
+                          identidad: {
+                            ...torneo.identidad,
+                            placaConfig: { ...(torneo.identidad?.placaConfig || {}), mostrarEspaciosPublicidad: e.target.checked }
+                          }
+                        })
+                      }
+                    />
+                    Mostrar 3 espacios de publicidad
+                  </label>
                 </div>
               </div>
             )}
