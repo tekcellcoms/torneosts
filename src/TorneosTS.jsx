@@ -4726,7 +4726,7 @@ export default function TorneosTS({
             )}
 {/* PESTAÑA JUEGO LIMPIO, SANCIONES Y GOLEADORES */}
             {!esVistaDelegadoAislada && tab === "disciplina" && (() => {
-              const { tablaFairPlay, suspendidosActivos, tablaGoleadores } = calcularDisciplinaYEstadisticas(torneo);
+              const { tablaFairPlay, suspendidosActivos, tablaGoleadores, tablaVallaMenosVencida = [] } = calcularDisciplinaYEstadisticas(torneo);
               return (
                 <div className="space-y-6">
                   {/* Boletín Oficial de Suspendidos */}
@@ -4831,40 +4831,77 @@ export default function TorneosTS({
                     </div>
                   </div>
 
-                  {/* Tabla de Goleadores */}
-                  {torneo.reglasJuego?.modulosActivos?.estadisticasPro && (
-                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
-                      <h3 className="text-sm font-black uppercase text-amber-400">⚽ Tabla de Goleadores</h3>
-                      {tablaGoleadores.length === 0 ? (
-                        <p className="text-xs text-slate-400">
-                          Aún no se han registrado goleadores individuales en los partidos jugados.
-                        </p>
-                      ) : (
-                        <div className="space-y-2">
-                          {tablaGoleadores.slice(0, 15).map((g, idx) => (
-                            <div
-                              key={g.jugadorId}
-                              className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs"
-                            >
-                              <div>
-                                <span className="font-black text-amber-400 mr-2">#{idx + 1}</span>
-                                <span className="font-bold text-white">{g.nombre}</span>
-                                <span className="text-slate-400 ml-2">({g.equipoNombre})</span>
-                              </div>
-                              <span className="px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-mono font-black">
-                                {g.goles} goles
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  {/* Tabla de Goleadores (Top 5) y Valla Menos Vencida (Top 5) lado a lado */}
+          {torneo.reglasJuego?.modulosActivos?.estadisticasPro && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Columna Izquierda: Top 5 Goleadores */}
+              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-black uppercase text-amber-400">⚽ Tabla de Goleadores (Top 5)</h3>
+                  <span className="text-[10px] font-bold uppercase text-slate-400">Bota de Oro</span>
                 </div>
-              );
-            })()}
+                {tablaGoleadores.length === 0 ? (
+                  <p className="text-xs text-slate-400">
+                    Aún no se han registrado goleadores individuales en los partidos jugados.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {tablaGoleadores.slice(0, 5).map((g, idx) => (
+                      <div
+                        key={g.jugadorId}
+                        className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs"
+                      >
+                        <div className="truncate pr-2">
+                          <span className="font-black text-amber-400 mr-2">#{idx + 1}</span>
+                          <span className="font-bold text-white">{g.nombre}</span>
+                          <span className="text-slate-400 ml-2">({g.equipoNombre})</span>
+                        </div>
+                        <span className="shrink-0 px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-mono font-black">
+                          {g.goles} {g.goles === 1 ? "gol" : "goles"}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
 
-            {/* PESTAÑA 4: CARTELERA INFORMATIVA CON IMÁGENES Y FLYERS */}
+              {/* Columna Derecha: Top 5 Valla Menos Vencida */}
+              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-black uppercase text-cyan-400">🧤 Valla Menos Vencida (Top 5)</h3>
+                  <span className="text-[10px] font-bold uppercase text-slate-400">Guante de Oro</span>
+                </div>
+                {tablaVallaMenosVencida.length === 0 ? (
+                  <p className="text-xs text-slate-400">
+                    Aún no hay partidos jugados para calcular la valla menos vencida.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {tablaVallaMenosVencida.slice(0, 5).map((v, idx) => (
+                      <div
+                        key={v.equipoId}
+                        className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs"
+                      >
+                        <div className="truncate pr-2">
+                          <span className="font-black text-cyan-400 mr-2">#{idx + 1}</span>
+                          <span className="font-bold text-white">{v.equipoNombre}</span>
+                          <span className="text-slate-400 ml-2">({v.pj} PJ)</span>
+                        </div>
+                        <span className="shrink-0 px-3 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 font-mono font-black">
+                          {v.gc} GC
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      )}
+
+      {/* PESTAÑA 4: CARTELERA INFORMATIVA CON IMÁGENES Y FLYERS */}
             {!esVistaDelegadoAislada && tab === "noticias" && (
               <div className="space-y-4">
                 {isAdmin && (

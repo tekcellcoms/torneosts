@@ -264,12 +264,43 @@ export function calcularDisciplinaYEstadisticas(torneo) {
     .filter((s) => s.goles > 0)
     .sort((a, b) => b.goles - a.goles);
 
+  // Cálculo de Valla Menos Vencida por equipo
+  const vallaMap = {};
+  equipos.forEach((eq) => {
+    vallaMap[eq.id] = {
+      equipoId: eq.id,
+      equipoNombre: eq.nombre,
+      pj: 0,
+      gc: 0
+    };
+  });
+  jugadosOrdenados.forEach((p) => {
+    const gl = Number(p.golesLocal || 0);
+    const gv = Number(p.golesVisitante || 0);
+    if (vallaMap[p.localId]) {
+      vallaMap[p.localId].pj += 1;
+      vallaMap[p.localId].gc += gv;
+    }
+    if (vallaMap[p.visitanteId]) {
+      vallaMap[p.visitanteId].pj += 1;
+      vallaMap[p.visitanteId].gc += gl;
+    }
+  });
+  const tablaVallaMenosVencida = Object.values(vallaMap)
+    .filter((v) => v.pj > 0)
+    .sort((a, b) => {
+      const promA = a.gc / a.pj;
+      const promB = b.gc / b.pj;
+      return promA - promB || a.gc - b.gc || b.pj - a.pj;
+    });
+
   return {
     reglasDisc,
     statsJugadores,
     tablaFairPlay,
     suspendidosActivos,
-    tablaGoleadores
+    tablaGoleadores,
+    tablaVallaMenosVencida
   };
 }
 
