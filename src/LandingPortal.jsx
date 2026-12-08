@@ -359,8 +359,8 @@ export default function LandingPortal({
           <span className="inline-flex items-center gap-1.5 animate-pulse">
             <Radio className="w-4 h-4" /> EN VIVO AHORA:
           </span>
-          <button type="button" onClick={toggleModoCancha} title="Modo Cancha (Sol / Noche)" className="px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 text-amber-400">{modoCancha ? "🌙" : "☀️"}</button>
-            <button type="button" onClick={handleInstalarApp} title="Instalar App PWA" className="px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-cyan-500/40 text-cyan-300">📲 <span className="hidden md:inline">App</span></button>
+          <button type="button" onClick={toggleModoCancha} title="Modo Cancha (Sol / Noche)" className="px-1.5 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 text-amber-400">{modoCancha ? "🌙" : "☀️"}</button>
+            <button type="button" onClick={handleInstalarApp} title="Instalar App PWA" className="px-1.5 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold bg-slate-900 border border-cyan-500/40 text-cyan-300">📲 <span className="hidden md:inline">App</span></button>
             <button
             onClick={() => onOpenTournament(torneosEnVivo[0].slug)}
             className="underline hover:text-slate-100 truncate"
@@ -380,8 +380,8 @@ export default function LandingPortal({
             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-slate-950 font-black text-xs sm:text-sm">
               TS
             </div>
-            <div>
-              <span className="font-black text-sm sm:text-lg tracking-tight text-white">
+            <div className="hidden sm:block">
+              <span className="font-black text-lg tracking-tight text-white">
                 Torneos<span className="text-emerald-400">TS</span>
               </span>
               <span className="block text-[10px] text-slate-400 -mt-1">torneo.live</span>
@@ -416,8 +416,8 @@ export default function LandingPortal({
           </nav>
 
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-            <button type="button" onClick={toggleModoCancha} title="Modo Cancha (Sol / Noche)" className="px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 text-amber-400">{modoCancha ? "🌙" : "☀️"}</button>
-            <button type="button" onClick={handleInstalarApp} title="Instalar App PWA" className="px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-cyan-500/40 text-cyan-300">📲 <span className="hidden md:inline">App</span></button>
+            <button type="button" onClick={toggleModoCancha} title="Modo Cancha (Sol / Noche)" className="px-1.5 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 text-amber-400">{modoCancha ? "🌙" : "☀️"}</button>
+            <button type="button" onClick={handleInstalarApp} title="Instalar App PWA" className="px-1.5 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold bg-slate-900 border border-cyan-500/40 text-cyan-300">📲 <span className="hidden md:inline">App</span></button>
             <button
               onClick={() => {
                 setMisTorneosLogin(null);
@@ -432,7 +432,7 @@ export default function LandingPortal({
               onClick={() => setShowPocModal(true)}
               className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow-lg shadow-emerald-500/20 whitespace-nowrap"
             >
-              <span className="hidden sm:inline">Probar Gratis 30 Días</span>
+              <span className="sm:hidden">Probar</span><span className="hidden sm:inline">Probar Gratis 30 Días</span>
               <span className="sm:hidden">Prueba 30d</span>
             </button>
           </div>
