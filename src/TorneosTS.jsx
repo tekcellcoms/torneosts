@@ -411,6 +411,7 @@ export default function TorneosTS({
   const [hayCambiosSinGuardar, setHayCambiosSinGuardar] = useState(false);
   const [cargaMasivaEquipoId, setCargaMasivaEquipoId] = useState(null);
   const [equipoGestionId, setEquipoGestionId] = useState(null);
+  const [nuevoEquipoOrg, setNuevoEquipoOrg] = useState({ nombre: "", grupo: "", delegado: "", telefono: "" });
   const [sorteoRepechajeOpen, setSorteoRepechajeOpen] = useState(false);
   const [eliminadosSeleccionadosIds, setEliminadosSeleccionadosIds] = useState([]);
   const [cuposFaltantesSorteo, setCuposFaltantesSorteo] = useState(1);
@@ -4748,7 +4749,125 @@ export default function TorneosTS({
                         </div>
                       );
                     })() : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-4">
+                        {isAdmin && !pocPendienteAutorizacion && (() => {
+                          const idxEtapaActual = Number(torneo.configuracionDeportiva?.etapaActualIndex ?? 0);
+                          const fasesCfg = torneo.configuracionDeportiva?.fasesConfig || [];
+                          const fase1Tipo = fasesCfg[0]?.tipo || "";
+                          const fase1EsEliminacion =
+                            torneo.configuracionDeportiva?.fasesTorneo === "eliminacion_directa_pura" ||
+                            ["eliminacion_directa", "llaves_ida_vuelta", "repechaje"].includes(fase1Tipo);
+                          const fase1Cerrada = Boolean(fasesCfg[0]?.cerrada || fasesCfg[0]?.finalizada);
+                          const hayPartidosFasePosterior = (torneo.partidos || []).some((p) => {
+                            if (Number(p.etapaIndex ?? 0) > 0) return true;
+                            if (!fase1EsEliminacion) {
+                              const txtFase = `${p.fase || ""} ${p.ronda || ""} ${p.etapa || ""}`.toLowerCase();
+                              return /(repechaje|octavos|cuartos|semifinal|final|tercer|playoff|llave)/.test(txtFase);
+                            }
+                            return false;
+                          });
+                          const primeraFaseTerminada = idxEtapaActual > 0 || fase1Cerrada || hayPartidosFasePosterior;
+
+                          if (primeraFaseTerminada) {
+                            return (
+                              <div className="rounded-2xl bg-slate-900/80 border border-amber-500/30 px-4 py-3 text-xs text-amber-300 font-bold">
+                                🔒 Inscripción de equipos cerrada: la primera fase del torneo ya finalizó y no se permite agregar equipos nuevos.
+                              </div>
+                            );
+                          }
+
+                          return (
+                            <form
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                if (primeraFaseTerminada) return;
+                                const nombreLimpio = (nuevoEquipoOrg.nombre || "").trim();
+                                if (!nombreLimpio) return;
+                                const limiteEq = Number(torneo.suscripcion?.limiteEquipos ?? 32);
+                                if (limiteEq < 128 && (torneo.equipos || []).length >= limiteEq) {
+                                  alert(`Tu plan actual permite hasta ${limiteEq} equipos en este torneo. Solicita una ampliación de cupo para inscribir más.`);
+                                  return;
+                                }
+                                const yaExiste = (torneo.equipos || []).some(
+                                  (x) => (x.nombre || "").trim().toLowerCase() === nombreLimpio.toLowerCase()
+                                );
+                                if (yaExiste) {
+                                  alert("Ya existe un equipo inscrito con ese nombre en este torneo.");
+                                  return;
+                                }
+                                const grupoFinal =
+                                  nuevoEquipoOrg.grupo && gruposDisponibles.includes(nuevoEquipoOrg.grupo)
+                                    ? nuevoEquipoOrg.grupo
+                                    : (gruposDisponibles[0] || "General");
+                                const nuevoEq = {
+                                  id: `eq_${Date.now()}`,
+                                  nombre: nombreLimpio,
+                                  grupo: grupoFinal,
+                                  delegado: (nuevoEquipoOrg.delegado || "").trim(),
+                                  telefono: (nuevoEquipoOrg.telefono || "").trim(),
+                                  escudoUrl: "",
+                                  abonoInscripcion: 0,
+                                  deudaPendiente: 0,
+                                  jugadores: []
+                                };
+                                guardarTorneo({ ...torneo, equipos: [...(torneo.equipos || []), nuevoEq] });
+                                setNuevoEquipoOrg({ nombre: "", grupo: "", delegado: "", telefono: "" });
+                              }}
+                              className="rounded-2xl bg-slate-900 border border-emerald-500/30 p-4 space-y-3"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <h3 className="text-xs font-black uppercase text-emerald-400">
+                                  + Inscribir Nuevo Equipo
+                                </h3>
+                                <span className="text-[11px] text-slate-400 font-bold">
+                                  {(torneo.equipos || []).length} / {Number(torneo.suscripcion?.limiteEquipos ?? 32) >= 128 ? "Ilimitado" : Number(torneo.suscripcion?.limiteEquipos ?? 32)} equipos
+                                </span>
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                                <input
+                                  type="text"
+                                  required
+                                  placeholder="Nombre del equipo *"
+                                  value={nuevoEquipoOrg.nombre}
+                                  onChange={(e) => setNuevoEquipoOrg({ ...nuevoEquipoOrg, nombre: e.target.value })}
+                                  className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                                />
+                                <select
+                                  value={nuevoEquipoOrg.grupo || gruposDisponibles[0] || "General"}
+                                  onChange={(e) => setNuevoEquipoOrg({ ...nuevoEquipoOrg, grupo: e.target.value })}
+                                  className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-emerald-300"
+                                >
+                                  {gruposDisponibles.map((g) => (
+                                    <option key={g} value={g}>
+                                      {g === "General" ? "Tabla General" : `Grupo ${g}`}
+                                    </option>
+                                  ))}
+                                </select>
+                                <input
+                                  type="text"
+                                  placeholder="Nombre delegado (Opcional)"
+                                  value={nuevoEquipoOrg.delegado}
+                                  onChange={(e) => setNuevoEquipoOrg({ ...nuevoEquipoOrg, delegado: e.target.value })}
+                                  className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                                />
+                                <input
+                                  type="tel"
+                                  placeholder="Celular delegado (Opcional)"
+                                  value={nuevoEquipoOrg.telefono}
+                                  onChange={(e) => setNuevoEquipoOrg({ ...nuevoEquipoOrg, telefono: e.target.value.replace(/\D/g, "").slice(0, 10) })}
+                                  className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                                />
+                                <button
+                                  type="submit"
+                                  className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs"
+                                >
+                                  + Inscribir Equipo
+                                </button>
+                              </div>
+                            </form>
+                          );
+                        })()}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {(torneo.equipos || []).map((eq) => (
                           <div key={eq.id} className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
                             <div className="flex items-center justify-between gap-2">
@@ -4815,6 +4934,7 @@ export default function TorneosTS({
                             </div>
                           </div>
                         ))}
+                      </div>
                       </div>
                     )}
                   </>
