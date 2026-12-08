@@ -4832,7 +4832,7 @@ export default function TorneosTS({
                   </div>
 
                   {/* Tabla de Goleadores (Top 5) y Valla Menos Vencida (Top 5) lado a lado */}
-          {torneo.reglasJuego?.modulosActivos?.estadisticasPro && (
+          {(torneo.reglasJuego?.modulosActivos?.estadisticasPro ?? true) && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {/* Columna Izquierda: Top 5 Goleadores */}
               <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
@@ -4898,8 +4898,8 @@ export default function TorneosTS({
             </div>
           )}
         </div>
-      )}
-      )}
+      );
+    })()}
 
       {/* PESTAÑA 4: CARTELERA INFORMATIVA CON IMÁGENES Y FLYERS */}
             {!esVistaDelegadoAislada && tab === "noticias" && (
