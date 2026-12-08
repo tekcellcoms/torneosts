@@ -2079,7 +2079,9 @@ export default function TorneosTS({
                                   juegoLimpio: listaAddons.includes("juegoLimpio"),
                                   carneDigitalQR: listaAddons.includes("carneQR"),
                                   estadisticasPro: listaAddons.includes("estadisticasPro"),
-                                  publicidadPropia: listaAddons.includes("publicidadPropia")
+                                  publicidadPropia: listaAddons.includes("publicidadPropia"),
+      planilleroCancha: listaAddons.includes("planilleroCancha"),
+      placasGraficasPro: listaAddons.includes("placasGraficasPro")
                                 };
 
                                 for (const slug of slugs) {
@@ -3106,7 +3108,7 @@ export default function TorneosTS({
                     poc: {
                       nombre: "PoC (Prueba 30 días)",
                       limiteEquipos: 16,
-                      incluidos: ["tesoreria", "juegoLimpio", "carneDigitalQR", "estadisticasPro", "publicidadPropia"]
+                      incluidos: ["tesoreria", "juegoLimpio", "carneDigitalQR", "estadisticasPro", "publicidadPropia", "planilleroCancha", "placasGraficasPro"]
                     },
                     esencial: {
                       nombre: "Plan Esencial (1 Torneo)",
@@ -3121,12 +3123,12 @@ export default function TorneosTS({
                     liga: {
                       nombre: "Plan Liga (3-6 Torneos)",
                       limiteEquipos: 64,
-                      incluidos: ["tesoreria", "juegoLimpio", "carneDigitalQR", "estadisticasPro", "publicidadPropia"]
+                      incluidos: ["tesoreria", "juegoLimpio", "carneDigitalQR", "estadisticasPro", "publicidadPropia", "planilleroCancha", "placasGraficasPro"]
                     },
                     corporativo: {
                       nombre: "Plan Corporativo (+6 Torneos)",
                       limiteEquipos: 128,
-                      incluidos: ["tesoreria", "juegoLimpio", "carneDigitalQR", "estadisticasPro", "publicidadPropia"]
+                      incluidos: ["tesoreria", "juegoLimpio", "carneDigitalQR", "estadisticasPro", "publicidadPropia", "planilleroCancha", "placasGraficasPro"]
                     }
                   };
                   const planActualKey = editTorneoMaster.suscripcion?.plan || "";
@@ -3158,7 +3160,7 @@ export default function TorneosTS({
                                   });
                                   return;
                                 }
-                                const todosKeys = ["tesoreria", "juegoLimpio", "carneDigitalQR", "estadisticasPro", "publicidadPropia"];
+                                const todosKeys = ["tesoreria", "juegoLimpio", "carneDigitalQR", "estadisticasPro", "publicidadPropia", "planilleroCancha", "placasGraficasPro"];
                                 const nuevosModulos = {};
                                 todosKeys.forEach((k) => {
                                   nuevosModulos[k] = preset.incluidos.includes(k);
@@ -3231,7 +3233,7 @@ export default function TorneosTS({
                   { key: "planilleroCancha", label: "Modo Planillero en Cancha", desc: "Acceso con PIN para goles y tarjetas sin ver tesorería" },
                   { key: "placasGraficasPro", label: "Placas Gráficas Pro", desc: "Descarga PNG de jornada y resultados con patrocinadores" }
                         ].map((mod) => {
-                          const activo = editTorneoMaster.reglasJuego?.modulosActivos?.[mod.key] !== false;
+                          const activo = ["publicidadPropia", "planilleroCancha", "placasGraficasPro"].includes(mod.key) ? editTorneoMaster.reglasJuego?.modulosActivos?.[mod.key] === true : editTorneoMaster.reglasJuego?.modulosActivos?.[mod.key] !== false;
                           const incluidoEnPlan = incluidosPlanActual.includes(mod.key);
                           return (
                             <label
