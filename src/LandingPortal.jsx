@@ -1317,10 +1317,8 @@ export default function LandingPortal({
             );
           })()}
         </section>
-      )
       )}
 
-      )}
       {!sesionOrganizador && vistaActual === "inicio" && (
         <>
           <section className="relative overflow-hidden border-b border-slate-800/80 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950">
@@ -1527,6 +1525,7 @@ export default function LandingPortal({
           </div>
         </div>
       </footer>
+      )}
 
       {/* Modal Portal de Autenticación de Organizador */}
       {showLoginOrgModal && (
