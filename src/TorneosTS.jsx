@@ -411,6 +411,7 @@ export default function TorneosTS({
   const [hayCambiosSinGuardar, setHayCambiosSinGuardar] = useState(false);
   const [cargaMasivaEquipoId, setCargaMasivaEquipoId] = useState(null);
   const [equipoGestionId, setEquipoGestionId] = useState(null);
+  const [equipoTesoreriaId, setEquipoTesoreriaId] = useState(null);
   const [nuevoEquipoOrg, setNuevoEquipoOrg] = useState({ nombre: "", grupo: "", delegado: "", telefono: "" });
   const [sorteoRepechajeOpen, setSorteoRepechajeOpen] = useState(false);
   const [eliminadosSeleccionadosIds, setEliminadosSeleccionadosIds] = useState([]);
@@ -5683,58 +5684,185 @@ export default function TorneosTS({
                     </div>
                   </div>
 
-                  {movimientos.length > 0 && (
-                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5">
-                      <h3 className="font-black text-white text-sm mb-3">Historial de Movimientos (Editable)</h3>
-                      <div className="space-y-2 max-h-72 overflow-y-auto text-xs">
-                        {movimientos.map((m) => (
-                          <div
-                            key={m.id}
-                            className="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-slate-800/80"
-                          >
-                            <div>
-                              <span className="font-bold text-white">{teamMap[m.equipoId]?.nombre || "Equipo"}</span>
-                              <span className="text-slate-400">
-                                {" "}
-                                · {m.concepto.replace(/_/g, " ")} {m.nota ? `(${m.nota})` : ""}
-                              </span>
+                  {(() => {
+                  const eqTesSel = equipoTesoreriaId
+                    ? estadosCuenta.find((e) => e.id === equipoTesoreriaId)
+                    : null;
+
+                  return (
+                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+                      {eqTesSel ? (() => {
+                        const movsEqSel = movimientos.filter((m) => m.equipoId === eqTesSel.id);
+                        return (
+                          <div className="space-y-4">
+                            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+                              <div className="flex items-center gap-3">
+                                <button
+                                  type="button"
+                                  onClick={() => setEquipoTesoreriaId(null)}
+                                  className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-black text-white inline-flex items-center gap-1.5"
+                                >
+                                  <ArrowLeft className="w-4 h-4" /> Volver a Equipos
+                                </button>
+                                <div>
+                                  <h3 className="font-black text-white text-sm">
+                                    Movimientos de {eqTesSel.nombre}
+                                  </h3>
+                                  <p className="text-[11px] text-slate-400">
+                                    {movsEqSel.length} movimiento(s) registrado(s)
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-3 text-xs">
+                                <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-mono font-bold">
+                                  Pagado: ${Number(eqTesSel.totalPagadoEquipo || 0).toLocaleString()}
+                                </span>
+                                <span
+                                  className={`px-2.5 py-1 rounded-lg border font-mono font-black ${
+                                    eqTesSel.saldoTotal > 0
+                                      ? "bg-amber-500/10 border-amber-500/30 text-amber-400"
+                                      : "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+                                  }`}
+                                >
+                                  Saldo: ${Number(eqTesSel.saldoTotal || 0).toLocaleString()}
+                                </span>
+                              </div>
                             </div>
-                            <div className="flex items-center gap-2">
-                              <span className="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-[11px] text-slate-300">
-                                {m.medioPago}
-                              </span>
-                              <span
-                                className={`font-mono font-black ${
-                                  m.tipo === "ingreso" ? "text-emerald-400" : "text-amber-400"
-                                }`}
-                              >
-                                {m.tipo === "ingreso" ? "+" : "-"}${Number(m.monto).toLocaleString()}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => setEditMovModal({ ...m })}
-                                className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-cyan-300"
-                              >
-                                Editar
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  guardarTorneo({
-                                    ...torneo,
-                                    movimientosTesoreria: movimientos.filter((x) => x.id !== m.id)
-                                  })
-                                }
-                                className="p-1 rounded-lg bg-red-500/10 text-red-400"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
+
+                            {movsEqSel.length === 0 ? (
+                              <p className="text-xs text-slate-500 py-3">
+                                Este equipo aún no tiene movimientos registrados en caja.
+                              </p>
+                            ) : (
+                              <div className="space-y-2 max-h-96 overflow-y-auto text-xs">
+                                {movsEqSel.map((m) => (
+                                  <div
+                                    key={m.id}
+                                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 border-b border-slate-800/80"
+                                  >
+                                    <div>
+                                      <span className="font-bold text-white capitalize">
+                                        {m.concepto.replace(/_/g, " ")}
+                                      </span>
+                                      {m.nota && (
+                                        <span className="text-slate-400"> · {m.nota}</span>
+                                      )}
+                                      {m.fecha && (
+                                        <span className="block text-[10px] text-slate-500 mt-0.5">
+                                          {new Date(m.fecha).toLocaleDateString("es-CO", {
+                                            year: "numeric",
+                                            month: "short",
+                                            day: "numeric"
+                                          })}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      <span className="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-[11px] text-slate-300">
+                                        {m.medioPago}
+                                      </span>
+                                      <span
+                                        className={`font-mono font-black ${
+                                          m.tipo === "ingreso" ? "text-emerald-400" : "text-amber-400"
+                                        }`}
+                                      >
+                                        {m.tipo === "ingreso" ? "+" : "-"}${Number(m.monto).toLocaleString()}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditMovModal({ ...m })}
+                                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-cyan-300"
+                                      >
+                                        Editar
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          guardarTorneo({
+                                            ...torneo,
+                                            movimientosTesoreria: movimientos.filter((x) => x.id !== m.id)
+                                          })
+                                        }
+                                        className="p-1 rounded-lg bg-red-500/10 text-red-400"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           </div>
-                        ))}
-                      </div>
+                        );
+                      })() : (
+                        <div className="space-y-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <h3 className="font-black text-white text-sm">
+                                Historial de Movimientos por Equipo (Editable)
+                              </h3>
+                              <p className="text-[11px] text-slate-400">
+                                Selecciona un equipo para consultar, editar o eliminar sus movimientos de caja.
+                              </p>
+                            </div>
+                            <span className="text-[11px] font-bold text-slate-400">
+                              Total movimientos: <strong className="text-white font-mono">{movimientos.length}</strong>
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            {estadosCuenta.map((eq) => {
+                              const cantMovs = movimientos.filter((m) => m.equipoId === eq.id).length;
+                              return (
+                                <div
+                                  key={eq.id}
+                                  className="rounded-2xl bg-slate-950 border border-slate-800 p-4 space-y-3"
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      {eq.escudoUrl && (
+                                        <img
+                                          src={eq.escudoUrl}
+                                          alt={eq.nombre}
+                                          className="w-8 h-8 rounded-lg object-cover shrink-0"
+                                        />
+                                      )}
+                                      <div className="truncate">
+                                        <h4 className="font-extrabold text-white text-xs truncate">
+                                          {eq.nombre}
+                                        </h4>
+                                        <p className="text-[11px] text-slate-400">
+                                          Movimientos: <strong className="text-cyan-400 font-mono">{cantMovs}</strong>
+                                        </p>
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-800 text-xs">
+                                    <span
+                                      className={`font-mono font-black ${
+                                        eq.saldoTotal > 0 ? "text-amber-400" : "text-emerald-400"
+                                      }`}
+                                    >
+                                      Saldo: ${Number(eq.saldoTotal || 0).toLocaleString()}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => setEquipoTesoreriaId(eq.id)}
+                                      className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/30 text-emerald-300 text-[11px] font-black"
+                                    >
+                                      Ver Movimientos →
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
                     </div>
-                  )}
+                  );
+                })()}
                 </div>
               );
             })()}
