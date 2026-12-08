@@ -3261,9 +3261,10 @@ export default function TorneosTS({
                   href={data.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-[11px] uppercase font-bold text-slate-300 hover:text-white"
+                  className="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-emerald-500/40 text-[11px] uppercase font-bold text-slate-300 hover:text-emerald-400 inline-flex items-center gap-1.5 transition"
                 >
-                  {red.replace("_", "/")}
+                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                  {red.replace("_", " / ")}
                 </a>
               ))}
             </div>
