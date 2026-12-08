@@ -475,6 +475,8 @@ export default function TorneosTS({
   });
 
   const [tab, setTab] = useState(initialEquipoId ? "equipos" : "tablas");
+  const [planilleroAutenticado, setPlanilleroAutenticado] = useState(false);
+  const [pinPlanilleroInput, setPinPlanilleroInput] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
   const [loginCelInput, setLoginCelInput] = useState("");
   const [pinInput, setPinInput] = useState("");
@@ -3962,8 +3964,6 @@ export default function TorneosTS({
   const bloquesSugeridos = Array.from(new Set(fechasSugeridas.map((s) => s.jornada)));
   const equipoPatrocinadorActual = initialEquipoId ? teamMap[initialEquipoId] : null;
   const esModoPlanilleroUrl = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("modo") === "planillero";
-  const [planilleroAutenticado, setPlanilleroAutenticado] = useState(false);
-  const [pinPlanilleroInput, setPinPlanilleroInput] = useState("");
   const tieneModuloPlanillero = Boolean(torneo?.reglasJuego?.modulosActivos?.planilleroCancha === true);
   const tieneModuloPlacasPro = Boolean(torneo?.reglasJuego?.modulosActivos?.placasGraficasPro === true);
   const esVistaPlanilleroAislada = Boolean(esModoPlanilleroUrl && planilleroAutenticado && tieneModuloPlanillero && !isAdmin);
