@@ -432,7 +432,7 @@ export default function LandingPortal({
               onClick={() => setShowPocModal(true)}
               className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow-lg shadow-emerald-500/20 whitespace-nowrap"
             >
-              <span className="sm:hidden">Probar</span><span className="hidden sm:inline">Probar Gratis 30 Días</span>
+              <span className="sm:hidden">Probar 30 dias</span><span className="hidden sm:inline">Probar Gratis 30 Días</span>
               <span className="sm:hidden">Prueba 30d</span>
             </button>
           </div>
