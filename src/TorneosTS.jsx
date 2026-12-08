@@ -2134,7 +2134,7 @@ export default function TorneosTS({
                               });
                             }
                           }}
-                          className="px-2 py-0.5 rounded-lg bg-slate-950 border border-cyan-500/40 text-cyan-300 text-[10px] font-bold"
+                          className="px-2 py-0.5 rounded-lg bg-slate-950 border border-cyan-500/40 text-cyan-300 text-[10px] font-bold max-w-[155px] truncate"
                         >
                           <option value="">-- Elegir existente --</option>
                           {organizadores.map((o) => (
@@ -2286,77 +2286,174 @@ export default function TorneosTS({
 
               {/* Plan, Cupo de Equipos y Complementos Activos */}
               <div className="p-4 rounded-2xl bg-slate-950 border border-cyan-500/30 space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
-                    <p className="font-black text-cyan-400 uppercase">Plan, Capacidad y Complementos del Torneo</p>
-                    <p className="text-[11px] text-slate-400">Activa o desactiva módulos adicionales y define el cupo máximo de equipos.</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] text-slate-400 font-bold">Cupo Equipos:</span>
-                    <select
-                      value={Number(editTorneoMaster.suscripcion?.limiteEquipos ?? 32)}
-                      onChange={(e) =>
-                        setEditTorneoMaster({
-                          ...editTorneoMaster,
-                          suscripcion: {
-                            ...editTorneoMaster.suscripcion,
-                            limiteEquipos: Number(e.target.value)
-                          }
-                        })
-                      }
-                      className="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-emerald-300 font-bold text-xs"
-                    >
-                      <option value={16}>16 Equipos</option>
-                      <option value={32}>32 Equipos</option>
-                      <option value={64}>64 Equipos</option>
-                      <option value={128}>Ilimitado (+64)</option>
-                    </select>
-                  </div>
-                </div>
+                {(() => {
+                  const PLANES_MASTER_PRESET = {
+                    poc: {
+                      nombre: "PoC (Prueba 30 días)",
+                      limiteEquipos: 16,
+                      incluidos: ["tesoreria", "juegoLimpio", "carneDigitalQR", "estadisticasPro", "publicidadPropia"]
+                    },
+                    esencial: {
+                      nombre: "Plan Esencial (1 Torneo)",
+                      limiteEquipos: 32,
+                      incluidos: []
+                    },
+                    cancha: {
+                      nombre: "Plan Cancha (1-3 Torneos)",
+                      limiteEquipos: 32,
+                      incluidos: ["juegoLimpio", "estadisticasPro"]
+                    },
+                    liga: {
+                      nombre: "Plan Liga (3-6 Torneos)",
+                      limiteEquipos: 64,
+                      incluidos: ["tesoreria", "juegoLimpio", "carneDigitalQR", "estadisticasPro", "publicidadPropia"]
+                    },
+                    corporativo: {
+                      nombre: "Plan Corporativo (+6 Torneos)",
+                      limiteEquipos: 128,
+                      incluidos: ["tesoreria", "juegoLimpio", "carneDigitalQR", "estadisticasPro", "publicidadPropia"]
+                    }
+                  };
+                  const planActualKey = editTorneoMaster.suscripcion?.plan || "";
+                  const incluidosPlanActual = PLANES_MASTER_PRESET[planActualKey]?.incluidos || [];
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
-                  {[
-                    { key: "tesoreria", label: "Tesorería Pro", desc: "Inscripciones, arbitrajes y caja" },
-                    { key: "juegoLimpio", label: "Juego Limpio y Disciplina", desc: "Tarjetas, multas y sancionados" },
-                    { key: "carneDigitalQR", label: "Carné Digital QR", desc: "Verificación en cancha con QR" },
-                    { key: "estadisticasPro", label: "Estadísticas Pro", desc: "Goleadores y valla menos vencida" },
-                    { key: "publicidadPropia", label: "Publicidad Propia", desc: "Banners y patrocinadores del torneo" }
-                  ].map((mod) => {
-                    const activo = editTorneoMaster.reglasJuego?.modulosActivos?.[mod.key] !== false;
-                    return (
-                      <label
-                        key={mod.key}
-                        className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition ${
-                          activo
-                            ? "bg-emerald-500/10 border-emerald-500/40 text-white"
-                            : "bg-slate-900/80 border-slate-800 text-slate-400"
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={activo}
-                          onChange={(e) =>
-                            setEditTorneoMaster({
-                              ...editTorneoMaster,
-                              reglasJuego: {
-                                ...editTorneoMaster.reglasJuego,
-                                modulosActivos: {
-                                  ...(editTorneoMaster.reglasJuego?.modulosActivos || {}),
-                                  [mod.key]: e.target.checked
-                                }
-                              }
-                            })
-                          }
-                          className="mt-0.5 accent-emerald-500 w-4 h-4"
-                        />
-                        <div className="leading-tight">
-                          <span className="block text-xs font-extrabold">{mod.label}</span>
-                          <span className="block text-[10px] text-slate-400 mt-0.5">{mod.desc}</span>
+                  return (
+                    <>
+                      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div>
+                          <p className="font-black text-cyan-400 uppercase">Plan, Capacidad y Complementos del Torneo</p>
+                          <p className="text-[11px] text-slate-400">Al elegir un plan se ajustan automáticamente el cupo y los módulos incluidos.</p>
                         </div>
-                      </label>
-                    );
-                  })}
-                </div>
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[11px] text-slate-400 font-bold">Plan Base:</span>
+                            <select
+                              value={planActualKey}
+                              onChange={(e) => {
+                                const key = e.target.value;
+                                const preset = PLANES_MASTER_PRESET[key];
+                                if (!preset) {
+                                  setEditTorneoMaster({
+                                    ...editTorneoMaster,
+                                    suscripcion: {
+                                      ...editTorneoMaster.suscripcion,
+                                      plan: "",
+                                      planNombre: ""
+                                    }
+                                  });
+                                  return;
+                                }
+                                const todosKeys = ["tesoreria", "juegoLimpio", "carneDigitalQR", "estadisticasPro", "publicidadPropia"];
+                                const nuevosModulos = {};
+                                todosKeys.forEach((k) => {
+                                  nuevosModulos[k] = preset.incluidos.includes(k);
+                                });
+                                setEditTorneoMaster({
+                                  ...editTorneoMaster,
+                                  suscripcion: {
+                                    ...editTorneoMaster.suscripcion,
+                                    plan: key,
+                                    planNombre: preset.nombre,
+                                    limiteEquipos: preset.limiteEquipos
+                                  },
+                                  reglasJuego: {
+                                    ...editTorneoMaster.reglasJuego,
+                                    modulosActivos: {
+                                      ...(editTorneoMaster.reglasJuego?.modulosActivos || {}),
+                                      ...nuevosModulos
+                                    }
+                                  }
+                                });
+                              }}
+                              className="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-cyan-500/40 text-cyan-300 font-bold text-xs"
+                            >
+                              <option value="">-- Elegir Plan --</option>
+                              <option value="poc">PoC (Prueba 30 días)</option>
+                              <option value="esencial">Plan Esencial (1 Torneo)</option>
+                              <option value="cancha">Plan Cancha (1-3 Torneos)</option>
+                              <option value="liga">Plan Liga (3-6 Torneos)</option>
+                              <option value="corporativo">Plan Corporativo (+6 Torneos)</option>
+                            </select>
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[11px] text-slate-400 font-bold">Cupo Equipos:</span>
+                            <select
+                              value={Number(editTorneoMaster.suscripcion?.limiteEquipos ?? 32)}
+                              onChange={(e) =>
+                                setEditTorneoMaster({
+                                  ...editTorneoMaster,
+                                  suscripcion: {
+                                    ...editTorneoMaster.suscripcion,
+                                    limiteEquipos: Number(e.target.value)
+                                  }
+                                })
+                              }
+                              className="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-emerald-300 font-bold text-xs"
+                            >
+                              <option value={16}>16 Equipos</option>
+                              <option value={32}>32 Equipos</option>
+                              <option value={64}>64 Equipos</option>
+                              <option value={128}>Ilimitado (+64)</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
+                        {[
+                          { key: "tesoreria", label: "Tesorería Pro", desc: "Inscripciones, arbitrajes y caja" },
+                          { key: "juegoLimpio", label: "Juego Limpio y Disciplina", desc: "Tarjetas, multas y sancionados" },
+                          { key: "carneDigitalQR", label: "Carné Digital QR", desc: "Verificación en cancha con QR" },
+                          { key: "estadisticasPro", label: "Estadísticas Pro", desc: "Goleadores y valla menos vencida" },
+                          { key: "publicidadPropia", label: "Publicidad Propia", desc: "Banners y patrocinadores del torneo" }
+                        ].map((mod) => {
+                          const activo = editTorneoMaster.reglasJuego?.modulosActivos?.[mod.key] !== false;
+                          const incluidoEnPlan = incluidosPlanActual.includes(mod.key);
+                          return (
+                            <label
+                              key={mod.key}
+                              className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition ${
+                                activo
+                                  ? "bg-emerald-500/10 border-emerald-500/40 text-white"
+                                  : "bg-slate-900/80 border-slate-800 text-slate-400"
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={activo}
+                                onChange={(e) =>
+                                  setEditTorneoMaster({
+                                    ...editTorneoMaster,
+                                    reglasJuego: {
+                                      ...editTorneoMaster.reglasJuego,
+                                      modulosActivos: {
+                                        ...(editTorneoMaster.reglasJuego?.modulosActivos || {}),
+                                        [mod.key]: e.target.checked
+                                      }
+                                    }
+                                  })
+                                }
+                                className="mt-0.5 accent-emerald-500 w-4 h-4"
+                              />
+                              <div className="leading-tight flex-1">
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="block text-xs font-extrabold">{mod.label}</span>
+                                  {incluidoEnPlan && (
+                                    <span className="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[9px] font-black uppercase">
+                                      Incluido
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="block text-[10px] text-slate-400 mt-0.5">{mod.desc}</span>
+                              </div>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
 
               {/* Ubicaciones de Canchas con Google Maps */}
