@@ -37,6 +37,8 @@ import {
   generarPlacaTablaCanvas,
   generarPlacaJornadaCanvas,
   EstudioPlacaGraficaPro,
+  compartirCarnesQRWhatsApp,
+  generarPlanillaCarnesQRCanvas,
   CarneDigitalModal
 } from "./TournamentProModules";
 
@@ -5190,6 +5192,24 @@ export default function TorneosTS({
                             {equipoPatrocinadorActual.nombre} (Grupo {equipoPatrocinadorActual.grupo})
                           </h3>
                         </div>
+                {torneo.reglasJuego?.modulosActivos?.carneDigitalQR && (equipoPatrocinadorActual.jugadores || []).length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => generarPlanillaCarnesQRCanvas(torneo, equipoPatrocinadorActual, slugActivo)}
+                      className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-black transition"
+                    >
+                      🪪 Descargar Planilla QR (PNG)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => compartirCarnesQRWhatsApp(torneo, equipoPatrocinadorActual, slugActivo)}
+                      className="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-xs font-black transition"
+                    >
+                      📲 Enviar Carnés por WhatsApp
+                    </button>
+                  </div>
+                )}
 
                         <form
                           onSubmit={(e) => {
@@ -5460,7 +5480,25 @@ export default function TorneosTS({
                                 </p>
                               </div>
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                {torneo.reglasJuego?.modulosActivos?.carneDigitalQR && (eqSel.jugadores || []).length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => generarPlanillaCarnesQRCanvas(torneo, eqSel, slugActivo)}
+                      className="px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-black transition"
+                    >
+                      🪪 Planilla QR (PNG)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => compartirCarnesQRWhatsApp(torneo, eqSel, slugActivo)}
+                      className="px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-xs font-black transition"
+                    >
+                      📲 WhatsApp Carnés
+                    </button>
+                  </>
+                )}
                               <button
                                 type="button"
                                 onClick={() => {

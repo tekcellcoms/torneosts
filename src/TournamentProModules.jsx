@@ -1422,3 +1422,214 @@ export const EstudioPlacaGraficaPro = ({ torneo, partidosFiltrados = [], teamMap
     </div>
   );
 };
+export const compartirCarnesQRWhatsApp = (torneo, equipo, slugActivo = "") => {
+  const jugadores = Array.isArray(equipo?.jugadores) ? equipo.jugadores : [];
+  if (jugadores.length === 0) {
+    alert("Este equipo aún no tiene jugadores registrados en su planilla.");
+    return;
+  }
+  const urlSlug = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("torneo") : "";
+  const slugFinal = slugActivo || torneo?.slug || torneo?.id || urlSlug || "";
+  const nombreTorneo = torneo?.identidad?.nombreTorneo || "Torneo Oficial";
+  const baseUrl = `https://torneo.live/?torneo=${encodeURIComponent(slugFinal)}`;
+
+  const lineas = [
+    `🪪 *CARNÉS DIGITALES QR · ${String(equipo.nombre || "EQUIPO").toUpperCase()}*`,
+    `🏆 ${nombreTorneo}`,
+    `📋 Plantilla oficial (${jugadores.length} jugadores):`,
+    ""
+  ];
+
+  jugadores.forEach((j, idx) => {
+    const dorsal = j.numero || j.dorsal ? `#${j.numero || j.dorsal} ` : `${idx + 1}. `;
+    const docTxt = j.documento ? ` (Doc: ${j.documento})` : "";
+    lineas.push(`${dorsal}*${j.nombre || "Jugador"}*${docTxt}`);
+  });
+
+  lineas.push("");
+  lineas.push(`🔗 Consulta el torneo y los carnés oficiales en vivo:`);
+  lineas.push(baseUrl);
+
+  const waUrl = `https://wa.me/?text=${encodeURIComponent(lineas.join("\n"))}`;
+  window.open(waUrl, "_blank", "noopener,noreferrer");
+};
+
+export const generarPlanillaCarnesQRCanvas = async (torneo, equipo, slugActivo = "") => {
+  const jugadores = Array.isArray(equipo?.jugadores) ? equipo.jugadores : [];
+  if (jugadores.length === 0) {
+    alert("Este equipo aún no tiene jugadores registrados para generar carnés.");
+    return;
+  }
+
+  const cargarImg = (url) =>
+    new Promise((resolve) => {
+      if (!url) return resolve(null);
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+
+  const urlSlug = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("torneo") : "";
+  const slugFinal = slugActivo || torneo?.slug || torneo?.id || urlSlug || "";
+  const nombreTorneo = String(torneo?.identidad?.nombreTorneo || "TORNEO OFICIAL").toUpperCase();
+  const nombreEquipo = String(equipo?.nombre || "EQUIPO").toUpperCase();
+
+  const cols = 2;
+  const rows = Math.ceil(jugadores.length / cols);
+  const width = 1080;
+  const headerH = 190;
+  const cardW = 480;
+  const cardH = 210;
+  const gapX = 24;
+  const gapY = 20;
+  const footerH = 72;
+  const height = headerH + rows * (cardH + gapY) + footerH;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+
+  const grad = ctx.createLinearGradient(0, 0, width, height);
+  grad.addColorStop(0, "#020617");
+  grad.addColorStop(0.55, "#0f172a");
+  grad.addColorStop(1, "#022c22");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = "#10b981";
+  ctx.fillRect(0, 0, width, 12);
+
+  const [imgLogo, imgEscudo] = await Promise.all([
+    cargarImg(torneo?.identidad?.logoUrl),
+    cargarImg(equipo?.escudo || equipo?.escudoUrl || equipo?.logoUrl)
+  ]);
+
+  if (imgEscudo) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(48, 42, 100, 100, 18);
+    ctx.clip();
+    ctx.drawImage(imgEscudo, 48, 42, 100, 100);
+    ctx.restore();
+  } else if (imgLogo) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(48, 42, 100, 100, 18);
+    ctx.clip();
+    ctx.drawImage(imgLogo, 48, 42, 100, 100);
+    ctx.restore();
+  }
+
+  const tx = imgEscudo || imgLogo ? 170 : 48;
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#10b981";
+  ctx.font = "800 18px system-ui, sans-serif";
+  ctx.fillText("PLANILLA DE CARNÉS DIGITALES QR · TORNEOSTS", tx, 64);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 36px system-ui, sans-serif";
+  ctx.fillText(nombreEquipo.slice(0, 30), tx, 108);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "700 18px system-ui, sans-serif";
+  ctx.fillText(`${nombreTorneo.slice(0, 36)}  ·  ${jugadores.length} jugadores`, tx, 140);
+
+  const truncar = (txt, maxW) => {
+    let s = String(txt || "");
+    while (ctx.measureText(s).width > maxW && s.length > 3) s = s.slice(0, -1);
+    return s !== String(txt || "") ? s + "…" : s;
+  };
+
+  const recursos = await Promise.all(
+    jugadores.map(async (j, idx) => {
+      const qrPayload = `https://torneo.live/?torneo=${slugFinal}&equipo=${equipo.id || ""}&doc=${encodeURIComponent(j.documento || j.id || idx)}`;
+      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&margin=4&data=${encodeURIComponent(qrPayload)}`;
+      const [imgFoto, imgQr] = await Promise.all([
+        cargarImg(j.foto || j.fotoUrl),
+        cargarImg(qrUrl)
+      ]);
+      return { imgFoto, imgQr };
+    })
+  );
+
+  jugadores.forEach((j, idx) => {
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+    const x = 48 + col * (cardW + gapX);
+    const y = headerH + row * (cardH + gapY);
+
+    ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+    ctx.beginPath();
+    ctx.roundRect(x, y, cardW, cardH, 16);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(16, 185, 129, 0.45)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Foto o avatar
+    const { imgFoto, imgQr } = recursos[idx];
+    if (imgFoto) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x + 18, y + 24, 86, 106, 12);
+      ctx.clip();
+      ctx.drawImage(imgFoto, x + 18, y + 24, 86, 106);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.roundRect(x + 18, y + 24, 86, 106, 12);
+      ctx.fill();
+      ctx.fillStyle = "#10b981";
+      ctx.font = "900 32px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(String(j.numero || j.dorsal || idx + 1), x + 61, y + 88);
+    }
+
+    // Datos del jugador
+    const infoX = x + 118;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#10b981";
+    ctx.font = "800 13px system-ui, sans-serif";
+    ctx.fillText(`CARNÉ OFICIAL  ·  #${j.numero || j.dorsal || idx + 1}`, infoX, y + 40);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "800 19px system-ui, sans-serif";
+    ctx.fillText(truncar(j.nombre || "Jugador", 215), infoX, y + 72);
+
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "600 14px system-ui, sans-serif";
+    ctx.fillText(`Doc: ${truncar(j.documento || "N/R", 170)}`, infoX, y + 102);
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "600 13px system-ui, sans-serif";
+    ctx.fillText(`Pos: ${truncar(j.posicion || "Jugador", 170)}`, infoX, y + 126);
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "700 12px system-ui, sans-serif";
+    ctx.fillText(truncar(nombreEquipo, 215), infoX, y + 168);
+
+    // Código QR
+    if (imgQr) {
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.roundRect(x + cardW - 134, y + 42, 116, 116, 10);
+      ctx.fill();
+      ctx.drawImage(imgQr, x + cardW - 128, y + 48, 104, 104);
+    }
+  });
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "700 16px system-ui, sans-serif";
+  ctx.fillText(`Verificación oficial en vivo: https://torneo.live/?torneo=${slugFinal}`, 48, height - 26);
+
+  const link = document.createElement("a");
+  const limpio = nombreEquipo.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  link.download = `planilla-carnes-qr-${limpio}.png`;
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+};
