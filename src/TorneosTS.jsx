@@ -3956,8 +3956,22 @@ export default function TorneosTS({
                     });
                   });
 
-                  const columnas = [];
-                  if (hayPartidosReales) {
+                  const idxEtapaActual = Number(torneo.configuracionDeportiva?.etapaActualIndex ?? 0);
+            const faseActualCfg = (torneo.configuracionDeportiva?.fasesConfig || [])[idxEtapaActual];
+            const esEliminacionDesdeInicio =
+              torneo.configuracionDeportiva?.fasesTorneo === "eliminacion_directa_pura" ||
+              ["eliminacion_directa", "llaves_ida_vuelta", "repechaje"].includes(fase1Cfg?.tipo);
+            const etapaActualEsEliminacion =
+              idxEtapaActual > 0 &&
+              ["eliminacion_directa", "llaves_ida_vuelta", "repechaje"].includes(faseActualCfg?.tipo);
+            const mostrarCuadroEliminacion =
+              hayPartidosReales || esEliminacionDesdeInicio || etapaActualEsEliminacion;
+
+            const columnas = [];
+            if (!mostrarCuadroEliminacion) {
+              return null;
+            }
+            if (hayPartidosReales) {
                     if (etapasReales.repechaje.length > 0) columnas.push({ titulo: "Repechaje / Sorteo", partidos: etapasReales.repechaje });
                     if (etapasReales.octavos.length > 0) columnas.push({ titulo: "Octavos de Final", partidos: etapasReales.octavos });
                     if (etapasReales.cuartos.length > 0) columnas.push({ titulo: "Cuartos de Final", partidos: etapasReales.cuartos });
