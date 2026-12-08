@@ -433,7 +433,6 @@ export default function LandingPortal({
               className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow-lg shadow-emerald-500/20 whitespace-nowrap"
             >
               <span className="sm:hidden">Probar 30 dias</span><span className="hidden sm:inline">Probar Gratis 30 Días</span>
-              <span className="sm:hidden">Prueba 30d</span>
             </button>
           </div>
         </div>
@@ -987,8 +986,8 @@ export default function LandingPortal({
                   onClick={() => setShowPocModal(true)}
                   className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 transition shadow-xl shadow-emerald-500/20"
                 >
-                  Activar Prueba Gratis (30 Días) <ArrowRight className="w-4 h-4" />
-                </button>
+              <span className="sm:hidden">Probar 30 dias</span><span className="hidden sm:inline">Probar Gratis 30 Días</span>
+            </button>
                 <button
                   onClick={() => onChangeVista("planes")}
                   className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-bold text-sm transition"
