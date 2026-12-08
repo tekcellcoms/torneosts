@@ -56,9 +56,9 @@ const DEMO_TOURNAMENT_DATA = {
   identidad: {
     nombreTorneo: "Copa TS",
     nombreBloqueado: true,
-    organizador: "TorneosTS Demo",
+    organizador: "Torneos TS",
     frase: "Entorno oficial de demostración · Usuario: demo / PIN: 1234",
-    celularContacto: "3000000000",
+    celularContacto: "3001234567",
     colorPrimario: "#10b981",
     logoUrl: "",
     redesSociales: {
@@ -194,7 +194,7 @@ const COPA_NAVIDAD_DATA = {
   ],
   inscripcionesAbiertas: false,
   valorInscripcion: "$400.000",
-  pinAdmin: "2026",
+  pinAdmin: "1234",
   configuracionDeportiva: {
     modalidadFutbol: "banquitas",
     categoria: "veteranos_35",
@@ -1016,7 +1016,7 @@ export default function TorneosTS({
     };
 
     const handleReiniciarDemoDesdeCero = async () => {
-    if (!confirm('¿Limpiar fechas, resultados y puntuaciones del torneo demo ("cop") conservando todos los equipos y jugadores inscritos?')) {
+    if (!confirm('¿Limpiar fechas, resultados y puntuaciones de Copa TS (?torneo=cop) conservando a Torneos TS (3001234567 · PIN 1234), equipos y jugadores?')) {
       return;
     }
     const demoActual = (todosTorneos || []).find((t) => t.slug === "cop") || (torneo?.slug === "cop" ? torneo : null);
@@ -1029,11 +1029,34 @@ export default function TorneosTS({
           }))
         : DEMO_TOURNAMENT_DATA.equipos;
 
+    const identidadFija = {
+      ...DEMO_TOURNAMENT_DATA.identidad,
+      nombreTorneo: "Copa TS",
+      organizador: "Torneos TS",
+      celularContacto: "3001234567",
+      emailContacto: "info@torneo.live"
+    };
+
     await setDoc(doc(db, "tournaments", "cop"), {
       ...DEMO_TOURNAMENT_DATA,
+      organizadorId: demoActual?.organizadorId || "org_3001234567",
+      pinAdmin: "1234",
+      identidad: identidadFija,
       equipos: equiposConservados
     });
-    alert("Torneo Demo limpiado desde cero. Se conservaron intactos todos los equipos y jugadores.");
+
+    await setDoc(doc(db, "organizadores", demoActual?.organizadorId || "org_3001234567"), {
+      nombre: "Torneos TS",
+      club: "Copa TS",
+      celular: "3001234567",
+      email: "info@torneo.live",
+      planComercial: "poc",
+      valorPlan: 0,
+      pin: "1234",
+      estado: "activo"
+    }, { merge: true });
+
+    alert("Copa TS (?torneo=cop) reiniciada desde cero conservando a Torneos TS (3001234567 · info@torneo.live · PIN 1234), equipos y jugadores.");
   };
 
     const handleActualizarPinRapido = async (slugTorneo, nuevoPin) => {
