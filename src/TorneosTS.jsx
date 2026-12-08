@@ -3310,6 +3310,31 @@ export default function TorneosTS({
         </div>
       )}
 
+      {torneo.transmisionEnVivo?.activa && torneo.transmisionEnVivo?.urlTransmision && (
+  <div className="max-w-4xl mx-auto my-6 rounded-2xl overflow-hidden border border-red-500/40 bg-slate-950 shadow-2xl">
+    <div className="bg-red-600/20 border-b border-red-500/30 px-4 py-2 flex items-center justify-between gap-2">
+      <span className="inline-flex items-center gap-2 text-xs font-black text-red-400 animate-pulse">
+        <Radio className="w-4 h-4" /> TRANSMISIÓN EN VIVO{torneo.transmisionEnVivo.tituloTransmision ? ` · ${torneo.transmisionEnVivo.tituloTransmision}` : ""}
+      </span>
+      <a
+        href={torneo.transmisionEnVivo.urlTransmision}
+        target="_blank"
+        rel="noreferrer"
+        className="text-[11px] font-bold text-red-300 hover:text-white underline"
+      >
+        Abrir enlace directo
+      </a>
+    </div>
+    <div className="aspect-video w-full bg-black">
+      <iframe
+        src={getEmbedUrl(torneo.transmisionEnVivo.urlTransmision)}
+        title="Transmisión en vivo"
+        className="w-full h-full"
+        allowFullScreen
+      />
+    </div>
+  </div>
+)}
       <main className="max-w-7xl mx-auto w-full px-4 py-6 flex-1">
         {!esVistaDelegadoAislada && (
           <AdAndPopupEngine
