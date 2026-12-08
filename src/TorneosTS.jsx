@@ -1899,6 +1899,175 @@ export default function TorneosTS({
           </div>
         )}
 
+        {masterTab === "solicitudes_plan_master" && (
+          <div className="space-y-4">
+            <div className="bg-slate-900 border border-amber-500/30 rounded-3xl p-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+                <div>
+                  <h2 className="text-lg font-black text-white">Solicitudes de Cambio de Plan y Complementos</h2>
+                  <p className="text-xs text-slate-400">
+                    Revisa upgrades, downgrades y complementos solicitados desde el Portal del Organizador.
+                  </p>
+                </div>
+                <span className="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-black self-start">
+                  Pendientes: {solicitudesPlanMaster.filter((s) => s.estado === "pendiente_aprobacion").length}
+                </span>
+              </div>
+
+              {solicitudesPlanMaster.length === 0 ? (
+                <div className="p-8 rounded-2xl bg-slate-950 border border-slate-800 text-center text-sm text-slate-400">
+                  No hay solicitudes de plan registradas todavía.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {solicitudesPlanMaster.map((sol) => (
+                    <div
+                      key={sol.id}
+                      className="p-5 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                    >
+                      <div className="space-y-2 text-xs">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-black text-white text-base">
+                            {sol.organizadorNombre || "Organizador"}
+                          </span>
+                          <span className="text-slate-400 font-mono">
+                            ({sol.celular || sol.organizadorCelular || "Sin celular"})
+                          </span>
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase ${
+                              sol.estado === "pendiente_aprobacion"
+                                ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                                : sol.estado === "aprobada"
+                                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                                  : "bg-red-500/20 text-red-300 border border-red-500/40"
+                            }`}
+                          >
+                            {sol.estado === "pendiente_aprobacion" ? "Pendiente de Aprobación" : sol.estado}
+                          </span>
+                          {sol.esDowngrade && (
+                            <span className="px-2 py-0.5 rounded-full bg-red-500/15 border border-red-500/30 text-red-300 text-[10px] font-black uppercase">
+                              Downgrade
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="text-slate-300">
+                          Torneos asociados:{" "}
+                          <strong className="text-white font-mono">
+                            {Array.isArray(sol.torneosSlugs) && sol.torneosSlugs.length > 0
+                              ? sol.torneosSlugs.join(", ")
+                              : "Sin torneos activos"}
+                          </strong>
+                        </div>
+
+                        <div className="text-slate-300">
+                          Cambio de Plan:{" "}
+                          <span className="uppercase font-bold text-slate-400">{sol.planActual || "actual"}</span> →{" "}
+                          <span className="uppercase font-black text-emerald-400">{sol.planSolicitado}</span>{" "}
+                          {sol.cupoSolicitado ? `(Cupo: ${sol.cupoSolicitado} equipos)` : ""}
+                        </div>
+
+                        {Array.isArray(sol.complementosSolicitados) && sol.complementosSolicitados.length > 0 && (
+                          <div className="text-cyan-300">
+                            Complementos solicitados: <strong>{sol.complementosSolicitados.join(", ")}</strong>
+                          </div>
+                        )}
+
+                        {Array.isArray(sol.modulosGanados) && sol.modulosGanados.length > 0 && (
+                          <div className="text-emerald-400">
+                            + Activa: {sol.modulosGanados.join(", ")}
+                          </div>
+                        )}
+
+                        {Array.isArray(sol.modulosPerdidos) && sol.modulosPerdidos.length > 0 && (
+                          <div className="text-red-400">
+                            - Congela / Pierde: {sol.modulosPerdidos.join(", ")}
+                          </div>
+                        )}
+
+                        {sol.creadoEn && (
+                          <div className="text-[11px] text-slate-500 font-mono">
+                            Enviada: {new Date(sol.creadoEn).toLocaleString("es-CO")}
+                          </div>
+                        )}
+                      </div>
+
+                      {sol.estado === "pendiente_aprobacion" && (
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await updateDoc(doc(db, "solicitudes_plan", sol.id), {
+                                  estado: "aprobada",
+                                  fechaResolucion: serverTimestamp()
+                                });
+
+                                const slugs = Array.isArray(sol.torneosSlugs) ? sol.torneosSlugs : [];
+                                const listaAddons = Array.isArray(sol.complementosSolicitados)
+                                  ? sol.complementosSolicitados
+                                  : [];
+                                const modulosActivos = {
+                                  tesoreria: listaAddons.includes("tesoreria"),
+                                  juegoLimpio: listaAddons.includes("juegoLimpio"),
+                                  carneDigitalQR: listaAddons.includes("carneQR"),
+                                  estadisticasPro: listaAddons.includes("estadisticasPro"),
+                                  publicidadPropia: listaAddons.includes("publicidadPropia")
+                                };
+
+                                for (const slug of slugs) {
+                                  const tObj = todosTorneos.find((x) => x.id === slug || x.slug === slug);
+                                  await updateDoc(doc(db, "torneos", slug), {
+                                    "suscripcion.plan": sol.planSolicitado || "esencial",
+                                    "suscripcion.limiteEquipos": Number(sol.cupoSolicitado || 32),
+                                    "suscripcion.estado": "activo",
+                                    "reglasJuego.modulosActivos": {
+                                      ...(tObj?.reglasJuego?.modulosActivos || {}),
+                                      ...modulosActivos
+                                    }
+                                  });
+                                }
+
+                                alert(
+                                  slugs.length > 0
+                                    ? `Solicitud aprobada y plan aplicado a: ${slugs.join(", ")}`
+                                    : "Solicitud marcada como aprobada."
+                                );
+                              } catch (err) {
+                                alert("Error al aprobar la solicitud: " + err.message);
+                              }
+                            }}
+                            className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition"
+                          >
+                            ✓ Aprobar y Aplicar Plan
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await updateDoc(doc(db, "solicitudes_plan", sol.id), {
+                                  estado: "rechazada",
+                                  fechaResolucion: serverTimestamp()
+                                });
+                                alert("Solicitud rechazada.");
+                              } catch (err) {
+                                alert("Error al rechazar: " + err.message);
+                              }
+                            }}
+                            className="px-3.5 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 font-bold text-xs transition"
+                          >
+                            ✕ Rechazar
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
         {masterTab === "contacto_master" && (
           <form
             onSubmit={async (e) => {
