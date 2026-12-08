@@ -2379,6 +2379,12 @@ export default function TorneosTS({
                           </div>
 
                           <div className="flex items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-950/90 border border-slate-800 text-[11px] text-slate-300">
+                      <span className="text-slate-400 font-bold">Plan Actual:</span>
+                      <span className="font-black text-emerald-400 uppercase">
+                        {editTorneoMaster?.suscripcion?.plan || torneo?.suscripcion?.plan || "Esencial"}
+                      </span>
+                    </span>
                     <span className="text-[11px] text-slate-400 font-bold">Cupo Equipos:</span>
                             <select
                               value={Number(editTorneoMaster.suscripcion?.limiteEquipos ?? 32)}
