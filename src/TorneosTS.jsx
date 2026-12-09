@@ -3596,7 +3596,7 @@ export default function TorneosTS({
     const celTorneo = (torneo.identidad?.celularContacto || "").replace(/\D/g, "");
     const validoPorTorneo = (!celTorneo || celIngresado === celTorneo) && pinIngresado === (torneo.pinAdmin || "2026");
 
-    const torneosCoincidentes = (torneosCatalogo || []).filter((t) => {
+    const torneosCoincidentes = (todosTorneos || []).filter((t) => {
       const celT = (t.identidad?.celularContacto || "").replace(/\D/g, "");
       if (orgRegistrado) return celT === celIngresado || t.organizatorId === orgRegistrado.id || t.organizadorId === orgRegistrado.id;
       return celIngresado && celT === celIngresado && (t.pinAdmin || "2026") === pinIngresado;
