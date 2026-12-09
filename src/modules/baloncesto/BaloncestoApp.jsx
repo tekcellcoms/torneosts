@@ -39,7 +39,7 @@ export default function BaloncestoApp({ initialSlug, onBackToPortal }) {
           >
             ← Volver al Portal
           </button>
-          <span className={px-3 py-1 rounded-full border text-xs font-black }>
+          <span className={`px-3 py-1 rounded-full border text-xs font-black ${meta.colorBadge}`}>
             🏀 Módulo Independiente · Baloncesto
           </span>
         </div>
