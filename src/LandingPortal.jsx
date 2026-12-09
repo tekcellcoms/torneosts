@@ -21,6 +21,7 @@ import {
   Send
 } from "lucide-react";
 import AdAndPopupEngine from "./AdAndPopupEngine";
+import { SPORTS_CATALOG, getSportMeta, getModalityLabel } from "./modules/shared/sportsCatalog";
 
 const CATEGORIAS_LABELS = {
   infantil: "Infantil",
@@ -169,6 +170,7 @@ export default function LandingPortal({
     celular: "",
     ciudad: "Bogotá",
     cancha: "",
+    deporte: "futbol",
     modalidadFutbol: "banquitas",
     categoria: "unica",
     rama: "Masculino",
@@ -349,8 +351,11 @@ export default function LandingPortal({
         : [],
       inscripcionesAbiertas: true,
       valorInscripcion: "",
+      deporte: formPoc.deporte || "futbol",
       pinAdmin: formPoc.pin || "2026",
       configuracionDeportiva: {
+        deporte: formPoc.deporte || "futbol",
+        modalidad: formPoc.modalidadFutbol,
         modalidadFutbol: formPoc.modalidadFutbol,
         categoria: formPoc.categoria,
         rama: formPoc.rama,
@@ -1497,7 +1502,7 @@ export default function LandingPortal({
                           {t.inscripcionesAbiertas ? "Inscripciones Abiertas" : "En Competencia"}
                         </span>
                         <span className="text-xs text-slate-400 uppercase font-semibold">
-                          {t.configuracionDeportiva?.modalidadFutbol?.replace("_", " ") || "Fútbol"}
+                          {`${getSportMeta(t.deporte || t.configuracionDeportiva?.deporte).icono} ${getModalityLabel(t.deporte || t.configuracionDeportiva?.deporte, t.configuracionDeportiva?.modalidad || t.configuracionDeportiva?.modalidadFutbol)}`}
                         </span>
                       </div>
                       <div className="flex items-center gap-3">
@@ -1706,6 +1711,36 @@ export default function LandingPortal({
                 </div>
               </div>
 
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">Disciplina Deportiva</label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {Object.values(SPORTS_CATALOG).map((sp) => {
+                    const activo = (formPoc.deporte || "futbol") === sp.id;
+                    return (
+                      <button
+                        key={sp.id}
+                        type="button"
+                        onClick={() =>
+                          setFormPoc({
+                            ...formPoc,
+                            deporte: sp.id,
+                            modalidadFutbol: sp.modalidades[0]?.id || ""
+                          })
+                        }
+                        className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                          activo
+                            ? "bg-emerald-500/20 border-emerald-400 text-emerald-300"
+                            : "bg-slate-950 border-slate-800 text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        <span>{sp.icono}</span>
+                        <span>{sp.nombre}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-300 mb-1">Modalidad</label>
@@ -1714,13 +1749,11 @@ export default function LandingPortal({
                     onChange={(e) => setFormPoc({ ...formPoc, modalidadFutbol: e.target.value })}
                     className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs"
                   >
-                    <option value="banquitas">Banquitas</option>
-                    <option value="microfutbol">Microfútbol / Futsal</option>
-                    <option value="futbol_5">Fútbol 5</option>
-                    <option value="futbol_6">Fútbol 6</option>
-                    <option value="futbol_7">Fútbol 7</option>
-                    <option value="futbol_8">Fútbol 8</option>
-                    <option value="futbol_11">Fútbol 11</option>
+                    {getSportMeta(formPoc.deporte || "futbol").modalidades.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div>

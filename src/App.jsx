@@ -1,8 +1,13 @@
-import React, { useEffect, useState } from "react";
-import { initAnonAuth } from "./firebase";
+import React, { Suspense, lazy, useEffect, useState } from "react";
+import { doc, getDoc } from "firebase/firestore";
+import { db, initAnonAuth } from "./firebase";
 import LandingPortal from "./LandingPortal";
-import TorneosTS from "./TorneosTS";
 import AdAndPopupEngine from "./AdAndPopupEngine";
+
+const FutbolTournamentApp = lazy(() => import("./modules/futbol/FutbolTournamentApp"));
+const BaloncestoApp = lazy(() => import("./modules/baloncesto/BaloncestoApp"));
+const VoleibolApp = lazy(() => import("./modules/voleibol/VoleibolApp"));
+const RaquetaApp = lazy(() => import("./modules/raqueta/RaquetaApp"));
 
 export default function App() {
   const [routeState, setRouteState] = useState({
@@ -11,6 +16,8 @@ export default function App() {
     isMasterAdmin: false,
     vistaPortal: "inicio"
   });
+  const [torneoDeporte, setTorneoDeporte] = useState(null);
+  const [resolviendoDeporte, setResolviendoDeporte] = useState(false);
 
   useEffect(() => {
     initAnonAuth();
@@ -30,6 +37,40 @@ export default function App() {
     return () => window.removeEventListener("popstate", syncRouteFromUrl);
   }, []);
 
+  useEffect(() => {
+    let cancelado = false;
+    const slug = routeState.torneoSlug;
+
+    if (!slug || routeState.isMasterAdmin) {
+      setTorneoDeporte("futbol");
+      setResolviendoDeporte(false);
+      return;
+    }
+
+    setResolviendoDeporte(true);
+    getDoc(doc(db, "tournaments", slug))
+      .then((snap) => {
+        if (cancelado) return;
+        if (snap.exists()) {
+          const data = snap.data();
+          const dep = data?.deporte || data?.configuracionDeportiva?.deporte || "futbol";
+          setTorneoDeporte(dep);
+        } else {
+          setTorneoDeporte("futbol");
+        }
+      })
+      .catch(() => {
+        if (!cancelado) setTorneoDeporte("futbol");
+      })
+      .finally(() => {
+        if (!cancelado) setResolviendoDeporte(false);
+      });
+
+    return () => {
+      cancelado = true;
+    };
+  }, [routeState.torneoSlug, routeState.isMasterAdmin]);
+
   const navigateTo = (queryString) => {
     const newUrl = queryString
       ? `${window.location.pathname}${queryString}`
@@ -47,6 +88,36 @@ export default function App() {
 
   const isInsideTournament = Boolean(routeState.torneoSlug || routeState.isMasterAdmin);
 
+  const renderSportModule = () => {
+    const commonProps = {
+      initialSlug: routeState.torneoSlug || "cop",
+      initialEquipoId: routeState.equipoId,
+      isMasterAdmin: routeState.isMasterAdmin,
+      onBackToPortal: () => navigateTo(""),
+      onNavigateVista: (vista) => navigateTo(vista === "inicio" ? "" : `?vista=${vista}`)
+    };
+
+    if (resolviendoDeporte) {
+      return (
+        <div className="min-h-screen bg-slate-950 text-slate-300 flex items-center justify-center p-6">
+          <p className="text-sm font-bold animate-pulse">Abriendo campeonato...</p>
+        </div>
+      );
+    }
+
+    switch (torneoDeporte) {
+      case "baloncesto":
+        return <BaloncestoApp {...commonProps} />;
+      case "voleibol":
+        return <VoleibolApp {...commonProps} />;
+      case "raqueta":
+        return <RaquetaApp {...commonProps} />;
+      case "futbol":
+      default:
+        return <FutbolTournamentApp {...commonProps} />;
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-emerald-500 selection:text-slate-950">
       <AdAndPopupEngine
@@ -56,13 +127,15 @@ export default function App() {
       />
 
       {isInsideTournament ? (
-        <TorneosTS
-          initialSlug={routeState.torneoSlug || "cop"}
-          initialEquipoId={routeState.equipoId}
-          isMasterAdmin={routeState.isMasterAdmin}
-          onBackToPortal={() => navigateTo("")}
-          onNavigateVista={(vista) => navigateTo(vista === "inicio" ? "" : `?vista=${vista}`)}
-        />
+        <Suspense
+          fallback={
+            <div className="min-h-screen bg-slate-950 text-slate-300 flex items-center justify-center p-6">
+              <p className="text-sm font-bold animate-pulse">Cargando plataforma deportiva...</p>
+            </div>
+          }
+        >
+          {renderSportModule()}
+        </Suspense>
       ) : (
         <LandingPortal
           vistaActual={routeState.vistaPortal}
