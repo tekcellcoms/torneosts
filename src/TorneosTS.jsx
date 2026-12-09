@@ -8224,7 +8224,7 @@ export default function TorneosTS({
                 }}
                 className="text-slate-400 hover:text-white p-1"
               >
-                <X className="w-5 h-5" />
+                <span className="text-base font-black leading-none">✕</span>
               </button>
             </div>
 
