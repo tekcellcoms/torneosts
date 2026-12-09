@@ -3569,11 +3569,10 @@ export default function TorneosTS({
     const pinIngresado = pinInput.trim();
     if (!userInput || !pinIngresado) return;
 
+    // 1. Acceso exclusivo de demostración: solo aplica a "cop"
     if (userInput === "demo" && pinIngresado === "1234") {
-      setIsAdmin(true);
       registrarAccesoOrganizador("Organizador Demo");
       sessionStorage.setItem("torneosts_auth_cop", "true");
-      sessionStorage.setItem(`torneosts_auth_${slugActivo}`, "true");
       try {
         sessionStorage.setItem("torneosts_org_session", JSON.stringify({
           nombre: "TorneosTS Demo",
@@ -3582,48 +3581,84 @@ export default function TorneosTS({
           planActualId: "poc"
         }));
       } catch {}
-      setShowPinModal(false);
-      setMisTorneosOrgModal(null);
       setLoginCelInput("");
       setPinInput("");
+
+      if (slugActivo === "cop") {
+        setIsAdmin(true);
+        setShowPinModal(false);
+        setMisTorneosOrgModal(null);
+      } else {
+        setIsAdmin(false);
+        setMisTorneosOrgModal([{ slug: "cop", identidad: { nombreTorneo: "Copa TS (Torneo Demo)" } }]);
+      }
       return;
     }
 
+    // 2. Validación de organizador registrado y torneos propios
     const orgRegistrado = organizadores.find(
       (o) => (o.celular || "").replace(/\D/g, "") === celIngresado && (o.pinMaestro || "") === pinIngresado
     );
 
     const celTorneo = (torneo.identidad?.celularContacto || "").replace(/\D/g, "");
-    const validoPorTorneo = (!celTorneo || celIngresado === celTorneo) && pinIngresado === (torneo.pinAdmin || "2026");
+    const perteneceATorneoActual = Boolean(
+      masterAuthenticated ||
+      (orgRegistrado && (
+        (celTorneo && celTorneo === celIngresado) ||
+        torneo.organizadorId === orgRegistrado.id ||
+        torneo.organizatorId === orgRegistrado.id
+      )) ||
+      (celTorneo && celIngresado === celTorneo && pinIngresado === (torneo.pinAdmin || "2026"))
+    );
 
     const torneosCoincidentes = (todosTorneos || []).filter((t) => {
       const celT = (t.identidad?.celularContacto || "").replace(/\D/g, "");
-      if (orgRegistrado) return celT === celIngresado || t.organizatorId === orgRegistrado.id || t.organizadorId === orgRegistrado.id;
-      return celIngresado && celT === celIngresado && (t.pinAdmin || "2026") === pinIngresado;
+      if (orgRegistrado) {
+        return (celT && celT === celIngresado) || t.organizadorId === orgRegistrado.id || t.organizatorId === orgRegistrado.id;
+      }
+      return Boolean(celIngresado && celT === celIngresado && (t.pinAdmin || "2026") === pinIngresado);
     });
 
-    if (validoPorTorneo || orgRegistrado || torneosCoincidentes.length > 0 || masterAuthenticated) {
-      setIsAdmin(true);
+    if (perteneceATorneoActual || orgRegistrado || torneosCoincidentes.length > 0) {
       registrarAccesoOrganizador("Organizador Torneo");
-      sessionStorage.setItem(`torneosts_auth_${slugActivo}`, "true");
+
+      // Guardar sesión solo para los torneos que realmente le pertenecen
       torneosCoincidentes.forEach((t) => {
         if (t.slug) sessionStorage.setItem(`torneosts_auth_${t.slug}`, "true");
       });
+      if (perteneceATorneoActual) {
+        sessionStorage.setItem(`torneosts_auth_${slugActivo}`, "true");
+      }
+
       try {
         sessionStorage.setItem("torneosts_org_session", JSON.stringify({
-          nombre: orgRegistrado?.nombre || torneo.identidad?.organizador || "Organizador",
-          celular: celIngresado || celTorneo,
+          nombre: orgRegistrado?.nombre || (perteneceATorneoActual ? torneo.identidad?.organizador : null) || "Organizador",
+          celular: celIngresado,
           torneos: torneosCoincidentes.map((x) => ({ slug: x.slug, nombre: x.identidad?.nombreTorneo || x.slug })),
-          planActualId: torneo.suscripcion?.plan || "esencial"
+          planActualId: (perteneceATorneoActual ? torneo.suscripcion?.plan : torneosCoincidentes[0]?.suscripcion?.plan) || "esencial"
         }));
       } catch {}
+
       setLoginCelInput("");
       setPinInput("");
-      if (torneosCoincidentes.length > 1) {
-        setMisTorneosOrgModal(torneosCoincidentes);
+
+      if (perteneceATorneoActual) {
+        setIsAdmin(true);
+        if (torneosCoincidentes.length > 1) {
+          setMisTorneosOrgModal(torneosCoincidentes);
+        } else {
+          setShowPinModal(false);
+          setMisTorneosOrgModal(null);
+        }
       } else {
-        setShowPinModal(false);
-        setMisTorneosOrgModal(null);
+        // No tiene permisos en este torneo ajeno: solo mostrar sus propios torneos
+        setIsAdmin(false);
+        if (torneosCoincidentes.length > 0) {
+          setMisTorneosOrgModal(torneosCoincidentes);
+        } else {
+          setShowPinModal(false);
+          alert("Tus credenciales son válidas, pero no tienes torneos activos asignados todavía.");
+        }
       }
     } else {
       alert("Usuario/Celular o PIN incorrectos.");
@@ -8250,6 +8285,7 @@ export default function TorneosTS({
                   onClick={() => {
                     setIsAdmin(false);
                     sessionStorage.removeItem(`torneosts_auth_${slugActivo}`);
+                    sessionStorage.removeItem("torneosts_auth_cop");
                     try { sessionStorage.removeItem("torneosts_org_session"); } catch {}
                     setShowPinModal(false);
                   }}
@@ -8304,7 +8340,11 @@ export default function TorneosTS({
               </form>
             ) : (
               <div className="space-y-2">
-                <p className="text-xs font-bold text-emerald-400">Selecciona el campeonato que deseas administrar:</p>
+                <p className="text-xs font-bold text-amber-300">
+                  {isAdmin
+                    ? "Selecciona el campeonato que deseas administrar:"
+                    : "No tienes permisos de administración en este torneo. Selecciona uno de tus campeonatos autorizados:"}
+                </p>
                 {misTorneosOrgModal.map((t) => (
                   <button
                     key={t.slug}
