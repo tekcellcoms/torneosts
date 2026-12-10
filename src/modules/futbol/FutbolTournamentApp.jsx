@@ -3974,26 +3974,40 @@ export default function TorneosTS({
   };
 
   const generarRondaSiguiente = (e) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
     const cupos = Number(rondaSiguienteForm.clasificadosPorGrupo) || 4;
-    const clasificados = [];
-    Object.keys(tablasPorGrupo).forEach((g) => {
-      (tablasPorGrupo[g] || []).slice(0, cupos).forEach((eq) => clasificados.push(eq));
-    });
+    const gruposKeys = Object.keys(tablasPorGrupo || {});
+    const emparejamientos = [];
 
-    if (clasificados.length < 2) {
-      alert("Se necesitan al menos 2 equipos en la tabla para armar una ronda siguiente.");
+    if (gruposKeys.length === 2) {
+      const gA = (tablasPorGrupo[gruposKeys[0]] || []).slice(0, cupos);
+      const gB = (tablasPorGrupo[gruposKeys[1]] || []).slice(0, cupos);
+      const total = Math.min(gA.length, gB.length);
+      for (let i = 0; i < total; i++) {
+        emparejamientos.push([gA[i], gB[total - 1 - i]]);
+      }
+    } else {
+      const clasificados = [];
+      gruposKeys.forEach((g) => {
+        (tablasPorGrupo[g] || []).slice(0, cupos).forEach((eq) => clasificados.push(eq));
+      });
+      const pares = Math.floor(clasificados.length / 2);
+      for (let i = 0; i < pares; i++) {
+        emparejamientos.push([clasificados[i], clasificados[clasificados.length - 1 - i]]);
+      }
+    }
+
+    if (emparejamientos.length < 1) {
+      alert("Se necesitan al menos 2 equipos clasificados en la tabla para armar los cruces.");
       return;
     }
 
     const nuevosCruces = [];
-    const pares = Math.floor(clasificados.length / 2);
     const sedeDef = torneo.sedes?.[0]?.nombre || "Cancha Principal";
     const fechaDef = new Date(Date.now() + 7 * 86400000).toISOString().split("T")[0];
 
-    for (let i = 0; i < pares; i++) {
-      const a = clasificados[i];
-      const b = clasificados[clasificados.length - 1 - i];
+    emparejamientos.forEach(([a, b], i) => {
+      if (!a || !b) return;
       nuevosCruces.push({
         id: `p_ronda_${Date.now()}_${i}_ida`,
         jornada: rondaSiguienteForm.idaYVuelta ? `${rondaSiguienteForm.nombreRonda} (Ida)` : rondaSiguienteForm.nombreRonda,
@@ -4024,11 +4038,19 @@ export default function TorneosTS({
           estado: "pendiente"
         });
       }
-    }
+    });
 
-    guardarTorneo({ ...torneo, partidos: [...(torneo.partidos || []), ...nuevosCruces] });
+    const siguienteIdx = Math.max(1, Number(torneo.configuracionDeportiva?.etapaActualIndex ?? 0) + 1);
+    guardarTorneo({
+      ...torneo,
+      configuracionDeportiva: {
+        ...torneo.configuracionDeportiva,
+        etapaActualIndex: siguienteIdx
+      },
+      partidos: [...(torneo.partidos || []), ...nuevosCruces]
+    });
     setFiltroJornada(nuevosCruces[0].jornada);
-    alert(`Se generaron ${nuevosCruces.length} partidos para "${rondaSiguienteForm.nombreRonda}".`);
+    alert(`✓ Se generaron ${nuevosCruces.length} partidos para "${rondaSiguienteForm.nombreRonda}" y se actualizó el cuadro eliminatorio.`);
   };
 
   const redesActivas = Object.entries(torneo.identidad?.redesSociales || {}).filter(([, val]) => val?.activa && val?.url);
@@ -4915,7 +4937,78 @@ export default function TorneosTS({
             {/* PESTAÑA 2: TABLAS DE POSICIONES */}
             {!esVistaDelegadoAislada && tab === "tablas" && (
               <div className="space-y-6">
-                {Object.keys(tablasPorGrupo).map((grupo) => (
+                {(() => {
+              const partidosReg = (torneo.partidos || []).filter(
+                (p) =>
+                  p.grupo !== "Llaves" &&
+                  !/(octavos|cuartos|semifinal|final|repechaje)/i.test(p.jornada || "")
+              );
+              const pendientesReg = partidosReg.filter((p) => p.estado !== "jugado").length;
+              const yaHayLlaves = (torneo.partidos || []).some(
+                (p) =>
+                  p.grupo === "Llaves" ||
+                  /(octavos|cuartos|semifinal|final|repechaje)/i.test(p.jornada || "")
+              );
+              const faseRegularCumplida = partidosReg.length > 0 && pendientesReg === 0 && !yaHayLlaves;
+
+              if (!isAdmin || !faseRegularCumplida) return null;
+
+              return (
+                <div className="rounded-2xl bg-gradient-to-r from-cyan-950/90 to-emerald-950/80 border border-cyan-400/50 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-lg">
+                  <div className="space-y-1">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black uppercase">
+                      ✓ Fechas de Fase Regular Cumplidas ({partidosReg.length}/{partidosReg.length} jugados)
+                    </span>
+                    <h3 className="text-sm sm:text-base font-black text-white">
+                      Clasificaciones listas para generar cruces y cuadro eliminatorio
+                    </h3>
+                    <p className="text-xs text-slate-300">
+                      Selecciona la ronda eliminatoria y cuántos equipos clasifican por grupo para sembrar las llaves automáticamente.
+                    </p>
+                  </div>
+
+                  <form onSubmit={generarRondaSiguiente} className="flex flex-wrap items-center gap-2 text-xs">
+                    <select
+                      value={rondaSiguienteForm.nombreRonda}
+                      onChange={(e) => setRondaSiguienteForm({ ...rondaSiguienteForm, nombreRonda: e.target.value })}
+                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold"
+                    >
+                      <option value="Octavos de Final">Octavos de Final</option>
+                      <option value="Cuartos de Final">Cuartos de Final</option>
+                      <option value="Semifinal">Semifinal</option>
+                      <option value="Gran Final">Gran Final</option>
+                    </select>
+                    <select
+                      value={rondaSiguienteForm.clasificadosPorGrupo}
+                      onChange={(e) =>
+                        setRondaSiguienteForm({ ...rondaSiguienteForm, clasificadosPorGrupo: Number(e.target.value) })
+                      }
+                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold"
+                    >
+                      <option value={2}>Top 2 por grupo</option>
+                      <option value={4}>Top 4 por grupo</option>
+                      <option value={6}>Top 6 por grupo</option>
+                    </select>
+                    <label className="flex items-center gap-1.5 text-slate-200 font-bold px-2">
+                      <input
+                        type="checkbox"
+                        checked={rondaSiguienteForm.idaYVuelta}
+                        onChange={(e) => setRondaSiguienteForm({ ...rondaSiguienteForm, idaYVuelta: e.target.checked })}
+                      />
+                      Ida y Vuelta
+                    </label>
+                    <button
+                      type="submit"
+                      className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black whitespace-nowrap shadow"
+                    >
+                      ⚡ Generar Cruces y Cuadro
+                    </button>
+                  </form>
+                </div>
+              );
+            })()}
+
+            {Object.keys(tablasPorGrupo).map((grupo) => (
                   <div key={grupo} className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
                     <div className="px-4 py-3 bg-slate-950/60 border-b border-slate-800 flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
