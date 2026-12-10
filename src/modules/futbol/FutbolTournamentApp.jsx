@@ -287,18 +287,18 @@ const COPA_NAVIDAD_DATA = {
   ],
   partidos: [
     // FECHA 1 (10 al 13 de Noviembre de 2026)
-    { id: "cn_f1_01", jornada: "Fecha 1", grupo: "B", fecha: "2026-11-10", hora: "19:20", cancha: "Cancha Arborizadora Baja", localId: "eq_b7", visitanteId: "eq_b4", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
-    { id: "cn_f1_02", jornada: "Fecha 1", grupo: "A", fecha: "2026-11-10", hora: "20:10", cancha: "Cancha Arborizadora Baja", localId: "eq_a1", visitanteId: "eq_a2", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
-    { id: "cn_f1_03", jornada: "Fecha 1", grupo: "A", fecha: "2026-11-10", hora: "21:00", cancha: "Cancha Arborizadora Baja", localId: "eq_a1", visitanteId: "eq_a8", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
-    { id: "cn_f1_04", jornada: "Fecha 1", grupo: "A", fecha: "2026-11-11", hora: "19:20", cancha: "Cancha Arborizadora Baja", localId: "eq_a5", visitanteId: "eq_a4", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
-    { id: "cn_f1_05", jornada: "Fecha 1", grupo: "A", fecha: "2026-11-11", hora: "20:10", cancha: "Cancha Arborizadora Baja", localId: "eq_a3", visitanteId: "eq_a7", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
-    { id: "cn_f1_06", jornada: "Fecha 1", grupo: "B", fecha: "2026-11-11", hora: "21:00", cancha: "Cancha Arborizadora Baja", localId: "eq_b6", visitanteId: "eq_b8", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
-    { id: "cn_f1_07", jornada: "Fecha 1", grupo: "B", fecha: "2026-11-12", hora: "19:20", cancha: "Cancha Arborizadora Baja", localId: "eq_b5", visitanteId: "eq_b3", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
-    { id: "cn_f1_08", jornada: "Fecha 1", grupo: "A", fecha: "2026-11-12", hora: "20:10", cancha: "Cancha Arborizadora Baja", localId: "eq_a6", visitanteId: "eq_a3", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
-    { id: "cn_f1_09", jornada: "Fecha 1", grupo: "A", fecha: "2026-11-12", hora: "21:00", cancha: "Cancha Arborizadora Baja", localId: "eq_a6", visitanteId: "eq_a8", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
-    { id: "cn_f1_10", jornada: "Fecha 1", grupo: "A", fecha: "2026-11-13", hora: "19:20", cancha: "Cancha Arborizadora Baja", localId: "eq_a2", visitanteId: "eq_a7", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
-    { id: "cn_f1_11", jornada: "Fecha 1", grupo: "B", fecha: "2026-11-13", hora: "20:10", cancha: "Cancha Arborizadora Baja", localId: "eq_b6", visitanteId: "eq_b2", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
-    { id: "cn_f1_12", jornada: "Fecha 1", grupo: "B", fecha: "2026-11-13", hora: "21:00", cancha: "Cancha Arborizadora Baja", localId: "eq_b4", visitanteId: "eq_b1", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_01", jornada: "", grupo: "B", fecha: "2026-11-10", hora: "19:20", cancha: "Cancha Arborizadora Baja", localId: "eq_b7", visitanteId: "eq_b4", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_02", jornada: "", grupo: "A", fecha: "2026-11-10", hora: "20:10", cancha: "Cancha Arborizadora Baja", localId: "eq_a1", visitanteId: "eq_a2", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_03", jornada: "", grupo: "A", fecha: "2026-11-10", hora: "21:00", cancha: "Cancha Arborizadora Baja", localId: "eq_a1", visitanteId: "eq_a8", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_04", jornada: "", grupo: "A", fecha: "2026-11-11", hora: "19:20", cancha: "Cancha Arborizadora Baja", localId: "eq_a5", visitanteId: "eq_a4", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_05", jornada: "", grupo: "A", fecha: "2026-11-11", hora: "20:10", cancha: "Cancha Arborizadora Baja", localId: "eq_a3", visitanteId: "eq_a7", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_06", jornada: "", grupo: "B", fecha: "2026-11-11", hora: "21:00", cancha: "Cancha Arborizadora Baja", localId: "eq_b6", visitanteId: "eq_b8", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_07", jornada: "", grupo: "B", fecha: "2026-11-12", hora: "19:20", cancha: "Cancha Arborizadora Baja", localId: "eq_b5", visitanteId: "eq_b3", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_08", jornada: "", grupo: "A", fecha: "2026-11-12", hora: "20:10", cancha: "Cancha Arborizadora Baja", localId: "eq_a6", visitanteId: "eq_a3", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_09", jornada: "", grupo: "A", fecha: "2026-11-12", hora: "21:00", cancha: "Cancha Arborizadora Baja", localId: "eq_a6", visitanteId: "eq_a8", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_10", jornada: "", grupo: "A", fecha: "2026-11-13", hora: "19:20", cancha: "Cancha Arborizadora Baja", localId: "eq_a2", visitanteId: "eq_a7", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_11", jornada: "", grupo: "B", fecha: "2026-11-13", hora: "20:10", cancha: "Cancha Arborizadora Baja", localId: "eq_b6", visitanteId: "eq_b2", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
+    { id: "cn_f1_12", jornada: "", grupo: "B", fecha: "2026-11-13", hora: "21:00", cancha: "Cancha Arborizadora Baja", localId: "eq_b4", visitanteId: "eq_b1", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
 
     // FECHA 2 (17 al 20 de Noviembre de 2026)
     { id: "cn_f2_01", jornada: "Fecha 2", grupo: "A", fecha: "2026-11-17", hora: "19:20", cancha: "Cancha Arborizadora Baja", localId: "eq_a2", visitanteId: "eq_a4", golesLocal: null, golesVisitante: null, ganadorPenaltisId: "", estado: "pendiente" },
@@ -514,7 +514,7 @@ export default function TorneosTS({
   const [editMovModal, setEditMovModal] = useState(null);
 
   const [nuevoPartido, setNuevoPartido] = useState({
-    jornada: "Fecha 1",
+    jornada: "",
     grupo: "A",
     fecha: "2026-12-13",
     hora: "19:30",
@@ -828,11 +828,7 @@ export default function TorneosTS({
       const fechaA = `${a.fecha || ""} ${a.hora || "00:00"}`;
       const fechaB = `${b.fecha || ""} ${b.hora || "00:00"}`;
 
-      if (aPend && bPend) {
-        // Próximas ordenadas de la más cercana a la más lejana
-        return fechaA.localeCompare(fechaB);
-      }
-      // Resultados jugados ordenados del más reciente al más antiguo
+      // Ordenar siempre del más reciente al más antiguo (fecha y hora)
       return fechaB.localeCompare(fechaA);
     });
   }, [torneo, filtroJornada, filtroEquipo]);
@@ -5262,14 +5258,7 @@ export default function TorneosTS({
                     </div>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      <input
-                        type="text"
-                        placeholder="Jornada (ej. Fecha 1)"
-                        value={nuevoPartido.jornada}
-                        onChange={(e) => setNuevoPartido({ ...nuevoPartido, jornada: e.target.value })}
-                        className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                      />
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <input
                         type="date"
                         value={nuevoPartido.fecha}
@@ -5390,15 +5379,7 @@ export default function TorneosTS({
                         </p>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="sm:col-span-2">
-                          <label className="block text-slate-400 mb-1">Jornada / Ronda</label>
-                          <input
-                            type="text"
-                            value={editPartidoModal.jornada}
-                            onChange={(e) => setEditPartidoModal({ ...editPartidoModal, jornada: e.target.value })}
-                            className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
-                          />
-                        </div>
+
                         <div>
                           <label className="block text-slate-400 mb-1">Fecha</label>
                           <input
@@ -5588,8 +5569,9 @@ export default function TorneosTS({
                         >
                           <div>
                             <span className="text-[11px] font-bold text-emerald-400">
-                              {p.jornada} · {p.grupo ? `Grupo ${p.grupo} · ` : ""}
                               {p.fecha} {p.hora}
+                              {p.grupo ? ` · Grupo ${p.grupo}` : ""}
+                              {p.jornada && !/^fecha\s+\d+$/i.test(p.jornada.trim()) ? ` · ${p.jornada}` : ""}
                             </span>
                 {(() => {
                   const movs = Array.isArray(torneo.movimientosTesoreria) ? torneo.movimientosTesoreria : [];
@@ -5670,7 +5652,7 @@ export default function TorneosTS({
                             )}
                             {previos.length > 0 && (
                               <span className="block text-[11px] text-amber-300/90 mt-1">
-                                Antecedente: {previos[0].jornada} ({previos[0].fecha}) · {teamMap[previos[0].localId]?.nombre}{" "}
+                                Antecedente ({previos[0].fecha}): {teamMap[previos[0].localId]?.nombre}{" "}
                                 {previos[0].estado === "jugado"
                                   ? `${previos[0].golesLocal} - ${previos[0].golesVisitante}`
                                   : "Pendiente"}{" "}
