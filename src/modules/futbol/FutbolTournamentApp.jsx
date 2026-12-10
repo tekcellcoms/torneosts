@@ -3831,6 +3831,18 @@ export default function TorneosTS({
     });
   };
 
+  const contarPartidosEquipoEnFecha = (eqId, fechaStr, excluirId = null, incluirSugeridos = true) => {
+    if (!eqId || !fechaStr) return 0;
+    const enOficiales = (torneo?.partidos || []).filter(
+      (p) => p.id !== excluirId && p.fecha === fechaStr && (p.localId === eqId || p.visitanteId === eqId)
+    ).length;
+    if (!incluirSugeridos) return enOficiales;
+    const enSugeridos = (fechasSugeridas || []).filter(
+      (s) => s.id !== excluirId && s.fecha === fechaStr && (s.localId === eqId || s.visitanteId === eqId)
+    ).length;
+    return enOficiales + enSugeridos;
+  };
+
   const generarFechasSugeridas = () => {
     const partidosAll = torneo.partidos || [];
     const equiposAll = torneo.equipos || [];
@@ -5197,6 +5209,14 @@ export default function TorneosTS({
                     onSubmit={(e) => {
                       e.preventDefault();
                       if (!nuevoPartido.localId || !nuevoPartido.visitanteId) return;
+                      const pjDiaL = contarPartidosEquipoEnFecha(nuevoPartido.localId, nuevoPartido.fecha, null, false);
+                      const pjDiaV = contarPartidosEquipoEnFecha(nuevoPartido.visitanteId, nuevoPartido.fecha, null, false);
+                      if (pjDiaL >= 2 || pjDiaV >= 2) {
+                        const eqMax = pjDiaL >= 2 ? teamMap[nuevoPartido.localId]?.nombre : teamMap[nuevoPartido.visitanteId]?.nombre;
+                        if (!confirm(`⚠ "${eqMax}" ya tiene 2 o más partidos programados el ${nuevoPartido.fecha}. ¿Deseas agregar un partido adicional ese mismo día?`)) {
+                          return;
+                        }
+                      }
                       const creado = {
                         id: `p_${Date.now()}`,
                         ...nuevoPartido,
@@ -5312,6 +5332,20 @@ export default function TorneosTS({
                         Agregar Partido
                       </button>
                     </div>
+
+                    {(() => {
+                      const cntL = contarPartidosEquipoEnFecha(nuevoPartido.localId, nuevoPartido.fecha, null, true);
+                      const cntV = contarPartidosEquipoEnFecha(nuevoPartido.visitanteId, nuevoPartido.fecha, null, true);
+                      if (cntL === 0 && cntV === 0) return null;
+                      return (
+                        <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-xs text-cyan-200">
+                          <span className="font-black text-cyan-300">ℹ Doble jornada manual ({nuevoPartido.fecha}): </span>
+                          {cntL > 0 && <span>{teamMap[nuevoPartido.localId]?.nombre} ya tiene {cntL} partido(s) ese día. </span>}
+                          {cntV > 0 && <span>{teamMap[nuevoPartido.visitanteId]?.nombre} ya tiene {cntV} partido(s) ese día. </span>}
+                          <span className="text-slate-300">Puedes programarlo manualmente si corresponde a su 2° encuentro del día.</span>
+                        </div>
+                      );
+                    })()}
 
                     {antecedentesModalNuevo.length > 0 && (
                       <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 space-y-1">
@@ -5450,13 +5484,17 @@ export default function TorneosTS({
                         </div>
                         {fechasSugeridas
                           .filter((s) => s.jornada === bloque)
-                          .map((sug) => (
+                          .map((sug) => {
+                            const dupDiaL = contarPartidosEquipoEnFecha(sug.localId, sug.fecha, sug.id, true);
+                            const dupDiaV = contarPartidosEquipoEnFecha(sug.visitanteId, sug.fecha, sug.id, true);
+                            const maxDupDia = Math.max(dupDiaL, dupDiaV);
+                            return (
                             <div
                               key={sug.id}
                               className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-1.5 text-xs"
                             >
                               <span className="font-bold text-slate-200">
-                                {teamMap[sug.localId]?.nombre} vs {teamMap[sug.visitanteId]?.nombre} (Grupo {sug.grupo}){sug.nota && <span className="ml-2 px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">{sug.nota}</span>}
+                                {teamMap[sug.localId]?.nombre} vs {teamMap[sug.visitanteId]?.nombre} (Grupo {sug.grupo}){maxDupDia === 1 && <span className="ml-2 px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">⚠ 2° partido mismo día</span>}{maxDupDia >= 2 && <span className="ml-2 px-2 py-0.5 rounded bg-red-500/20 text-red-300 text-[10px] font-bold">⛔ {maxDupDia + 1}° partido mismo día</span>}{sug.nota && <span className="ml-2 px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">{sug.nota}</span>}
                               </span>
                               <div className="flex items-center gap-2">
                                 <input
@@ -5506,7 +5544,7 @@ export default function TorneosTS({
                                 </button>
                               </div>
                             </div>
-                          ))}
+                          ); })}
                       </div>
                     ))}
                   </div>
