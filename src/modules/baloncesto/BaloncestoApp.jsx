@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import AdAndPopupEngine from "../../AdAndPopupEngine";
 import { getSportMeta, getModalityLabel } from "../shared/sportsCatalog";
+import CuadroEliminatorioProyectado from "../shared/CuadroEliminatorioProyectado";
 
 function descargarPlacaBaloncestoPNG(torneo, nombreGrupo, filasTabla) {
   const canvas = document.createElement("canvas");
@@ -626,6 +627,11 @@ export default function BaloncestoApp({
                   </div>
                 ))
               )}
+                <CuadroEliminatorioProyectado
+                  torneo={torneo}
+                  tablasPorGrupo={tablasPorGrupo}
+                  scoreKeys={["puntosLocal", "puntosVisitante"]}
+                />
             </div>
           )}
 

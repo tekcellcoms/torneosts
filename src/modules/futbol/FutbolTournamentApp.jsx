@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import AdAndPopupEngine from "../../AdAndPopupEngine";
 import CargaMasivaJugadoresModal from "../../CargaMasivaJugadoresModal";
+import CuadroEliminatorioProyectado from "../shared/CuadroEliminatorioProyectado";
 import {
   EPS_COLOMBIA,
   validarJugadorColombia,
@@ -590,7 +591,7 @@ export default function TorneosTS({
         await setDoc(ref, DEMO_TOURNAMENT_DATA);
         setTorneo({ slug: "cop", ...DEMO_TOURNAMENT_DATA });
       } else if (slugNormalizado === "copa-navidad-arborizadora") {
-        await setDoc(ref, COPA_NAVIDAD_DATA);
+        // Blindado: nunca sobrescribir automáticamente un torneo en producción en Firestore
         setTorneo({ slug: "copa-navidad-arborizadora", ...COPA_NAVIDAD_DATA });
       } else {
         setTorneo({
@@ -1050,6 +1051,50 @@ export default function TorneosTS({
     alert(`Torneo "${payload.identidad.nombreTorneo}" guardado y sincronizado con su organizador (?torneo=${slugFinal}).`);
   };
 
+    const handleExportarTorneoJson = (t) => {
+      const { slug, ...payload } = t;
+      const fecha = new Date().toISOString().slice(0, 10);
+      const blob = new Blob([JSON.stringify({ slug, ...payload }, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `respaldo_${slug}_${fecha}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    const handleExportarTodosTorneosJson = () => {
+      const fecha = new Date().toISOString().slice(0, 10);
+      const blob = new Blob([JSON.stringify(todosTorneos, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `respaldo_GLOBAL_torneosts_${fecha}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    const handleRestaurarTorneoJson = async (t, file) => {
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!data || typeof data !== "object" || !data.identidad || !Array.isArray(data.equipos)) {
+          alert("El archivo JSON no tiene una estructura válida de torneo.");
+          return;
+        }
+        const ok = confirm(
+          `⚠️ RESTAURACIÓN MASTER\n\n¿Sobrescribir el torneo "${t.identidad?.nombreTorneo || t.slug}" (?torneo=${t.slug}) con los datos del archivo "${file.name}"?\n\nDeporte: ${data.deporte || "futbol"}\nEquipos en respaldo: ${data.equipos.length}\nPartidos en respaldo: ${(data.partidos || []).length}`
+        );
+        if (!ok) return;
+        const { slug, ...payload } = data;
+        await setDoc(doc(db, "tournaments", t.slug), payload);
+        alert(`✓ Torneo "${t.identidad?.nombreTorneo || t.slug}" restaurado correctamente desde "${file.name}".`);
+      } catch (err) {
+        alert("Error leyendo o restaurando el archivo JSON: " + err.message);
+      }
+    };
+
     const handleAutorizarPoc = async (t) => {
       const ahora = new Date();
       const vence = new Date(ahora.getTime() + 30 * 86400000);
@@ -1276,6 +1321,12 @@ export default function TorneosTS({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
+              onClick={handleExportarTodosTorneosJson}
+              className="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-black text-emerald-300"
+            >
+              💾 Respaldo Total JSON
+            </button>
+            <button
               onClick={handleReiniciarDemoDesdeCero}
               className="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-xs font-black text-cyan-300"
             >
@@ -1426,6 +1477,30 @@ export default function TorneosTS({
                             >
                               <ExternalLink className="w-3 h-3" /> Abrir Panel
                             </button>
+                            <button
+                              type="button"
+                              title="Descargar respaldo JSON de este torneo"
+                              onClick={() => handleExportarTorneoJson(t)}
+                              className="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 font-bold hover:bg-emerald-500/25"
+                            >
+                              💾 JSON
+                            </button>
+                            <label
+                              title="Restaurar este torneo desde un archivo JSON"
+                              className="px-2.5 py-1.5 rounded-lg bg-indigo-500/20 text-indigo-300 font-bold hover:bg-indigo-500/30 cursor-pointer"
+                            >
+                              ♻️ Restaurar
+                              <input
+                                type="file"
+                                accept="application/json,.json"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) handleRestaurarTorneoJson(t, f);
+                                  e.target.value = "";
+                                }}
+                              />
+                            </label>
                             <button
                               onClick={async () => {
                                 if (confirm(`¿Eliminar el torneo "${t.identidad?.nombreTorneo}"?`)) {
@@ -5569,259 +5644,12 @@ export default function TorneosTS({
                     </div>
                   </div>
                 ))}
-                {/* CUADRO GRÁFICO DE ELIMINACIONES HASTA LA FINAL (AUTOALIMENTADO) */}
-                {(() => {
-                  const partidosElim = (torneo.partidos || []).filter((p) => {
-                    const r = (p.ronda || p.jornada || "").toLowerCase();
-                    const g = (p.grupo || "").toLowerCase();
-                    return (
-                      g === "eliminatoria" || g === "llaves" ||
-                      r.includes("octavos") ||
-                      r.includes("cuartos") ||
-                      r.includes("semifinal") ||
-                      r.includes("final") ||
-                      r.includes("eliminaci") ||
-                      r.includes("repechaje") ||
-                      r.includes("llave")
-                    );
-                  });
-
-                  const obtenerGanador = (p) => {
-                    if (!p) return null;
-                    const gl = p.golesLocal;
-                    const gv = p.golesVisitante;
-                    if (gl === null || gl === undefined || gv === null || gv === undefined) return null;
-                    if (Number(gl) > Number(gv)) return teamMap[p.localId] || null;
-                    if (Number(gv) > Number(gl)) return teamMap[p.visitanteId] || null;
-                    if (p.ganadorPenaltisId) return teamMap[p.ganadorPenaltisId] || null;
-                    return null;
-                  };
-
-                  const agruparPorEtapa = (lista) => {
-                    const etapas = {
-                      repechaje: [],
-                      octavos: [],
-                      cuartos: [],
-                      semifinal: [],
-                      final: []
-                    };
-                    lista.forEach((p) => {
-                      const r = (p.ronda || p.jornada || "").toLowerCase();
-                      if (r.includes("repechaje")) etapas.repechaje.push(p);
-                      else if (r.includes("octavos")) etapas.octavos.push(p);
-                      else if (r.includes("cuartos")) etapas.cuartos.push(p);
-                      else if (r.includes("semifinal")) etapas.semifinal.push(p);
-                      else if (r.includes("final")) etapas.final.push(p);
-                      else etapas.cuartos.push(p);
-                    });
-                    return etapas;
-                  };
-
-                  const etapasReales = agruparPorEtapa(partidosElim);
-                  const hayPartidosReales = partidosElim.length > 0;
-
-                  const fase1Cfg = torneo.configuracionDeportiva?.fasesConfig?.[0];
-                  const gruposKeys = Object.keys(tablasPorGrupo || {});
-                  const clasificadosProyectados = [];
-                  gruposKeys.forEach((g) => {
-                    const cupo = Number(fase1Cfg?.clasificados ?? (g === "General" ? 8 : 4));
-                    (tablasPorGrupo[g] || []).slice(0, cupo).forEach((eq, idx) => {
-                      clasificadosProyectados.push({
-                        ...eq,
-                        etiquetaSeed: g === "General" ? `#${idx + 1} General` : `${idx + 1}° Grupo ${g}`
-                      });
-                    });
-                  });
-
-                  const idxEtapaActual = Number(torneo.configuracionDeportiva?.etapaActualIndex ?? 0);
-            const faseActualCfg = (torneo.configuracionDeportiva?.fasesConfig || [])[idxEtapaActual];
-            const esEliminacionDesdeInicio =
-              torneo.configuracionDeportiva?.fasesTorneo === "eliminacion_directa_pura" ||
-              ["eliminacion_directa", "llaves_ida_vuelta", "repechaje"].includes(fase1Cfg?.tipo);
-            const etapaActualEsEliminacion =
-              idxEtapaActual > 0 &&
-              ["eliminacion_directa", "llaves_ida_vuelta", "repechaje"].includes(faseActualCfg?.tipo);
-            const mostrarCuadroEliminacion = hayPartidosReales || clasificadosProyectados.length >= 2;
-
-            const columnas = [];
-            if (!mostrarCuadroEliminacion) {
-              return null;
-            }
-            if (hayPartidosReales) {
-                    if (etapasReales.repechaje.length > 0) columnas.push({ titulo: "Repechaje / Sorteo", partidos: etapasReales.repechaje });
-                    if (etapasReales.octavos.length > 0) columnas.push({ titulo: "Octavos de Final", partidos: etapasReales.octavos });
-                    if (etapasReales.cuartos.length > 0) columnas.push({ titulo: "Cuartos de Final", partidos: etapasReales.cuartos });
-                    if (etapasReales.semifinal.length > 0) {
-                      columnas.push({ titulo: "Semifinales", partidos: etapasReales.semifinal });
-                    } else if (etapasReales.cuartos.length >= 2) {
-                      const ganCuartos = etapasReales.cuartos.map(obtenerGanador);
-                      const semisAuto = [];
-                      for (let i = 0; i < ganCuartos.length; i += 2) {
-                        semisAuto.push({
-                          id: `auto_semi_${i}`,
-                          localId: ganCuartos[i]?.id || "",
-                          visitanteId: ganCuartos[i + 1]?.id || "",
-                          placeholderLocal: ganCuartos[i]?.nombre || `Ganador Llave ${i + 1}`,
-                          placeholderVisitante: ganCuartos[i + 1]?.nombre || `Ganador Llave ${i + 2}`,
-                          golesLocal: null,
-                          golesVisitante: null
-                        });
-                      }
-                      columnas.push({ titulo: "Semifinales (Proyectadas)", partidos: semisAuto });
-                    }
-
-                    if (etapasReales.final.length > 0) {
-                      columnas.push({ titulo: "🏆 Gran Final", partidos: etapasReales.final, esFinal: true });
-                    } else {
-                      const ultCol = columnas[columnas.length - 1];
-                      const ganPrevios = (ultCol?.partidos || []).map(obtenerGanador);
-                      columnas.push({
-                        titulo: "🏆 Gran Final",
-                        esFinal: true,
-                        partidos: [
-                          {
-                            id: "auto_final_1",
-                            localId: ganPrevios[0]?.id || "",
-                            visitanteId: ganPrevios[1]?.id || "",
-                            placeholderLocal: ganPrevios[0]?.nombre || "Ganador Semifinal 1",
-                            placeholderVisitante: ganPrevios[1]?.nombre || "Ganador Semifinal 2",
-                            golesLocal: null,
-                            golesVisitante: null
-                          }
-                        ]
-                      });
-                    }
-                  } else if (clasificadosProyectados.length >= 2) {
-                    const total = clasificadosProyectados.length;
-                    const crucesIniciales = [];
-                    const mitad = Math.ceil(total / 2);
-                    for (let i = 0; i < mitad; i++) {
-                      const eqA = clasificadosProyectados[i];
-                      const eqB = clasificadosProyectados[total - 1 - i];
-                      crucesIniciales.push({
-                        id: `proj_r1_${i}`,
-                        localId: eqA?.id || "",
-                        visitanteId: eqB && eqB.id !== eqA?.id ? eqB.id : "",
-                        placeholderLocal: eqA ? `${eqA.nombre} (${eqA.etiquetaSeed})` : "Por definir",
-                        placeholderVisitante: eqB && eqB.id !== eqA?.id ? `${eqB.nombre} (${eqB.etiquetaSeed})` : "Avanza Directo (Bye)",
-                        golesLocal: null,
-                        golesVisitante: null
-                      });
-                    }
-                    const nombreR1 = total > 8 ? "Octavos de Final" : total > 4 ? "Cuartos de Final" : total > 2 ? "Semifinales" : "🏆 Gran Final";
-                    columnas.push({ titulo: `${nombreR1} (Clasificación Actual)`, partidos: crucesIniciales, esFinal: total <= 2 });
-
-                    if (total > 4) {
-                      columnas.push({
-                        titulo: "Semifinales",
-                        partidos: [
-                          { id: "proj_s1", placeholderLocal: "Ganador Llave 1", placeholderVisitante: "Ganador Llave 2", golesLocal: null, golesVisitante: null },
-                          { id: "proj_s2", placeholderLocal: "Ganador Llave 3", placeholderVisitante: "Ganador Llave 4", golesLocal: null, golesVisitante: null }
-                        ]
-                      });
-                    }
-                    if (total > 2) {
-                      columnas.push({
-                        titulo: "🏆 Gran Final",
-                        esFinal: true,
-                        partidos: [
-                          { id: "proj_fin", placeholderLocal: "Finalista 1", placeholderVisitante: "Finalista 2", golesLocal: null, golesVisitante: null }
-                        ]
-                      });
-                    }
-                  }
-
-                  if (columnas.length === 0) return null;
-
-                  const partidoFinal = columnas[columnas.length - 1]?.partidos?.[0];
-                  const campeon = obtenerGanador(partidoFinal);
-
-                  return (
-                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <h3 className="text-sm font-black uppercase text-white flex items-center gap-2">
-                            <Trophy className="w-4 h-4 text-amber-400" /> Cuadro de Eliminación Directa hasta la Final
-                          </h3>
-                          <p className="text-xs text-slate-400">
-                            {hayPartidosReales
-                              ? "Sincronizado automáticamente con los marcadores registrados en Fechas y Resultados."
-                              : "Proyección automática según los puestos actuales de clasificación en la tabla."}
-                          </p>
-                        </div>
-                        {campeon && (
-                          <div className="px-3.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-black">
-                            🏆 CAMPEÓN: {campeon.nombre}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="overflow-x-auto pb-2">
-                        <div className="min-w-[680px] grid gap-4" style={{ gridTemplateColumns: `repeat(${columnas.length}, minmax(210px, 1fr))` }}>
-                          {columnas.map((col, colIdx) => (
-                            <div key={colIdx} className="flex flex-col justify-around space-y-3">
-                              <div className={`text-center py-1.5 px-2 rounded-lg text-[11px] font-black uppercase ${
-                                col.esFinal
-                                  ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
-                                  : "bg-slate-950 text-cyan-300 border border-slate-800"
-                              }`}>
-                                {col.titulo}
-                              </div>
-
-                              <div className="flex-1 flex flex-col justify-around gap-3">
-                                {col.partidos.map((p) => {
-                                  const eqL = p.localId ? teamMap[p.localId] : null;
-                                  const eqV = p.visitanteId ? teamMap[p.visitanteId] : null;
-                                  const ganador = obtenerGanador(p);
-                                  const jugado = p.golesLocal !== null && p.golesLocal !== undefined && p.golesVisitante !== null && p.golesVisitante !== undefined;
-                                  const ganoL = jugado && ganador && eqL && ganador.id === eqL.id;
-                                  const ganoV = jugado && ganador && eqV && ganador.id === eqV.id;
-
-                                  return (
-                                    <div
-                                      key={p.id}
-                                      className={`rounded-xl bg-slate-950 border p-2.5 space-y-1.5 shadow-sm ${
-                                        col.esFinal ? "border-amber-500/40" : "border-slate-800"
-                                      }`}
-                                    >
-                                      <div className={`flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-xs ${
-                                        ganoL ? "bg-emerald-500/15 text-emerald-300 font-black" : "text-slate-200 font-semibold"
-                                      }`}>
-                                        <span className="truncate">
-                                          {eqL ? eqL.nombre : (p.placeholderLocal || "Por definir")}
-                                        </span>
-                                        <span className="font-mono font-black shrink-0">
-                                          {jugado ? p.golesLocal : "-"}
-                                        </span>
-                                      </div>
-
-                                      <div className={`flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-xs ${
-                                        ganoV ? "bg-emerald-500/15 text-emerald-300 font-black" : "text-slate-200 font-semibold"
-                                      }`}>
-                                        <span className="truncate">
-                                          {eqV ? eqV.nombre : (p.placeholderVisitante || "Por definir")}
-                                        </span>
-                                        <span className="font-mono font-black shrink-0">
-                                          {jugado ? p.golesVisitante : "-"}
-                                        </span>
-                                      </div>
-
-                                      {jugado && Number(p.golesLocal) === Number(p.golesVisitante) && ganador && (
-                                        <div className="text-[10px] text-center text-amber-300 font-bold pt-0.5">
-                                          Avanza por penaltis: {ganador.nombre}
-                                        </div>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })()}
+                {/* CUADRO GRÁFICO DE ELIMINACIONES HASTA LA FINAL (COMPARTIDO MULTI-DEPORTE) */}
+                <CuadroEliminatorioProyectado
+                  torneo={torneo}
+                  tablasPorGrupo={tablasPorGrupo}
+                  scoreKeys={["golesLocal", "golesVisitante"]}
+                />
 
               </div>
             )}
