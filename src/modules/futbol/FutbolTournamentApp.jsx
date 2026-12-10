@@ -4301,7 +4301,7 @@ export default function TorneosTS({
         {(!esVistaDelegadoAislada || esVistaPlanilleroAislada) && tab === "jornadas" && (
               <div className="space-y-6">
                 {/* ASISTENTE DEFINICIÓN POR SORTEO / REPECHAJE DE ELIMINADOS (CUADROS IMPARES) */}
-                {isAdmin && !pocPendienteAutorizacion && (
+                {isAdmin && (
                   <div className="rounded-2xl bg-slate-900 border border-amber-500/30 p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
@@ -4498,7 +4498,7 @@ export default function TorneosTS({
                     )}
                   </div>
                 )}
-                {isAdmin && !pocPendienteAutorizacion && (
+                {isAdmin && (
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -4860,7 +4860,7 @@ export default function TorneosTS({
                   </div>
                 )}
 
-                {isAdmin && !pocPendienteAutorizacion && (
+                {isAdmin && (
                   <form
                     onSubmit={generarRondaSiguiente}
                     className="rounded-2xl bg-slate-900 border border-cyan-500/30 p-4 flex flex-col sm:flex-row sm:items-end justify-between gap-3"
