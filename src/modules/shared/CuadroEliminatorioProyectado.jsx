@@ -1,11 +1,16 @@
-import React, { useMemo } from "react";
-import { Trophy } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Trophy, Settings, Save, X, Plus, Trash2, RotateCcw } from "lucide-react";
 
 export default function CuadroEliminatorioProyectado({
   torneo,
   tablasPorGrupo = {},
-  scoreKeys = ["golesLocal", "golesVisitante"]
+  scoreKeys = ["golesLocal", "golesVisitante"],
+  isAdmin = false,
+  onGuardarCrucesProyectados = null
 }) {
+  const [editandoCruces, setEditandoCruces] = useState(false);
+  const [borradorCruces, setBorradorCruces] = useState({});
+
   const teamMap = useMemo(() => {
     const map = {};
     (torneo?.equipos || []).forEach((e) => {
@@ -89,6 +94,37 @@ export default function CuadroEliminatorioProyectado({
     return null;
   }
 
+  // Mapa de posiciones -> equipo real (solo se aplica cuando faseRegularTerminada === true)
+  const cupoPorGrupo = Number(
+    fase1Cfg?.clasificados ??
+      (numGrupos === 1 ? Math.min(8, totalEquiposTabla) : 4)
+  );
+  const equipoPorEtiquetaPosicion = {};
+  const opcionesFaseInicial = [];
+
+  gruposKeys.forEach((g) => {
+    const listaG = tablasPorGrupo[g] || [];
+    const lim = Math.min(cupoPorGrupo, listaG.length);
+    for (let i = 0; i < lim; i++) {
+      const etiq = g === "General" ? `#${i + 1} General` : `${i + 1}° Grupo ${g}`;
+      opcionesFaseInicial.push(etiq);
+      if (listaG[i]) equipoPorEtiquetaPosicion[etiq] = listaG[i];
+    }
+  });
+  opcionesFaseInicial.push("Cupo Repechaje / Sorteo", "Avanza Directo (Bye)", "Por definir");
+
+  const crucesGuardados = torneo.configuracionDeportiva?.crucesProyectados || {};
+
+  // Resuelve una etiqueta tipo "Ganador Llave 3" contra los partidos de la columna previa
+  const resolverGanadorDesdeEtiqueta = (etiqueta, prevPartidos = []) => {
+    if (!etiqueta) return null;
+    const match = String(etiqueta).match(/(?:Llave|Semifinal)\s+(\d+)/i);
+    if (!match) return null;
+    const idx = Number(match[1]) - 1;
+    if (idx < 0 || idx >= prevPartidos.length) return null;
+    return obtenerGanador(prevPartidos[idx]);
+  };
+
   const columnas = [];
 
   if (hayPartidosReales) {
@@ -112,31 +148,48 @@ export default function CuadroEliminatorioProyectado({
       columnas.push({
         titulo: esFinal ? `🏆 ${nombreRonda}` : nombreRonda,
         partidos: mapaRondas[nombreRonda],
-        esFinal
+        esFinal,
+        esReal: true
       });
     });
 
-    // Proyectar automáticamente las rondas faltantes hasta la Gran Final
+    // Proyectar rondas faltantes hasta la Gran Final respetando crucesGuardados
     let ultimaCol = columnas[columnas.length - 1];
     while (ultimaCol && !ultimaCol.esFinal && ultimaCol.partidos.length > 1) {
+      const colIdx = columnas.length;
       const prevPartidos = ultimaCol.partidos;
-      const sigPartidos = [];
-      const cantSig = Math.ceil(prevPartidos.length / 2);
+      const customCol = Array.isArray(crucesGuardados[colIdx]) && crucesGuardados[colIdx].length > 0
+        ? crucesGuardados[colIdx]
+        : null;
 
-      for (let i = 0; i < cantSig; i++) {
-        const pA = prevPartidos[i * 2];
-        const pB = prevPartidos[i * 2 + 1];
-        const ganA = obtenerGanador(pA);
-        const ganB = obtenerGanador(pB);
-        sigPartidos.push({
-          id: `auto_proj_${columnas.length}_${i}`,
-          localId: ganA?.id || "",
-          visitanteId: ganB?.id || "",
-          placeholderLocal: ganA?.nombre || `Ganador Llave ${i * 2 + 1}`,
-          placeholderVisitante: pB
-            ? ganB?.nombre || `Ganador Llave ${i * 2 + 2}`
-            : "Avanza Directo / Repechaje"
+      let sigPartidos = [];
+      if (customCol) {
+        sigPartidos = customCol.map((c, i) => {
+          const ganA = resolverGanadorDesdeEtiqueta(c.local, prevPartidos);
+          const ganB = resolverGanadorDesdeEtiqueta(c.visitante, prevPartidos);
+          return {
+            id: `auto_proj_${colIdx}_${i}`,
+            localId: ganA?.id || "",
+            visitanteId: ganB?.id || "",
+            placeholderLocal: c.local || `Ganador Llave ${i * 2 + 1}`,
+            placeholderVisitante: c.visitante || `Ganador Llave ${i * 2 + 2}`
+          };
         });
+      } else {
+        const cantSig = Math.ceil(prevPartidos.length / 2);
+        for (let i = 0; i < cantSig; i++) {
+          const etiqA = `Ganador Llave ${i * 2 + 1}`;
+          const etiqB = i * 2 + 1 < prevPartidos.length ? `Ganador Llave ${i * 2 + 2}` : "Cupo Repechaje / Sorteo";
+          const ganA = resolverGanadorDesdeEtiqueta(etiqA, prevPartidos);
+          const ganB = resolverGanadorDesdeEtiqueta(etiqB, prevPartidos);
+          sigPartidos.push({
+            id: `auto_proj_${colIdx}_${i}`,
+            localId: ganA?.id || "",
+            visitanteId: ganB?.id || "",
+            placeholderLocal: etiqA,
+            placeholderVisitante: etiqB
+          });
+        }
       }
 
       const esSigFinal = sigPartidos.length === 1;
@@ -148,18 +201,29 @@ export default function CuadroEliminatorioProyectado({
             ? "Cuartos de Final"
             : `Ronda (${sigPartidos.length} Llaves)`;
 
-      ultimaCol = { titulo: tituloSig, partidos: sigPartidos, esFinal: esSigFinal };
+      ultimaCol = { titulo: tituloSig, partidos: sigPartidos, esFinal: esSigFinal, esReal: false };
       columnas.push(ultimaCol);
     }
   } else {
-    // PROYECCIÓN POR UBICACIONES (1° Grupo A, 2° Grupo B...) HASTA QUE CADA FASE SE DEFINA
-    const cupoPorGrupo = Number(
-      fase1Cfg?.clasificados ??
-        (numGrupos === 1 ? Math.min(8, totalEquiposTabla) : 4)
-    );
+    // PROYECCIÓN COMPLETA POR UBICACIONES CON SOPORTE DE CRUCES PERSONALIZADOS EN CADA FASE
+    const customCol0 = Array.isArray(crucesGuardados[0]) && crucesGuardados[0].length > 0
+      ? crucesGuardados[0]
+      : null;
 
     const llavesIniciales = [];
-    if (numGrupos === 2) {
+    if (customCol0) {
+      customCol0.forEach((c, i) => {
+        const eqA = faseRegularTerminada ? equipoPorEtiquetaPosicion[c.local] : null;
+        const eqB = faseRegularTerminada ? equipoPorEtiquetaPosicion[c.visitante] : null;
+        llavesIniciales.push({
+          id: `proj_r1_${i}`,
+          localId: eqA?.id || "",
+          visitanteId: eqB?.id || "",
+          placeholderLocal: c.local || "Por definir",
+          placeholderVisitante: c.visitante || "Por definir"
+        });
+      });
+    } else if (numGrupos === 2) {
       const gA = gruposKeys[0];
       const gB = gruposKeys[1];
       const listaA = tablasPorGrupo[gA] || [];
@@ -228,29 +292,47 @@ export default function CuadroEliminatorioProyectado({
       columnas.push({
         titulo: tituloR1,
         partidos: llavesIniciales,
-        esFinal: cantR1 === 1
+        esFinal: cantR1 === 1,
+        esReal: false
       });
 
       let prevCount = cantR1;
       let rondaIdx = 1;
-      while (prevCount > 1) {
-        const sigCount = Math.ceil(prevCount / 2);
+      while (prevCount > 1 && rondaIdx < 6) {
+        const customCol = Array.isArray(crucesGuardados[rondaIdx]) && crucesGuardados[rondaIdx].length > 0
+          ? crucesGuardados[rondaIdx]
+          : null;
+
+        const sigCount = customCol ? customCol.length : Math.ceil(prevCount / 2);
         const esFinal = sigCount === 1;
         const partidosSig = [];
-        for (let i = 0; i < sigCount; i++) {
-          const idxA = i * 2 + 1;
-          const idxB = i * 2 + 2;
-          partidosSig.push({
-            id: `proj_r${rondaIdx + 1}_${i}`,
-            localId: "",
-            visitanteId: "",
-            placeholderLocal: esFinal ? "Ganador Semifinal 1" : `Ganador Llave ${idxA}`,
-            placeholderVisitante: esFinal
-              ? "Ganador Semifinal 2"
-              : idxB <= prevCount
-                ? `Ganador Llave ${idxB}`
-                : "Cupo Repechaje / Sorteo"
+
+        if (customCol) {
+          customCol.forEach((c, i) => {
+            partidosSig.push({
+              id: `proj_r${rondaIdx + 1}_${i}`,
+              localId: "",
+              visitanteId: "",
+              placeholderLocal: c.local || "Por definir",
+              placeholderVisitante: c.visitante || "Por definir"
+            });
           });
+        } else {
+          for (let i = 0; i < sigCount; i++) {
+            const idxA = i * 2 + 1;
+            const idxB = i * 2 + 2;
+            partidosSig.push({
+              id: `proj_r${rondaIdx + 1}_${i}`,
+              localId: "",
+              visitanteId: "",
+              placeholderLocal: esFinal ? "Ganador Semifinal 1" : `Ganador Llave ${idxA}`,
+              placeholderVisitante: esFinal
+                ? "Ganador Semifinal 2"
+                : idxB <= prevCount
+                  ? `Ganador Llave ${idxB}`
+                  : "Cupo Repechaje / Sorteo"
+            });
+          }
         }
 
         const tituloSig =
@@ -266,7 +348,8 @@ export default function CuadroEliminatorioProyectado({
         columnas.push({
           titulo: esFinal && !tituloSig.includes("🏆") ? `🏆 ${tituloSig}` : tituloSig,
           partidos: partidosSig,
-          esFinal
+          esFinal,
+          esReal: false
         });
         prevCount = sigCount;
         rondaIdx += 1;
@@ -275,6 +358,91 @@ export default function CuadroEliminatorioProyectado({
   }
 
   if (columnas.length === 0) return null;
+
+  const abrirEditorCruces = () => {
+    const inicial = {};
+    columnas.forEach((col, cIdx) => {
+      if (!col.esReal) {
+        inicial[cIdx] = col.partidos.map((p) => ({
+          local: p.placeholderLocal || "Por definir",
+          visitante: p.placeholderVisitante || "Por definir"
+        }));
+      }
+    });
+    setBorradorCruces(inicial);
+    setEditandoCruces(true);
+  };
+
+  const obtenerOpcionesParaColumna = (colIdx) => {
+    if (colIdx === 0) return opcionesFaseInicial;
+    const prevLista = editandoCruces && borradorCruces[colIdx - 1]
+      ? borradorCruces[colIdx - 1]
+      : columnas[colIdx - 1]?.partidos || [];
+    const prevEsSemi = prevLista.length === 2;
+    const opts = prevLista.map((_, i) =>
+      prevEsSemi ? `Ganador Semifinal ${i + 1}` : `Ganador Llave ${i + 1}`
+    );
+    opts.push(
+      "Cupo Repechaje / Sorteo",
+      "Ganador Partido Extra (Tapazo)",
+      "Mejor Perdedor",
+      "Avanza Directo (Bye)",
+      "Por definir"
+    );
+    return opts;
+  };
+
+  const aplicarPresetColumna = (colIdx, modo) => {
+    const prevLista = borradorCruces[colIdx - 1] || columnas[colIdx - 1]?.partidos || [];
+    const n = prevLista.length;
+    if (colIdx === 0 || n < 2) return;
+    const pref = n === 2 ? "Ganador Semifinal" : "Ganador Llave";
+    const nuevos = [];
+    const pares = Math.ceil(n / 2);
+
+    if (modo === "extremos") {
+      for (let i = 0; i < pares; i++) {
+        const bIdx = n - i;
+        nuevos.push({
+          local: `${pref} ${i + 1}`,
+          visitante: i + 1 < bIdx ? `${pref} ${bIdx}` : "Cupo Repechaje / Sorteo"
+        });
+      }
+    } else if (modo === "alternado") {
+      const mitad = Math.ceil(n / 2);
+      for (let i = 0; i < mitad; i++) {
+        const bIdx = i + 1 + mitad;
+        nuevos.push({
+          local: `${pref} ${i + 1}`,
+          visitante: bIdx <= n ? `${pref} ${bIdx}` : "Cupo Repechaje / Sorteo"
+        });
+      }
+    } else {
+      for (let i = 0; i < pares; i++) {
+        const bIdx = i * 2 + 2;
+        nuevos.push({
+          local: `${pref} ${i * 2 + 1}`,
+          visitante: bIdx <= n ? `${pref} ${bIdx}` : "Cupo Repechaje / Sorteo"
+        });
+      }
+    }
+    setBorradorCruces((prev) => ({ ...prev, [colIdx]: nuevos }));
+  };
+
+  const guardarEdicionCruces = () => {
+    if (onGuardarCrucesProyectados) {
+      onGuardarCrucesProyectados(borradorCruces);
+    }
+    setEditandoCruces(false);
+  };
+
+  const restablecerCrucesDefecto = () => {
+    if (!confirm("¿Restablecer todos los cruces proyectados al orden automático por defecto?")) return;
+    if (onGuardarCrucesProyectados) {
+      onGuardarCrucesProyectados({});
+    }
+    setEditandoCruces(false);
+  };
 
   const partidoFinal = columnas[columnas.length - 1]?.partidos?.[0];
   const campeon = obtenerGanador(partidoFinal);
@@ -287,101 +455,272 @@ export default function CuadroEliminatorioProyectado({
             <Trophy className="w-4 h-4 text-amber-400" /> Cuadro del Torneo · Proyección hasta la Final
           </h3>
           <p className="text-xs text-slate-400">
-            {hayPartidosReales
-              ? "Sincronizado en tiempo real con las llaves y marcadores oficiales."
-              : faseRegularTerminada
-                ? "Fase regular completada: los equipos clasificados ocupan automáticamente sus ubicaciones."
-                : "Proyección por ubicaciones (1° Grupo A, 2° Grupo B...). Los nombres se asignarán automáticamente al definirse cada fase."}
+            {editandoCruces
+              ? "Modo edición activo: elige libremente qué llave o posición enfrenta a cuál en cada fase y guarda para actualizar la vista general."
+              : hayPartidosReales
+                ? "Sincronizado en tiempo real con las llaves y marcadores oficiales."
+                : faseRegularTerminada
+                  ? "Fase regular completada: los equipos clasificados ocupan automáticamente sus ubicaciones."
+                  : "Proyección por ubicaciones (1° Grupo A, 2° Grupo B...). Los nombres se asignarán automáticamente al definirse cada fase."}
           </p>
         </div>
-        {campeon && (
-          <div className="px-3.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-black">
-            🏆 CAMPEÓN: {campeon.nombre}
-          </div>
-        )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          {campeon && !editandoCruces && (
+            <div className="px-3.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-black">
+              🏆 CAMPEÓN: {campeon.nombre}
+            </div>
+          )}
+
+          {isAdmin && onGuardarCrucesProyectados && !editandoCruces && (
+            <button
+              type="button"
+              onClick={abrirEditorCruces}
+              className="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-xs font-black inline-flex items-center gap-1.5 transition"
+            >
+              <Settings className="w-3.5 h-3.5" /> Editar Cruces de Llaves
+            </button>
+          )}
+
+          {editandoCruces && (
+            <>
+              <button
+                type="button"
+                onClick={restablecerCrucesDefecto}
+                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold inline-flex items-center gap-1"
+              >
+                <RotateCcw className="w-3.5 h-3.5" /> Restablecer
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditandoCruces(false)}
+                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold inline-flex items-center gap-1"
+              >
+                <X className="w-3.5 h-3.5" /> Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={guardarEdicionCruces}
+                className="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black inline-flex items-center gap-1.5 shadow"
+              >
+                <Save className="w-3.5 h-3.5" /> Guardar Diseño de Cruces
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       <div className="overflow-x-auto pb-2">
         <div
           className="min-w-[680px] grid gap-4"
-          style={{ gridTemplateColumns: `repeat(${columnas.length}, minmax(215px, 1fr))` }}
+          style={{ gridTemplateColumns: `repeat(${columnas.length}, minmax(225px, 1fr))` }}
         >
-          {columnas.map((col, colIdx) => (
-            <div key={colIdx} className="flex flex-col justify-around space-y-3">
-              <div
-                className={`text-center py-1.5 px-2 rounded-lg text-[11px] font-black uppercase ${
-                  col.esFinal
-                    ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
-                    : "bg-slate-950 text-cyan-300 border border-slate-800"
-                }`}
-              >
-                {col.titulo}
-              </div>
+          {columnas.map((col, colIdx) => {
+            const listaEditable = editandoCruces && !col.esReal ? borradorCruces[colIdx] || [] : null;
+            const opcionesCol = listaEditable ? obtenerOpcionesParaColumna(colIdx) : [];
 
-              <div className="flex-1 flex flex-col justify-around gap-3">
-                {col.partidos.map((p, pIdx) => {
-                  const eqL = p.localId ? teamMap[p.localId] : null;
-                  const eqV = p.visitanteId ? teamMap[p.visitanteId] : null;
-                  const ml = leerMarcador(p, "local");
-                  const mv = leerMarcador(p, "visitante");
-                  const ganador = obtenerGanador(p);
-                  const jugado = ml !== null && mv !== null;
-                  const ganoL = jugado && ganador && eqL && ganador.id === eqL.id;
-                  const ganoV = jugado && ganador && eqV && ganador.id === eqV.id;
+            return (
+              <div key={colIdx} className="flex flex-col justify-around space-y-3">
+                <div className="space-y-1.5">
+                  <div
+                    className={`text-center py-1.5 px-2 rounded-lg text-[11px] font-black uppercase ${
+                      col.esFinal
+                        ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                        : "bg-slate-950 text-cyan-300 border border-slate-800"
+                    }`}
+                  >
+                    {col.titulo}
+                  </div>
 
-                  return (
-                    <div
-                      key={p.id}
-                      className={`rounded-xl bg-slate-950 border p-2.5 space-y-1.5 shadow-sm ${
-                        col.esFinal ? "border-amber-500/40" : "border-slate-800"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 px-1">
-                        <span>{col.esFinal ? "Final" : `Llave ${pIdx + 1}`}</span>
-                        {p.jornada && <span className="truncate max-w-[120px]">{p.jornada}</span>}
-                      </div>
-
-                      <div
-                        className={`flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-xs ${
-                          ganoL
-                            ? "bg-emerald-500/15 text-emerald-300 font-black"
-                            : eqL
-                              ? "text-white font-bold"
-                              : "text-cyan-300/90 font-semibold italic"
-                        }`}
+                  {listaEditable && colIdx > 0 && (
+                    <div className="flex flex-wrap justify-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => aplicarPresetColumna(colIdx, "extremos")}
+                        className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-cyan-300"
                       >
-                        <span className="truncate">
-                          {eqL ? eqL.nombre : p.placeholderLocal || "Por definir"}
-                        </span>
-                        <span className="font-mono font-black shrink-0">{jugado ? ml : "-"}</span>
-                      </div>
-
-                      <div
-                        className={`flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-xs ${
-                          ganoV
-                            ? "bg-emerald-500/15 text-emerald-300 font-black"
-                            : eqV
-                              ? "text-white font-bold"
-                              : "text-cyan-300/90 font-semibold italic"
-                        }`}
+                        1 vs Últ.
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => aplicarPresetColumna(colIdx, "alternado")}
+                        className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-emerald-300"
                       >
-                        <span className="truncate">
-                          {eqV ? eqV.nombre : p.placeholderVisitante || "Por definir"}
-                        </span>
-                        <span className="font-mono font-black shrink-0">{jugado ? mv : "-"}</span>
-                      </div>
-
-                      {jugado && Number(ml) === Number(mv) && ganador && (
-                        <div className="text-[10px] text-center text-amber-300 font-bold pt-0.5">
-                          Avanza: {ganador.nombre}
-                        </div>
-                      )}
+                        1 vs 3
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => aplicarPresetColumna(colIdx, "secuencial")}
+                        className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-300"
+                      >
+                        1 vs 2
+                      </button>
                     </div>
-                  );
-                })}
+                  )}
+                </div>
+
+                <div className="flex-1 flex flex-col justify-around gap-3">
+                  {listaEditable ? (
+                    <>
+                      {listaEditable.map((cruce, pIdx) => {
+                        const optsLocal = opcionesCol.includes(cruce.local)
+                          ? opcionesCol
+                          : [cruce.local, ...opcionesCol];
+                        const optsVis = opcionesCol.includes(cruce.visitante)
+                          ? opcionesCol
+                          : [cruce.visitante, ...opcionesCol];
+
+                        return (
+                          <div
+                            key={`edit_${colIdx}_${pIdx}`}
+                            className={`rounded-xl bg-slate-950 border p-2.5 space-y-2 shadow-sm ${
+                              col.esFinal ? "border-amber-500/50" : "border-cyan-500/40"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between text-[10px] font-bold text-cyan-400 px-1">
+                              <span>{col.esFinal ? "Final" : `Llave ${pIdx + 1}`}</span>
+                              {listaEditable.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setBorradorCruces((prev) => ({
+                                      ...prev,
+                                      [colIdx]: prev[colIdx].filter((_, i) => i !== pIdx)
+                                    }))
+                                  }
+                                  className="text-red-400 hover:text-red-300"
+                                  title="Quitar llave"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              )}
+                            </div>
+
+                            <select
+                              value={cruce.local}
+                              onChange={(e) =>
+                                setBorradorCruces((prev) => ({
+                                  ...prev,
+                                  [colIdx]: prev[colIdx].map((x, i) =>
+                                    i === pIdx ? { ...x, local: e.target.value } : x
+                                  )
+                                }))
+                              }
+                              className="w-full px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white font-semibold"
+                            >
+                              {optsLocal.map((op) => (
+                                <option key={op} value={op}>
+                                  {op}
+                                </option>
+                              ))}
+                            </select>
+
+                            <div className="text-center text-[10px] font-black text-slate-500">VS</div>
+
+                            <select
+                              value={cruce.visitante}
+                              onChange={(e) =>
+                                setBorradorCruces((prev) => ({
+                                  ...prev,
+                                  [colIdx]: prev[colIdx].map((x, i) =>
+                                    i === pIdx ? { ...x, visitante: e.target.value } : x
+                                  )
+                                }))
+                              }
+                              className="w-full px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white font-semibold"
+                            >
+                              {optsVis.map((op) => (
+                                <option key={op} value={op}>
+                                  {op}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        );
+                      })}
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBorradorCruces((prev) => ({
+                            ...prev,
+                            [colIdx]: [
+                              ...(prev[colIdx] || []),
+                              { local: opcionesCol[0] || "Por definir", visitante: "Cupo Repechaje / Sorteo" }
+                            ]
+                          }))
+                        }
+                        className="w-full py-1.5 rounded-xl border border-dashed border-slate-700 hover:border-cyan-500/50 text-[11px] font-bold text-slate-400 hover:text-cyan-300 inline-flex items-center justify-center gap-1"
+                      >
+                        <Plus className="w-3 h-3" /> Agregar Llave
+                      </button>
+                    </>
+                  ) : (
+                    col.partidos.map((p, pIdx) => {
+                      const eqL = p.localId ? teamMap[p.localId] : null;
+                      const eqV = p.visitanteId ? teamMap[p.visitanteId] : null;
+                      const ml = leerMarcador(p, "local");
+                      const mv = leerMarcador(p, "visitante");
+                      const ganador = obtenerGanador(p);
+                      const jugado = ml !== null && mv !== null;
+                      const ganoL = jugado && ganador && eqL && ganador.id === eqL.id;
+                      const ganoV = jugado && ganador && eqV && ganador.id === eqV.id;
+
+                      return (
+                        <div
+                          key={p.id}
+                          className={`rounded-xl bg-slate-950 border p-2.5 space-y-1.5 shadow-sm ${
+                            col.esFinal ? "border-amber-500/40" : "border-slate-800"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 px-1">
+                            <span>{col.esFinal ? "Final" : `Llave ${pIdx + 1}`}</span>
+                            {p.jornada && <span className="truncate max-w-[120px]">{p.jornada}</span>}
+                          </div>
+
+                          <div
+                            className={`flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-xs ${
+                              ganoL
+                                ? "bg-emerald-500/15 text-emerald-300 font-black"
+                                : eqL
+                                  ? "text-white font-bold"
+                                  : "text-cyan-300/90 font-semibold italic"
+                            }`}
+                          >
+                            <span className="truncate">
+                              {eqL ? eqL.nombre : p.placeholderLocal || "Por definir"}
+                            </span>
+                            <span className="font-mono font-black shrink-0">{jugado ? ml : "-"}</span>
+                          </div>
+
+                          <div
+                            className={`flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-xs ${
+                              ganoV
+                                ? "bg-emerald-500/15 text-emerald-300 font-black"
+                                : eqV
+                                  ? "text-white font-bold"
+                                  : "text-cyan-300/90 font-semibold italic"
+                            }`}
+                          >
+                            <span className="truncate">
+                              {eqV ? eqV.nombre : p.placeholderVisitante || "Por definir"}
+                            </span>
+                            <span className="font-mono font-black shrink-0">{jugado ? mv : "-"}</span>
+                          </div>
+
+                          {jugado && Number(ml) === Number(mv) && ganador && (
+                            <div className="text-[10px] text-center text-amber-300 font-bold pt-0.5">
+                              Avanza: {ganador.nombre}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>

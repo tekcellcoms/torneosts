@@ -631,6 +631,16 @@ export default function BaloncestoApp({
                   torneo={torneo}
                   tablasPorGrupo={tablasPorGrupo}
                   scoreKeys={["puntosLocal", "puntosVisitante"]}
+                  isAdmin={isAdmin}
+                  onGuardarCrucesProyectados={(crucesProyectados) =>
+                    guardarTorneo({
+                      ...torneo,
+                      configuracionDeportiva: {
+                        ...torneo.configuracionDeportiva,
+                        crucesProyectados
+                      }
+                    })
+                  }
                 />
             </div>
           )}

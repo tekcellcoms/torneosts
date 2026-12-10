@@ -5649,6 +5649,16 @@ export default function TorneosTS({
                   torneo={torneo}
                   tablasPorGrupo={tablasPorGrupo}
                   scoreKeys={["golesLocal", "golesVisitante"]}
+                  isAdmin={isAdmin}
+                  onGuardarCrucesProyectados={(crucesProyectados) =>
+                    guardarTorneo({
+                      ...torneo,
+                      configuracionDeportiva: {
+                        ...torneo.configuracionDeportiva,
+                        crucesProyectados
+                      }
+                    })
+                  }
                 />
 
               </div>
