@@ -283,8 +283,7 @@ const COPA_NAVIDAD_DATA = {
     { id: "eq_b5", nombre: "Yellows Cars", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
     { id: "eq_b6", nombre: "Combo de Carlos", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
     { id: "eq_b7", nombre: "Combo de Jhon's", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_b8", nombre: "La Concordia", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] },
-    { id: "eq_a8", nombre: "Vieja Guardia", grupo: "A", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] }
+    { id: "eq_b8", nombre: "La Concordia", grupo: "B", delegado: "", telefono: "", escudoUrl: "", abonoInscripcion: 0, deudaPendiente: 0, jugadores: [] }
   ],
   partidos: [
     // FECHA 1 (10 al 13 de Noviembre de 2026)
@@ -4094,6 +4093,132 @@ export default function TorneosTS({
     alert(`✓ Se aprobaron y publicaron ${oficiales.length} partidos en el calendario oficial.`);
   };
 
+  const cargarFixtureCopaNavidadSugerido = () => {
+    // 1. Limpiar posible duplicado de "Vieja Guardia" y unificar como "Los Z FC"
+    const equiposActuales = torneo.equipos || [];
+    const vistosIds = new Set();
+    let huboCambioEquipos = false;
+    const equiposLimpios = [];
+    equiposActuales.forEach((eq) => {
+      const esViejaGuardia = (eq.nombre || "").toLowerCase().includes("vieja guardia");
+      if (eq.id === "eq_a8") {
+        if (!vistosIds.has("eq_a8")) {
+          vistosIds.add("eq_a8");
+          if (esViejaGuardia) huboCambioEquipos = true;
+          equiposLimpios.push({ ...eq, nombre: "Los Z FC", grupo: "A" });
+        } else {
+          huboCambioEquipos = true;
+        }
+      } else if (esViejaGuardia) {
+        huboCambioEquipos = true;
+      } else {
+        vistosIds.add(eq.id);
+        equiposLimpios.push(eq);
+      }
+    });
+
+    // 2. Preguntar si limpiar partidos pendientes en 0 antes de cargar sugerencias
+    const pendientesActuales = (torneo.partidos || []).filter((p) => p.estado !== "jugado").length;
+    const jugadosActuales = (torneo.partidos || []).filter((p) => p.estado === "jugado");
+    let limpiarPendientes = false;
+    if (pendientesActuales > 0) {
+      limpiarPendientes = confirm(
+        `Actualmente hay ${pendientesActuales} partido(s) pendientes sin marcador.\n\n¿Deseas limpiar esos pendientes para cargar el fixture de las 4 fechas desde cero en "Programaciones Sugeridas" (se conservarán los ${jugadosActuales.length} partidos ya jugados)?`
+      );
+    }
+
+    if (huboCambioEquipos || limpiarPendientes) {
+      guardarTorneo({
+        ...torneo,
+        equipos: equiposLimpios,
+        partidos: limpiarPendientes ? jugadosActuales : torneo.partidos
+      });
+    }
+
+    const canchaDef = "Cancha Arborizadora Baja";
+    const rawFixture = [
+      // FECHA 1 (10 al 13 de Noviembre de 2026)
+      { j: "Fecha 1", g: "B", f: "2026-11-10", h: "19:20", l: "eq_b7", v: "eq_b4" },
+      { j: "Fecha 1", g: "A", f: "2026-11-10", h: "20:10", l: "eq_a1", v: "eq_a2" },
+      { j: "Fecha 1", g: "A", f: "2026-11-10", h: "21:00", l: "eq_a1", v: "eq_a8", nota: "⚠ Antes Vieja Guardia · Se repite el 1 Dic" },
+      { j: "Fecha 1", g: "A", f: "2026-11-11", h: "19:20", l: "eq_a5", v: "eq_a4" },
+      { j: "Fecha 1", g: "A", f: "2026-11-11", h: "20:10", l: "eq_a3", v: "eq_a7" },
+      { j: "Fecha 1", g: "B", f: "2026-11-11", h: "21:00", l: "eq_b6", v: "eq_b8" },
+      { j: "Fecha 1", g: "B", f: "2026-11-12", h: "19:20", l: "eq_b5", v: "eq_b3" },
+      { j: "Fecha 1", g: "A", f: "2026-11-12", h: "20:10", l: "eq_a6", v: "eq_a3" },
+      { j: "Fecha 1", g: "A", f: "2026-11-12", h: "21:00", l: "eq_a6", v: "eq_a8", nota: "Antes Vieja Guardia" },
+      { j: "Fecha 1", g: "A", f: "2026-11-13", h: "19:20", l: "eq_a2", v: "eq_a7" },
+      { j: "Fecha 1", g: "B", f: "2026-11-13", h: "20:10", l: "eq_b6", v: "eq_b2" },
+      { j: "Fecha 1", g: "B", f: "2026-11-13", h: "21:00", l: "eq_b4", v: "eq_b1" },
+
+      // FECHA 2 (17 al 20 de Noviembre de 2026)
+      { j: "Fecha 2", g: "A", f: "2026-11-17", h: "19:20", l: "eq_a2", v: "eq_a4" },
+      { j: "Fecha 2", g: "A", f: "2026-11-17", h: "20:10", l: "eq_a7", v: "eq_a4" },
+      { j: "Fecha 2", g: "B", f: "2026-11-17", h: "21:00", l: "eq_b1", v: "eq_b3" },
+      { j: "Fecha 2", g: "B", f: "2026-11-18", h: "19:20", l: "eq_b6", v: "eq_b4" },
+      { j: "Fecha 2", g: "A", f: "2026-11-18", h: "20:10", l: "eq_a3", v: "eq_a1" },
+      { j: "Fecha 2", g: "A", f: "2026-11-18", h: "21:00", l: "eq_a7", v: "eq_a1" },
+      { j: "Fecha 2", g: "A", f: "2026-11-19", h: "19:20", l: "eq_a6", v: "eq_a2" },
+      { j: "Fecha 2", g: "B", f: "2026-11-19", h: "20:10", l: "eq_b1", v: "eq_b2" },
+      { j: "Fecha 2", g: "B", f: "2026-11-19", h: "21:00", l: "eq_b7", v: "eq_b2" },
+      { j: "Fecha 2", g: "A", f: "2026-11-20", h: "19:10", l: "eq_a5", v: "eq_a6" },
+      { j: "Fecha 2", g: "A", f: "2026-11-20", h: "20:00", l: "eq_a5", v: "eq_a8" },
+      { j: "Fecha 2", g: "B", f: "2026-11-20", h: "20:50", l: "eq_b5", v: "eq_b8" },
+      { j: "Fecha 2", g: "B", f: "2026-11-20", h: "21:40", l: "eq_b5", v: "eq_b7" },
+
+      // FECHA 3 (24 al 27 de Noviembre de 2026)
+      { j: "Fecha 3", g: "B", f: "2026-11-24", h: "19:20", l: "eq_b2", v: "eq_b4" },
+      { j: "Fecha 3", g: "B", f: "2026-11-24", h: "20:10", l: "eq_b2", v: "eq_b8" },
+      { j: "Fecha 3", g: "A", f: "2026-11-24", h: "21:00", l: "eq_a6", v: "eq_a7" },
+      { j: "Fecha 3", g: "B", f: "2026-11-25", h: "19:20", l: "eq_b6", v: "eq_b3" },
+      { j: "Fecha 3", g: "A", f: "2026-11-25", h: "20:10", l: "eq_a3", v: "eq_a2" },
+      { j: "Fecha 3", g: "A", f: "2026-11-25", h: "21:00", l: "eq_a4", v: "eq_a1" },
+      { j: "Fecha 3", g: "B", f: "2026-11-26", h: "19:20", l: "eq_b3", v: "eq_b4" },
+      { j: "Fecha 3", g: "A", f: "2026-11-26", h: "20:10", l: "eq_a2", v: "eq_a8" },
+      { j: "Fecha 3", g: "B", f: "2026-11-26", h: "21:00", l: "eq_b7", v: "eq_b8" },
+      { j: "Fecha 3", g: "A", f: "2026-11-27", h: "19:20", l: "eq_a5", v: "eq_a7" },
+      { j: "Fecha 3", g: "A", f: "2026-11-27", h: "20:10", l: "eq_a5", v: "eq_a3" },
+      { j: "Fecha 3", g: "B", f: "2026-11-27", h: "21:00", l: "eq_b5", v: "eq_b1" },
+
+      // FECHA 4 (1 al 4 de Diciembre de 2026)
+      { j: "Fecha 4", g: "B", f: "2026-12-01", h: "19:20", l: "eq_b6", v: "eq_b7" },
+      { j: "Fecha 4", g: "A", f: "2026-12-01", h: "20:10", l: "eq_a1", v: "eq_a6" },
+      { j: "Fecha 4", g: "A", f: "2026-12-01", h: "21:00", l: "eq_a1", v: "eq_a8", nota: "⚠ Duplicado · Continuar (van 10 min)" },
+      { j: "Fecha 4", g: "B", f: "2026-12-02", h: "19:10", l: "eq_b2", v: "eq_b3" },
+      { j: "Fecha 4", g: "B", f: "2026-12-02", h: "20:00", l: "eq_b2", v: "eq_b5" },
+      { j: "Fecha 4", g: "A", f: "2026-12-02", h: "20:50", l: "eq_a3", v: "eq_a4" },
+      { j: "Fecha 4", g: "A", f: "2026-12-02", h: "21:40", l: "eq_a6", v: "eq_a4" },
+      { j: "Fecha 4", g: "A", f: "2026-12-03", h: "19:10", l: "eq_a2", v: "eq_a5" },
+      { j: "Fecha 4", g: "A", f: "2026-12-03", h: "20:00", l: "eq_a7", v: "eq_a8" },
+      { j: "Fecha 4", g: "B", f: "2026-12-03", h: "20:50", l: "eq_b8", v: "eq_b1" },
+      { j: "Fecha 4", g: "B", f: "2026-12-03", h: "21:40", l: "eq_b8", v: "eq_b4" },
+      { j: "Fecha 4", g: "B", f: "2026-12-04", h: "19:10", l: "eq_b6", v: "eq_b5" },
+      { j: "Fecha 4", g: "A", f: "2026-12-04", h: "20:00", l: "eq_a3", v: "eq_a8" },
+      { j: "Fecha 4", g: "B", f: "2026-12-04", h: "20:50", l: "eq_b3", v: "eq_b7" },
+      { j: "Fecha 4", g: "B", f: "2026-12-04", h: "21:40", l: "eq_b1", v: "eq_b7" }
+    ];
+
+    const sugeridos = rawFixture.map((item, idx) => ({
+      id: `sug_cn_${Date.now()}_${idx}`,
+      jornada: `${item.j} (Sugerida)`,
+      jornadaOficial: item.j,
+      grupo: item.g,
+      fecha: item.f,
+      hora: item.h,
+      cancha: canchaDef,
+      localId: item.l,
+      visitanteId: item.v,
+      golesLocal: null,
+      golesVisitante: null,
+      ganadorPenaltisId: "",
+      estado: "pendiente",
+      nota: item.nota || ""
+    }));
+
+    setFechasSugeridas(sugeridos);
+    alert("✓ Se cargaron los 52 partidos de las Fechas 1 a 4 en 'Programaciones Sugeridas' (Vieja Guardia unificado como Los Z FC). Revisa el posible duplicado de Foráneos vs Los Z FC, elimina con ✕ el que no corresponda y aprueba.");
+  };
+
   const calcularVistaPreviaLlaves = () => {
     const origen = rondaSiguienteForm.origen || "tablas";
     const criterio = rondaSiguienteForm.criterioCruce || "cruzado_invertido";
@@ -5096,6 +5221,15 @@ export default function TorneosTS({
                           🎨 Placa Gráfica Jornada
                         </button>
                       )}
+                      {isAdmin && slugActivo === "copa-navidad-arborizadora" && (
+                        <button
+                          type="button"
+                          onClick={cargarFixtureCopaNavidadSugerido}
+                          className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-black"
+                        >
+                          📥 Cargar Fixture Copa Navidad (52 Sugeridas)
+                        </button>
+                      )}
                       {isAdmin && (
                         <button
                           type="button"
@@ -5322,7 +5456,7 @@ export default function TorneosTS({
                               className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-1.5 text-xs"
                             >
                               <span className="font-bold text-slate-200">
-                                {teamMap[sug.localId]?.nombre} vs {teamMap[sug.visitanteId]?.nombre} (Grupo {sug.grupo})
+                                {teamMap[sug.localId]?.nombre} vs {teamMap[sug.visitanteId]?.nombre} (Grupo {sug.grupo}){sug.nota && <span className="ml-2 px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">{sug.nota}</span>}
                               </span>
                               <div className="flex items-center gap-2">
                                 <input
