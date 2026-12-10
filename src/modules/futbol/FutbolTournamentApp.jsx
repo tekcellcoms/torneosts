@@ -4011,6 +4011,7 @@ export default function TorneosTS({
       nuevosCruces.push({
         id: `p_ronda_${Date.now()}_${i}_ida`,
         jornada: rondaSiguienteForm.idaYVuelta ? `${rondaSiguienteForm.nombreRonda} (Ida)` : rondaSiguienteForm.nombreRonda,
+        ronda: rondaSiguienteForm.nombreRonda,
         grupo: "Llaves",
         fecha: fechaDef,
         hora: "20:00",
@@ -4026,6 +4027,7 @@ export default function TorneosTS({
         nuevosCruces.push({
           id: `p_ronda_${Date.now()}_${i}_vuelta`,
           jornada: `${rondaSiguienteForm.nombreRonda} (Vuelta)`,
+          ronda: rondaSiguienteForm.nombreRonda,
           grupo: "Llaves",
           fecha: new Date(Date.now() + 14 * 86400000).toISOString().split("T")[0],
           hora: "20:00",
@@ -4951,13 +4953,13 @@ export default function TorneosTS({
               );
               const faseRegularCumplida = partidosReg.length > 0 && pendientesReg === 0 && !yaHayLlaves;
 
-              if (!isAdmin || !faseRegularCumplida) return null;
+              if (!isAdmin) return null;
 
               return (
                 <div className="rounded-2xl bg-gradient-to-r from-cyan-950/90 to-emerald-950/80 border border-cyan-400/50 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-lg">
                   <div className="space-y-1">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black uppercase">
-                      ✓ Fechas de Fase Regular Cumplidas ({partidosReg.length}/{partidosReg.length} jugados)
+                      {faseRegularCumplida ? `✓ Fechas de Fase Regular Cumplidas (${partidosReg.length}/${partidosReg.length} jugados)` : `⚡ Fase Final / Generador de Cruces (${partidosReg.length - pendientesReg}/${partidosReg.length} jugados)`}
                     </span>
                     <h3 className="text-sm sm:text-base font-black text-white">
                       Clasificaciones listas para generar cruces y cuadro eliminatorio
@@ -5089,10 +5091,10 @@ export default function TorneosTS({
                 {/* CUADRO GRÁFICO DE ELIMINACIONES HASTA LA FINAL (AUTOALIMENTADO) */}
                 {(() => {
                   const partidosElim = (torneo.partidos || []).filter((p) => {
-                    const r = (p.ronda || "").toLowerCase();
+                    const r = (p.ronda || p.jornada || "").toLowerCase();
                     const g = (p.grupo || "").toLowerCase();
                     return (
-                      g === "eliminatoria" ||
+                      g === "eliminatoria" || g === "llaves" ||
                       r.includes("octavos") ||
                       r.includes("cuartos") ||
                       r.includes("semifinal") ||
@@ -5123,7 +5125,7 @@ export default function TorneosTS({
                       final: []
                     };
                     lista.forEach((p) => {
-                      const r = (p.ronda || "").toLowerCase();
+                      const r = (p.ronda || p.jornada || "").toLowerCase();
                       if (r.includes("repechaje")) etapas.repechaje.push(p);
                       else if (r.includes("octavos")) etapas.octavos.push(p);
                       else if (r.includes("cuartos")) etapas.cuartos.push(p);
@@ -5158,8 +5160,7 @@ export default function TorneosTS({
             const etapaActualEsEliminacion =
               idxEtapaActual > 0 &&
               ["eliminacion_directa", "llaves_ida_vuelta", "repechaje"].includes(faseActualCfg?.tipo);
-            const mostrarCuadroEliminacion =
-              hayPartidosReales || esEliminacionDesdeInicio || etapaActualEsEliminacion;
+            const mostrarCuadroEliminacion = hayPartidosReales || clasificadosProyectados.length >= 2;
 
             const columnas = [];
             if (!mostrarCuadroEliminacion) {
@@ -6927,7 +6928,7 @@ export default function TorneosTS({
                       maxLength={6}
                       value={torneo.identidad?.pinPlanillero || "4580"}
                       onChange={(e) =>
-                        onUpdateTorneo({
+                        editarBorradorTorneo({
                           ...torneo,
                           identidad: { ...torneo.identidad, pinPlanillero: e.target.value.replace(/\D/g, "") }
                         })
@@ -7088,10 +7089,8 @@ export default function TorneosTS({
                       >
                         <option value="grupos_y_eliminacion_directa">Grupos + Eliminación Directa</option>
                         <option value="grupos_y_llaves_ida_vuelta">Grupos + Llaves Ida y Vuelta</option>
-                                          <option value="liga_todos_contra_todos">Liga (Tabla Única · Todos contra Todos)</option>
-                  <option value="liga_partidos_aleatorios">Liga (Tabla Única · X Partidos Aleatorios)</option>
-                                          <option value="liga_todos_contra_todos">Liga (Tabla Única · Todos contra Todos)</option>
-                  <option value="liga_partidos_aleatorios">Liga (Tabla Única · X Partidos Aleatorios)</option>
+                        <option value="liga_todos_contra_todos">Liga (Tabla Única · Todos contra Todos)</option>
+                        <option value="liga_partidos_aleatorios">Liga (Tabla Única · X Partidos Aleatorios)</option>
                     <option value="todos_contra_todos_final">Todos contra Todos + Gran Final</option>
                         <option value="eliminacion_directa_pura">Eliminación Directa Pura</option>
                       </select>
@@ -7427,7 +7426,7 @@ export default function TorneosTS({
                       idx === 0
                         ? false
                         : (torneo.partidos || []).some((p) => {
-                            const r = (p.ronda || "").toLowerCase();
+                            const r = (p.ronda || p.jornada || "").toLowerCase();
                             return (
                               (nombreFaseLower && r.includes(nombreFaseLower)) ||
                               (fItem.tipo !== "grupos_o_liga" &&
