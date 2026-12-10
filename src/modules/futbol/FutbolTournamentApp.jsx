@@ -5667,8 +5667,8 @@ export default function TorneosTS({
                                 onClick={() =>
                                   setMarcadorModal({
                                     ...p,
-                                    golesLocal: p.golesLocal ?? 0,
-                                    golesVisitante: p.golesVisitante ?? 0
+                                    golesLocal: p.golesLocal === null || p.golesLocal === undefined ? "" : String(p.golesLocal),
+                                    golesVisitante: p.golesVisitante === null || p.golesVisitante === undefined ? "" : String(p.golesVisitante)
                                   })
                                 }
                                 className="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-xs font-bold hover:bg-emerald-500/30"
@@ -8961,14 +8961,13 @@ export default function TorneosTS({
                   {teamMap[marcadorModal.localId]?.nombre || "Local"}
                 </span>
                 <input
-                  type="number"
-                  min={0}
+                  type="text" inputMode="numeric" pattern="[0-9]*" placeholder="0"
                   max={99}
-                  value={marcadorModal.golesLocal}
+                  onFocus={(e) => e.target.select()} value={marcadorModal.golesLocal}
                   onChange={(e) =>
                     setMarcadorModal({
                       ...marcadorModal,
-                      golesLocal: Math.max(0, Number(e.target.value) || 0)
+                      golesLocal: Math.max(0, e.target.value.replace(/\D/g, "") || 0)
                     })
                   }
                   className="w-full text-center text-2xl font-mono font-black py-2 rounded-xl bg-slate-950 border border-emerald-500/40 text-emerald-300"
@@ -8982,14 +8981,13 @@ export default function TorneosTS({
                   {teamMap[marcadorModal.visitanteId]?.nombre || "Visitante"}
                 </span>
                 <input
-                  type="number"
-                  min={0}
+                  type="text" inputMode="numeric" pattern="[0-9]*" placeholder="0"
                   max={99}
-                  value={marcadorModal.golesVisitante}
+                  onFocus={(e) => e.target.select()} value={marcadorModal.golesVisitante}
                   onChange={(e) =>
                     setMarcadorModal({
                       ...marcadorModal,
-                      golesVisitante: Math.max(0, Number(e.target.value) || 0)
+                      golesVisitante: Math.max(0, e.target.value.replace(/\D/g, "") || 0)
                     })
                   }
                   className="w-full text-center text-2xl font-mono font-black py-2 rounded-xl bg-slate-950 border border-emerald-500/40 text-emerald-300"
@@ -8997,7 +8995,7 @@ export default function TorneosTS({
               </div>
             </div>
 
-            {Number(marcadorModal.golesLocal) === Number(marcadorModal.golesVisitante) && (
+            {marcadorModal.golesLocal !== "" && marcadorModal.golesVisitante !== "" && Number(marcadorModal.golesLocal) === Number(marcadorModal.golesVisitante) && (
             <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-1.5">
               <label className="block text-[11px] font-bold text-amber-300">
                 Empate detectado · Ganador por Penaltis (opcional):

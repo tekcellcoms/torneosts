@@ -782,8 +782,8 @@ export default function BaloncestoApp({
                               setEventoForm({ equipoId: p.localId, jugadorId: "", tipo: "doble" });
                               setMarcadorModal({
                                 ...p,
-                                puntosLocal: p.puntosLocal ?? 0,
-                                puntosVisitante: p.puntosVisitante ?? 0,
+                                puntosLocal: p.puntosLocal === null || p.puntosLocal === undefined ? "" : String(p.puntosLocal),
+                                puntosVisitante: p.puntosVisitante === null || p.puntosVisitante === undefined ? "" : String(p.puntosVisitante),
                                 cuartos: p.cuartos || { q1L: 0, q1V: 0, q2L: 0, q2V: 0, q3L: 0, q3V: 0, q4L: 0, q4V: 0, teL: 0, teV: 0 },
                                 eventos: p.eventos || []
                               });
@@ -1282,26 +1282,24 @@ export default function BaloncestoApp({
               <div>
                 <p className="text-xs font-bold text-slate-300 mb-1">{teamMap[marcadorModal.localId]?.nombre}</p>
                 <input
-                  type="number"
-                  min={0}
-                  value={marcadorModal.puntosLocal}
-                  onChange={(e) => setMarcadorModal({ ...marcadorModal, puntosLocal: Number(e.target.value) })}
+                  type="text" inputMode="numeric" pattern="[0-9]*" placeholder="0"
+                  onFocus={(e) => e.target.select()} value={marcadorModal.puntosLocal}
+                  onChange={(e) => setMarcadorModal({ ...marcadorModal, puntosLocal: e.target.value.replace(/\D/g, "") })}
                   className="w-full py-2 rounded-xl bg-slate-950 border border-slate-800 text-center text-2xl font-black text-amber-400"
                 />
               </div>
               <div>
                 <p className="text-xs font-bold text-slate-300 mb-1">{teamMap[marcadorModal.visitanteId]?.nombre}</p>
                 <input
-                  type="number"
-                  min={0}
-                  value={marcadorModal.puntosVisitante}
-                  onChange={(e) => setMarcadorModal({ ...marcadorModal, puntosVisitante: Number(e.target.value) })}
+                  type="text" inputMode="numeric" pattern="[0-9]*" placeholder="0"
+                  onFocus={(e) => e.target.select()} value={marcadorModal.puntosVisitante}
+                  onChange={(e) => setMarcadorModal({ ...marcadorModal, puntosVisitante: e.target.value.replace(/\D/g, "") })}
                   className="w-full py-2 rounded-xl bg-slate-950 border border-slate-800 text-center text-2xl font-black text-amber-400"
                 />
               </div>
             </div>
 
-            {Number(marcadorModal.puntosLocal) === Number(marcadorModal.puntosVisitante) && (
+            {marcadorModal.puntosLocal !== "" && marcadorModal.puntosVisitante !== "" && Number(marcadorModal.puntosLocal) === Number(marcadorModal.puntosVisitante) && (
               <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-bold flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>En baloncesto no hay empates. Define el ganador en Tiempo Extra antes de guardar.</span>
@@ -1452,7 +1450,7 @@ export default function BaloncestoApp({
                 Cancelar
               </button>
               <button
-                disabled={Number(marcadorModal.puntosLocal) === Number(marcadorModal.puntosVisitante)}
+                disabled={marcadorModal.puntosLocal !== "" && marcadorModal.puntosVisitante !== "" && Number(marcadorModal.puntosLocal) === Number(marcadorModal.puntosVisitante)}
                 onClick={() => {
                   const actualizados = (torneo.partidos || []).map((p) =>
                     p.id === marcadorModal.id ? { ...marcadorModal, estado: "jugado" } : p
