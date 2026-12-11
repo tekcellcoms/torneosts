@@ -25,6 +25,8 @@ import {
 import AdAndPopupEngine from "../../AdAndPopupEngine";
 import { getSportMeta, getModalityLabel } from "../shared/sportsCatalog";
 import CuadroEliminatorioProyectado from "../shared/CuadroEliminatorioProyectado";
+import ProgramacionManager, { ModalEditarFechaHora } from "../shared/ProgramacionManager";
+import { ordenarPartidosDescendente, formatearEncabezadoPartido } from "../shared/schedulingEngine";
 
 function descargarPlacaBaloncestoPNG(torneo, nombreGrupo, filasTabla) {
   const canvas = document.createElement("canvas");
@@ -140,6 +142,7 @@ export default function BaloncestoApp({
     visitanteId: ""
   });
   const [marcadorModal, setMarcadorModal] = useState(null);
+  const [editPartidoModal, setEditPartidoModal] = useState(null);
   const [eventoForm, setEventoForm] = useState({ equipoId: "", jugadorId: "", tipo: "doble" });
 
   const [jugadorForm, setJugadorForm] = useState({
@@ -647,87 +650,38 @@ export default function BaloncestoApp({
 
           {tab === "jornadas" && (
             <div className="space-y-6">
-              {isAdmin && (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!nuevoPartido.localId || !nuevoPartido.visitanteId || nuevoPartido.localId === nuevoPartido.visitanteId) {
-                      alert("Selecciona dos equipos diferentes.");
-                      return;
-                    }
-                    const creado = {
-                      id: `pb_${Date.now()}`,
-                      ...nuevoPartido,
-                      puntosLocal: null,
-                      puntosVisitante: null,
-                      cuartos: { q1L: 0, q1V: 0, q2L: 0, q2V: 0, q3L: 0, q3V: 0, q4L: 0, q4V: 0, teL: 0, teV: 0 },
-                      eventos: [],
-                      estado: "pendiente"
-                    };
-                    guardarTorneo({ ...torneo, partidos: [creado, ...(torneo.partidos || [])] });
-                  }}
-                  className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3"
-                >
-                  <h3 className="text-xs font-black uppercase text-amber-400">+ Programar Partido de Baloncesto</h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    <input
-                      type="text"
-                      placeholder="Jornada"
-                      value={nuevoPartido.jornada}
-                      onChange={(e) => setNuevoPartido({ ...nuevoPartido, jornada: e.target.value })}
-                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                    />
-                    <input
-                      type="date"
-                      value={nuevoPartido.fecha}
-                      onChange={(e) => setNuevoPartido({ ...nuevoPartido, fecha: e.target.value })}
-                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                    />
-                    <input
-                      type="time"
-                      value={nuevoPartido.hora}
-                      onChange={(e) => setNuevoPartido({ ...nuevoPartido, hora: e.target.value })}
-                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Coliseo / Cancha"
-                      value={nuevoPartido.cancha}
-                      onChange={(e) => setNuevoPartido({ ...nuevoPartido, cancha: e.target.value })}
-                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                    />
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <select
-                      value={nuevoPartido.localId}
-                      onChange={(e) => setNuevoPartido({ ...nuevoPartido, localId: e.target.value })}
-                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                    >
-                      <option value="">Equipo Local...</option>
-                      {(torneo.equipos || []).map((eq) => (
-                        <option key={eq.id} value={eq.id}>
-                          {eq.nombre}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      value={nuevoPartido.visitanteId}
-                      onChange={(e) => setNuevoPartido({ ...nuevoPartido, visitanteId: e.target.value })}
-                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                    >
-                      <option value="">Equipo Visitante...</option>
-                      {(torneo.equipos || []).map((eq) => (
-                        <option key={eq.id} value={eq.id}>
-                          {eq.nombre}
-                        </option>
-                      ))}
-                    </select>
-                    <button type="submit" className="py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs">
-                      Agregar Encuentro
-                    </button>
-                  </div>
-                </form>
-              )}
+              <ProgramacionManager
+            torneo={torneo}
+            tablasPorGrupo={tablasPorGrupo}
+            teamMap={teamMap}
+            isAdmin={isAdmin}
+            guardarTorneo={guardarTorneo}
+            scoreKeys={["puntosLocal", "puntosVisitante"]}
+            sportLabel="Partido de Baloncesto"
+            venuePlaceholder="Coliseo / Cancha"
+            accent="amber"
+            matchFactory={(base) => ({
+              ...base,
+              puntosLocal: null,
+              puntosVisitante: null,
+              cuartos: { q1L: 0, q1V: 0, q2L: 0, q2V: 0, q3L: 0, q3V: 0, q4L: 0, q4V: 0, teL: 0, teV: 0 },
+              eventos: []
+            })}
+          />
+
+          <ModalEditarFechaHora
+            partido={editPartidoModal}
+            torneo={torneo}
+            teamMap={teamMap}
+            onClose={() => setEditPartidoModal(null)}
+            onGuardar={(actualizado) => {
+              guardarTorneo({
+                ...torneo,
+                partidos: (torneo.partidos || []).map((x) => (x.id === actualizado.id ? actualizado : x))
+              });
+              setEditPartidoModal(null);
+            }}
+          />
 
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-slate-400">
@@ -748,7 +702,7 @@ export default function BaloncestoApp({
               </div>
 
               <div className="space-y-3">
-                {partidosOrdenados.map((p) => {
+                {ordenarPartidosDescendente(partidosOrdenados).map((p) => {
                   const loc = teamMap[p.localId];
                   const vis = teamMap[p.visitanteId];
                   return (
@@ -758,7 +712,7 @@ export default function BaloncestoApp({
                     >
                       <div>
                         <span className="text-[11px] font-bold text-amber-400">
-                          {p.jornada} · {p.fecha} {p.hora} · {p.cancha}
+                          {formatearEncabezadoPartido(p)}
                         </span>
                         <div className="mt-1.5 flex items-center gap-3 text-sm sm:text-base font-extrabold text-white">
                           <span>{loc?.nombre || "Local"}</span>
@@ -793,6 +747,15 @@ export default function BaloncestoApp({
                             {p.estado === "jugado" ? "Editar Acta" : "Cargar Acta"}
                           </button>
                           {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => setEditPartidoModal(p)}
+                      className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold"
+                    >
+                      ✎ Fecha/Hora
+                    </button>
+                  )}
+                  {isAdmin && (
                             <button
                               onClick={() =>
                                 guardarTorneo({
