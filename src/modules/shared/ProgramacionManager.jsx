@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Calendar, Sparkles, GitBranch, Check, X, Plus, Trash2 } from "lucide-react";
 import {
   contarPartidosEquipoEnFecha,
@@ -18,6 +18,16 @@ export function ModalEditarFechaHora({
     hora: partido?.hora || "",
     cancha: partido?.cancha || ""
   }));
+
+  useEffect(() => {
+    if (partido) {
+      setForm({
+        fecha: partido.fecha || "",
+        hora: partido.hora || "",
+        cancha: partido.cancha || ""
+      });
+    }
+  }, [partido]);
 
   if (!partido) return null;
 
@@ -131,7 +141,8 @@ export default function ProgramacionManager({
   scoreKeys = ["golesLocal", "golesVisitante"],
   sportLabel = "Partido",
   venuePlaceholder = "Cancha / Coliseo",
-  accent = "emerald"
+  accent = "emerald",
+  extraHeaderActions = null
 }) {
   const [nuevo, setNuevo] = useState({
     fecha: new Date().toISOString().split("T")[0],
@@ -451,13 +462,16 @@ export default function ProgramacionManager({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className={`text-xs font-black uppercase ${accentText}`}>+ Programar {sportLabel}</h3>
-          <button
-            type="button"
-            onClick={handleSugerirRoundRobin}
-            className="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-black inline-flex items-center gap-1.5"
-          >
-            <Sparkles className="w-3.5 h-3.5" /> Sugerir Fechas Faltantes (1/día)
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {extraHeaderActions}
+            <button
+              type="button"
+              onClick={handleSugerirRoundRobin}
+              className="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-black inline-flex items-center gap-1.5"
+            >
+              <Sparkles className="w-3.5 h-3.5" /> Sugerir Fechas Faltantes (1/día)
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">

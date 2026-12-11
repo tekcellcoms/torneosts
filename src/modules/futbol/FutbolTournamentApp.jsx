@@ -31,6 +31,7 @@ import {
 import AdAndPopupEngine from "../../AdAndPopupEngine";
 import CargaMasivaJugadoresModal from "../../CargaMasivaJugadoresModal";
 import CuadroEliminatorioProyectado from "../shared/CuadroEliminatorioProyectado";
+import ProgramacionManager, { ModalEditarFechaHora } from "../shared/ProgramacionManager";
 import {
   EPS_COLOMBIA,
   validarJugadorColombia,
@@ -4101,132 +4102,7 @@ export default function TorneosTS({
     alert(`✓ Se aprobaron y publicaron ${oficiales.length} partidos en el calendario oficial.`);
   };
 
-  const cargarFixtureCopaNavidadSugerido = () => {
-    // 1. Limpiar posible duplicado de "Vieja Guardia" y unificar como "Los Z FC"
-    const equiposActuales = torneo.equipos || [];
-    const vistosIds = new Set();
-    let huboCambioEquipos = false;
-    const equiposLimpios = [];
-    equiposActuales.forEach((eq) => {
-      const esViejaGuardia = (eq.nombre || "").toLowerCase().includes("vieja guardia");
-      if (eq.id === "eq_a8") {
-        if (!vistosIds.has("eq_a8")) {
-          vistosIds.add("eq_a8");
-          if (esViejaGuardia) huboCambioEquipos = true;
-          equiposLimpios.push({ ...eq, nombre: "Los Z FC", grupo: "A" });
-        } else {
-          huboCambioEquipos = true;
-        }
-      } else if (esViejaGuardia) {
-        huboCambioEquipos = true;
-      } else {
-        vistosIds.add(eq.id);
-        equiposLimpios.push(eq);
-      }
-    });
-
-    // 2. Preguntar si limpiar partidos pendientes en 0 antes de cargar sugerencias
-    const pendientesActuales = (torneo.partidos || []).filter((p) => p.estado !== "jugado").length;
-    const jugadosActuales = (torneo.partidos || []).filter((p) => p.estado === "jugado");
-    let limpiarPendientes = false;
-    if (pendientesActuales > 0) {
-      limpiarPendientes = confirm(
-        `Actualmente hay ${pendientesActuales} partido(s) pendientes sin marcador.\n\n¿Deseas limpiar esos pendientes para cargar el fixture de las 4 fechas desde cero en "Programaciones Sugeridas" (se conservarán los ${jugadosActuales.length} partidos ya jugados)?`
-      );
-    }
-
-    if (huboCambioEquipos || limpiarPendientes) {
-      guardarTorneo({
-        ...torneo,
-        equipos: equiposLimpios,
-        partidos: limpiarPendientes ? jugadosActuales : torneo.partidos
-      });
-    }
-
-    const canchaDef = "Cancha Arborizadora Baja";
-    const rawFixture = [
-      // FECHA 1 (10 al 13 de Noviembre de 2026)
-      { j: "Fecha 1", g: "B", f: "2026-11-10", h: "19:20", l: "eq_b7", v: "eq_b4" },
-      { j: "Fecha 1", g: "A", f: "2026-11-10", h: "20:10", l: "eq_a1", v: "eq_a2" },
-      { j: "Fecha 1", g: "A", f: "2026-11-10", h: "21:00", l: "eq_a1", v: "eq_a8", nota: "⚠ Antes Vieja Guardia · Se repite el 1 Dic" },
-      { j: "Fecha 1", g: "A", f: "2026-11-11", h: "19:20", l: "eq_a5", v: "eq_a4" },
-      { j: "Fecha 1", g: "A", f: "2026-11-11", h: "20:10", l: "eq_a3", v: "eq_a7" },
-      { j: "Fecha 1", g: "B", f: "2026-11-11", h: "21:00", l: "eq_b6", v: "eq_b8" },
-      { j: "Fecha 1", g: "B", f: "2026-11-12", h: "19:20", l: "eq_b5", v: "eq_b3" },
-      { j: "Fecha 1", g: "A", f: "2026-11-12", h: "20:10", l: "eq_a6", v: "eq_a3" },
-      { j: "Fecha 1", g: "A", f: "2026-11-12", h: "21:00", l: "eq_a6", v: "eq_a8", nota: "Antes Vieja Guardia" },
-      { j: "Fecha 1", g: "A", f: "2026-11-13", h: "19:20", l: "eq_a2", v: "eq_a7" },
-      { j: "Fecha 1", g: "B", f: "2026-11-13", h: "20:10", l: "eq_b6", v: "eq_b2" },
-      { j: "Fecha 1", g: "B", f: "2026-11-13", h: "21:00", l: "eq_b4", v: "eq_b1" },
-
-      // FECHA 2 (17 al 20 de Noviembre de 2026)
-      { j: "Fecha 2", g: "A", f: "2026-11-17", h: "19:20", l: "eq_a2", v: "eq_a4" },
-      { j: "Fecha 2", g: "A", f: "2026-11-17", h: "20:10", l: "eq_a7", v: "eq_a4" },
-      { j: "Fecha 2", g: "B", f: "2026-11-17", h: "21:00", l: "eq_b1", v: "eq_b3" },
-      { j: "Fecha 2", g: "B", f: "2026-11-18", h: "19:20", l: "eq_b6", v: "eq_b4" },
-      { j: "Fecha 2", g: "A", f: "2026-11-18", h: "20:10", l: "eq_a3", v: "eq_a1" },
-      { j: "Fecha 2", g: "A", f: "2026-11-18", h: "21:00", l: "eq_a7", v: "eq_a1" },
-      { j: "Fecha 2", g: "A", f: "2026-11-19", h: "19:20", l: "eq_a6", v: "eq_a2" },
-      { j: "Fecha 2", g: "B", f: "2026-11-19", h: "20:10", l: "eq_b1", v: "eq_b2" },
-      { j: "Fecha 2", g: "B", f: "2026-11-19", h: "21:00", l: "eq_b7", v: "eq_b2" },
-      { j: "Fecha 2", g: "A", f: "2026-11-20", h: "19:10", l: "eq_a5", v: "eq_a6" },
-      { j: "Fecha 2", g: "A", f: "2026-11-20", h: "20:00", l: "eq_a5", v: "eq_a8" },
-      { j: "Fecha 2", g: "B", f: "2026-11-20", h: "20:50", l: "eq_b5", v: "eq_b8" },
-      { j: "Fecha 2", g: "B", f: "2026-11-20", h: "21:40", l: "eq_b5", v: "eq_b7" },
-
-      // FECHA 3 (24 al 27 de Noviembre de 2026)
-      { j: "Fecha 3", g: "B", f: "2026-11-24", h: "19:20", l: "eq_b2", v: "eq_b4" },
-      { j: "Fecha 3", g: "B", f: "2026-11-24", h: "20:10", l: "eq_b2", v: "eq_b8" },
-      { j: "Fecha 3", g: "A", f: "2026-11-24", h: "21:00", l: "eq_a6", v: "eq_a7" },
-      { j: "Fecha 3", g: "B", f: "2026-11-25", h: "19:20", l: "eq_b6", v: "eq_b3" },
-      { j: "Fecha 3", g: "A", f: "2026-11-25", h: "20:10", l: "eq_a3", v: "eq_a2" },
-      { j: "Fecha 3", g: "A", f: "2026-11-25", h: "21:00", l: "eq_a4", v: "eq_a1" },
-      { j: "Fecha 3", g: "B", f: "2026-11-26", h: "19:20", l: "eq_b3", v: "eq_b4" },
-      { j: "Fecha 3", g: "A", f: "2026-11-26", h: "20:10", l: "eq_a2", v: "eq_a8" },
-      { j: "Fecha 3", g: "B", f: "2026-11-26", h: "21:00", l: "eq_b7", v: "eq_b8" },
-      { j: "Fecha 3", g: "A", f: "2026-11-27", h: "19:20", l: "eq_a5", v: "eq_a7" },
-      { j: "Fecha 3", g: "A", f: "2026-11-27", h: "20:10", l: "eq_a5", v: "eq_a3" },
-      { j: "Fecha 3", g: "B", f: "2026-11-27", h: "21:00", l: "eq_b5", v: "eq_b1" },
-
-      // FECHA 4 (1 al 4 de Diciembre de 2026)
-      { j: "Fecha 4", g: "B", f: "2026-12-01", h: "19:20", l: "eq_b6", v: "eq_b7" },
-      { j: "Fecha 4", g: "A", f: "2026-12-01", h: "20:10", l: "eq_a1", v: "eq_a6" },
-      { j: "Fecha 4", g: "A", f: "2026-12-01", h: "21:00", l: "eq_a1", v: "eq_a8", nota: "⚠ Duplicado · Continuar (van 10 min)" },
-      { j: "Fecha 4", g: "B", f: "2026-12-02", h: "19:10", l: "eq_b2", v: "eq_b3" },
-      { j: "Fecha 4", g: "B", f: "2026-12-02", h: "20:00", l: "eq_b2", v: "eq_b5" },
-      { j: "Fecha 4", g: "A", f: "2026-12-02", h: "20:50", l: "eq_a3", v: "eq_a4" },
-      { j: "Fecha 4", g: "A", f: "2026-12-02", h: "21:40", l: "eq_a6", v: "eq_a4" },
-      { j: "Fecha 4", g: "A", f: "2026-12-03", h: "19:10", l: "eq_a2", v: "eq_a5" },
-      { j: "Fecha 4", g: "A", f: "2026-12-03", h: "20:00", l: "eq_a7", v: "eq_a8" },
-      { j: "Fecha 4", g: "B", f: "2026-12-03", h: "20:50", l: "eq_b8", v: "eq_b1" },
-      { j: "Fecha 4", g: "B", f: "2026-12-03", h: "21:40", l: "eq_b8", v: "eq_b4" },
-      { j: "Fecha 4", g: "B", f: "2026-12-04", h: "19:10", l: "eq_b6", v: "eq_b5" },
-      { j: "Fecha 4", g: "A", f: "2026-12-04", h: "20:00", l: "eq_a3", v: "eq_a8" },
-      { j: "Fecha 4", g: "B", f: "2026-12-04", h: "20:50", l: "eq_b3", v: "eq_b7" },
-      { j: "Fecha 4", g: "B", f: "2026-12-04", h: "21:40", l: "eq_b1", v: "eq_b7" }
-    ];
-
-    const sugeridos = rawFixture.map((item, idx) => ({
-      id: `sug_cn_${Date.now()}_${idx}`,
-      jornada: `${item.j} (Sugerida)`,
-      jornadaOficial: item.j,
-      grupo: item.g,
-      fecha: item.f,
-      hora: item.h,
-      cancha: canchaDef,
-      localId: item.l,
-      visitanteId: item.v,
-      golesLocal: null,
-      golesVisitante: null,
-      ganadorPenaltisId: "",
-      estado: "pendiente",
-      nota: item.nota || ""
-    }));
-
-    setFechasSugeridas(sugeridos);
-    alert("✓ Se cargaron los 52 partidos de las Fechas 1 a 4 en 'Programaciones Sugeridas' (Vieja Guardia unificado como Los Z FC). Revisa el posible duplicado de Foráneos vs Los Z FC, elimina con ✕ el que no corresponda y aprueba.");
-  };
-
+  
   const calcularVistaPreviaLlaves = () => {
     const origen = rondaSiguienteForm.origen || "tablas";
     const criterio = rondaSiguienteForm.criterioCruce || "cruzado_invertido";
@@ -4777,231 +4653,6 @@ export default function TorneosTS({
 
         {(!esVistaDelegadoAislada || esVistaPlanilleroAislada) && tab === "jornadas" && (
               <div className="space-y-6">
-                {/* GENERADOR PROGRAMABLE DE LLAVES Y PRÓXIMA FASE */}
-                {isAdmin && (
-                  <div className="rounded-2xl bg-slate-900 border border-cyan-500/40 p-4 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <h4 className="text-xs font-black uppercase text-cyan-300 flex items-center gap-1.5">
-                          ⚡ Generador Programable de Llaves y Próxima Fase
-                        </h4>
-                        <p className="text-[11px] text-slate-400">
-                          Configura el origen (Tablas o Ganadores), el tipo de cruce (1°A vs 6°B, Extremos, Cruzados 1 vs 3) y edita cada llave antes de crear los partidos.
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setMostrarGeneradorLlaves(!mostrarGeneradorLlaves)}
-                        className="px-3.5 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black"
-                      >
-                        {mostrarGeneradorLlaves ? "Cerrar Generador" : "Configurar y Generar Llaves"}
-                      </button>
-                    </div>
-
-                    {mostrarGeneradorLlaves && (
-                      <div className="pt-3 border-t border-slate-800 space-y-4 text-xs">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                          <div>
-                            <label className="block text-[11px] text-slate-400 mb-1">Nombre de la Ronda:</label>
-                            <input
-                              type="text"
-                              list="rondas-sugeridas"
-                              value={rondaSiguienteForm.nombreRonda}
-                              onChange={(e) => setRondaSiguienteForm({ ...rondaSiguienteForm, nombreRonda: e.target.value })}
-                              placeholder="Ej. Primera Ronda, Tercera Ronda..."
-                              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold"
-                            />
-                            <datalist id="rondas-sugeridas">
-                              <option value="Primera Ronda (Llaves)" />
-                              <option value="Octavos de Final" />
-                              <option value="Tercera Ronda" />
-                              <option value="Cuartos de Final" />
-                              <option value="Semifinal / Cruzados" />
-                              <option value="Gran Final" />
-                            </datalist>
-                          </div>
-
-                          <div>
-                            <label className="block text-[11px] text-slate-400 mb-1">Origen de Equipos:</label>
-                            <select
-                              value={rondaSiguienteForm.origen || "tablas"}
-                              onChange={(e) =>
-                                setRondaSiguienteForm({
-                                  ...rondaSiguienteForm,
-                                  origen: e.target.value,
-                                  criterioCruce: e.target.value === "tablas" ? "cruzado_invertido" : "extremos"
-                                })
-                              }
-                              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
-                            >
-                              <option value="tablas">Desde Tablas de Posiciones</option>
-                              <option value="ganadores">Desde Ganadores Ronda Anterior</option>
-                            </select>
-                          </div>
-
-                          {(rondaSiguienteForm.origen || "tablas") === "tablas" ? (
-                            <div>
-                              <label className="block text-[11px] text-slate-400 mb-1">Clasificados por Grupo:</label>
-                              <select
-                                value={rondaSiguienteForm.clasificadosPorGrupo}
-                                onChange={(e) =>
-                                  setRondaSiguienteForm({ ...rondaSiguienteForm, clasificadosPorGrupo: Number(e.target.value) })
-                                }
-                                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
-                              >
-                                <option value={2}>Top 2 por grupo</option>
-                                <option value={4}>Top 4 por grupo</option>
-                                <option value={6}>Top 6 por grupo (12 eq.)</option>
-                                <option value={8}>Top 8 por grupo (16 eq.)</option>
-                              </select>
-                            </div>
-                          ) : (
-                            <div>
-                              <label className="block text-[11px] text-slate-400 mb-1">Filtrar Ronda Anterior (Opcional):</label>
-                              <input
-                                type="text"
-                                placeholder="Ej. Primera Ronda"
-                                value={rondaSiguienteForm.rondaOrigen || ""}
-                                onChange={(e) => setRondaSiguienteForm({ ...rondaSiguienteForm, rondaOrigen: e.target.value })}
-                                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
-                              />
-                            </div>
-                          )}
-
-                          <div>
-                            <label className="block text-[11px] text-slate-400 mb-1">Regla de Enfrentamiento:</label>
-                            <select
-                              value={rondaSiguienteForm.criterioCruce || "cruzado_invertido"}
-                              onChange={(e) => setRondaSiguienteForm({ ...rondaSiguienteForm, criterioCruce: e.target.value })}
-                              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-cyan-300 font-bold"
-                            >
-                              {(rondaSiguienteForm.origen || "tablas") === "tablas" ? (
-                                <>
-                                  <option value="cruzado_invertido">Cruzado Invertido (1°A vs 6°B...)</option>
-                                  <option value="cruzado_directo">Cruzado Directo (1°A vs 1°B...)</option>
-                                  <option value="secuencial">Secuencial (1 vs 2, 3 vs 4)</option>
-                                </>
-                              ) : (
-                                <>
-                                  <option value="extremos">Extremos (Gan. 1 vs Gan. 6, 2 vs 5...)</option>
-                                  <option value="alternado">Alternado / Cruzados (1 vs 3, 2 vs 4)</option>
-                                  <option value="secuencial">Secuencial (1 vs 2, 3 vs 4)</option>
-                                </>
-                              )}
-                            </select>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <label className="flex items-center gap-2 text-slate-200 font-bold">
-                            <input
-                              type="checkbox"
-                              checked={rondaSiguienteForm.idaYVuelta}
-                              onChange={(e) => setRondaSiguienteForm({ ...rondaSiguienteForm, idaYVuelta: e.target.checked })}
-                            />
-                            Programar encuentros de Ida y Vuelta
-                          </label>
-
-                          <div className="flex flex-wrap gap-2">
-                            <button
-                              type="button"
-                              onClick={calcularVistaPreviaLlaves}
-                              className="px-4 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-black"
-                            >
-                              1. Calcular Vista Previa de Llaves
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setLlavesBorrador([
-                                  ...llavesBorrador,
-                                  {
-                                    id: `llave_man_${Date.now()}`,
-                                    etiqueta: `Llave ${llavesBorrador.length + 1}`,
-                                    localId: "",
-                                    visitanteId: ""
-                                  }
-                                ])
-                              }
-                              className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold"
-                            >
-                              + Llave Manual
-                            </button>
-                          </div>
-                        </div>
-
-                        {llavesBorrador.length > 0 && (
-                          <form onSubmit={confirmarLlavesBorrador} className="space-y-2.5 pt-2 border-t border-slate-800">
-                            <p className="text-[11px] font-black uppercase text-emerald-400">
-                              Vista Previa Editable ({llavesBorrador.length} llaves · {rondaSiguienteForm.idaYVuelta ? "Ida y Vuelta" : "Partido Único"}):
-                            </p>
-                            <div className="space-y-2">
-                              {llavesBorrador.map((llave, idx) => (
-                                <div
-                                  key={llave.id}
-                                  className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-slate-950 p-2.5 rounded-xl border border-slate-800"
-                                >
-                                  <span className="sm:col-span-2 font-black text-cyan-400">Llave {idx + 1}</span>
-                                  <select
-                                    required
-                                    value={llave.localId}
-                                    onChange={(e) =>
-                                      setLlavesBorrador(
-                                        llavesBorrador.map((x) => (x.id === llave.id ? { ...x, localId: e.target.value } : x))
-                                      )
-                                    }
-                                    className="sm:col-span-4 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white"
-                                  >
-                                    <option value="">Selecciona Equipo 1...</option>
-                                    {(torneo.equipos || []).map((eq) => (
-                                      <option key={eq.id} value={eq.id}>
-                                        {eq.nombre} ({eq.grupo})
-                                      </option>
-                                    ))}
-                                  </select>
-                                  <span className="sm:col-span-1 text-center font-black text-slate-500">VS</span>
-                                  <select
-                                    required
-                                    value={llave.visitanteId}
-                                    onChange={(e) =>
-                                      setLlavesBorrador(
-                                        llavesBorrador.map((x) => (x.id === llave.id ? { ...x, visitanteId: e.target.value } : x))
-                                      )
-                                    }
-                                    className="sm:col-span-4 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white"
-                                  >
-                                    <option value="">Selecciona Equipo 2...</option>
-                                    {(torneo.equipos || []).map((eq) => (
-                                      <option key={eq.id} value={eq.id}>
-                                        {eq.nombre} ({eq.grupo})
-                                      </option>
-                                    ))}
-                                  </select>
-                                  <button
-                                    type="button"
-                                    onClick={() => setLlavesBorrador(llavesBorrador.filter((x) => x.id !== llave.id))}
-                                    className="sm:col-span-1 py-1.5 rounded-lg bg-red-500/15 text-red-400 font-bold"
-                                  >
-                                    ✕
-                                  </button>
-                                </div>
-                              ))}
-                            </div>
-                            <div className="flex justify-end pt-2">
-                              <button
-                                type="submit"
-                                className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black"
-                              >
-                                ⚡ 2. Enviar Llaves a Programación Sugerida (Editar Fechas/Horas)
-                              </button>
-                            </div>
-                          </form>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-
                 {/* ASISTENTE DEFINICIÓN POR SORTEO / REPECHAJE DE ELIMINADOS (CUADROS IMPARES) */}
                 {isAdmin && (
                   <div className="rounded-2xl bg-slate-900 border border-amber-500/30 p-4 space-y-3">
@@ -5200,338 +4851,62 @@ export default function TorneosTS({
                     )}
                   </div>
                 )}
-                {isAdmin && (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (!nuevoPartido.localId || !nuevoPartido.visitanteId) return;
-                      const pjDiaL = contarPartidosEquipoEnFecha(nuevoPartido.localId, nuevoPartido.fecha, null, false);
-                      const pjDiaV = contarPartidosEquipoEnFecha(nuevoPartido.visitanteId, nuevoPartido.fecha, null, false);
-                      if (pjDiaL >= 2 || pjDiaV >= 2) {
-                        const eqMax = pjDiaL >= 2 ? teamMap[nuevoPartido.localId]?.nombre : teamMap[nuevoPartido.visitanteId]?.nombre;
-                        if (!confirm(`⚠ "${eqMax}" ya tiene 2 o más partidos programados el ${nuevoPartido.fecha}. ¿Deseas agregar un partido adicional ese mismo día?`)) {
-                          return;
-                        }
-                      }
-                      const creado = {
-                        id: `p_${Date.now()}`,
-                        ...nuevoPartido,
-                        golesLocal: null,
-                        golesVisitante: null,
-                        ganadorPenaltisId: "",
-                        estado: "pendiente"
-                      };
-                      guardarTorneo({ ...torneo, partidos: [creado, ...(torneo.partidos || [])] });
-                    }}
-                    className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-xs font-black uppercase text-emerald-400">+ Programar Partido / Nueva Fecha</h3>
-                      <div className="flex flex-wrap items-center gap-2">
-                      {tieneModuloPlacasPro && (
-                        <button
-                          type="button"
-                          onClick={() => generarPlacaJornadaCanvas(torneo, partidosFiltrados, teamMap, torneo.identidad?.placaConfig?.titulo || "PRÓXIMA JORNADA / RESULTADOS", slugActivo)}
-                          className="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-xs font-black"
-                        >
-                          🎨 Placa Gráfica Jornada
-                        </button>
-                      )}
-                      {isAdmin && slugActivo === "copa-navidad-arborizadora" && (
-                        <button
-                          type="button"
-                          onClick={cargarFixtureCopaNavidadSugerido}
-                          className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-black"
-                        >
-                          📥 Cargar Fixture Copa Navidad (52 Sugeridas)
-                        </button>
-                      )}
-                      {isAdmin && (
-                        <button
-                          type="button"
-                          onClick={generarFechasSugeridas}
-                          className="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-black"
-                        >
-                          ✨ Sugerir Fechas Faltantes
-                        </button>
-                      )}
-                    </div>
-                    </div>
+                <ProgramacionManager
+            torneo={torneo}
+            tablasPorGrupo={tablasPorGrupo}
+            teamMap={teamMap}
+            isAdmin={isAdmin}
+            guardarTorneo={guardarTorneo}
+            scoreKeys={["golesLocal", "golesVisitante"]}
+            sportLabel="Partido / Nueva Fecha"
+            venuePlaceholder="Cancha / Sede"
+            accent="emerald"
+            extraHeaderActions={
+              tieneModuloPlacasPro ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    generarPlacaJornadaCanvas(
+                      torneo,
+                      partidosFiltrados,
+                      teamMap,
+                      torneo.identidad?.placaConfig?.titulo || "PRÓXIMA JORNADA / RESULTADOS",
+                      slugActivo
+                    )
+                  }
+                  className="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-xs font-black"
+                >
+                  🎨 Placa Gráfica Jornada
+                </button>
+              ) : null
+            }
+            matchFactory={(base) => ({
+              ...base,
+              golesLocal: null,
+              golesVisitante: null,
+              ganadorPenaltisId: ""
+            })}
+          />
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      <input
-                        type="date"
-                        value={nuevoPartido.fecha}
-                        onChange={(e) => setNuevoPartido({ ...nuevoPartido, fecha: e.target.value })}
-                        className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                      />
-                      <input
-                        type="time"
-                        value={nuevoPartido.hora}
-                        onChange={(e) => setNuevoPartido({ ...nuevoPartido, hora: e.target.value })}
-                        className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                      />
-                      <input
-                        type="text"
-                        placeholder="Cancha"
-                        value={nuevoPartido.cancha}
-                        onChange={(e) => setNuevoPartido({ ...nuevoPartido, cancha: e.target.value })}
-                        className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                      />
-                    </div>
+          <ModalEditarFechaHora
+            partido={editPartidoModal}
+            torneo={torneo}
+            teamMap={teamMap}
+            onClose={() => setEditPartidoModal(null)}
+            onGuardar={(actualizado) => {
+              guardarTorneo({
+                ...torneo,
+                partidos: (torneo.partidos || []).map((x) =>
+                  x.id === actualizado.id
+                    ? { ...x, fecha: actualizado.fecha, hora: actualizado.hora, cancha: actualizado.cancha }
+                    : x
+                )
+              });
+              setEditPartidoModal(null);
+            }}
+          />
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      <select
-                        value={nuevoPartido.localId}
-                        onChange={(e) => setNuevoPartido({ ...nuevoPartido, localId: e.target.value })}
-                        className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                      >
-                        <option value="">Equipo Local...</option>
-                        {(torneo.equipos || []).map((eq) => {
-  const fase = torneo.configuracionDeportiva?.fasesTorneo || "grupos_y_llaves_ida_vuelta";
-  const usaTablaUnica =
-    Number(torneo.configuracionDeportiva?.numeroGrupos ?? 2) <= 1 ||
-    ["liga_todos_contra_todos", "liga_partidos_aleatorios", "todos_contra_todos_final", "eliminacion_directa_pura"].includes(fase);
-  return (
-    <option key={eq.id} value={eq.id}>
-      {usaTablaUnica ? eq.nombre : `${eq.nombre} (Grupo ${eq.grupo || "A"})`}
-    </option>
-  );
-})}
-                      </select>
-                      <select
-                        value={nuevoPartido.visitanteId}
-                        onChange={(e) => setNuevoPartido({ ...nuevoPartido, visitanteId: e.target.value })}
-                        className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                      >
-                        <option value="">Equipo Visitante...</option>
-                        {(torneo.equipos || []).map((eq) => {
-  const fase = torneo.configuracionDeportiva?.fasesTorneo || "grupos_y_llaves_ida_vuelta";
-  const usaTablaUnica =
-    Number(torneo.configuracionDeportiva?.numeroGrupos ?? 2) <= 1 ||
-    ["liga_todos_contra_todos", "liga_partidos_aleatorios", "todos_contra_todos_final", "eliminacion_directa_pura"].includes(fase);
-  return (
-    <option key={eq.id} value={eq.id}>
-      {usaTablaUnica ? eq.nombre : `${eq.nombre} (Grupo ${eq.grupo || "A"})`}
-    </option>
-  );
-})}
-                      </select>
-                      <button type="submit" className="py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs">
-                        Agregar Partido
-                      </button>
-                    </div>
-
-                    {(() => {
-                      const cntL = contarPartidosEquipoEnFecha(nuevoPartido.localId, nuevoPartido.fecha, null, true);
-                      const cntV = contarPartidosEquipoEnFecha(nuevoPartido.visitanteId, nuevoPartido.fecha, null, true);
-                      if (cntL === 0 && cntV === 0) return null;
-                      return (
-                        <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-xs text-cyan-200">
-                          <span className="font-black text-cyan-300">ℹ Doble jornada manual ({nuevoPartido.fecha}): </span>
-                          {cntL > 0 && <span>{teamMap[nuevoPartido.localId]?.nombre} ya tiene {cntL} partido(s) ese día. </span>}
-                          {cntV > 0 && <span>{teamMap[nuevoPartido.visitanteId]?.nombre} ya tiene {cntV} partido(s) ese día. </span>}
-                          <span className="text-slate-300">Puedes programarlo manualmente si corresponde a su 2° encuentro del día.</span>
-                        </div>
-                      );
-                    })()}
-
-                    {antecedentesModalNuevo.length > 0 && (
-                      <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 space-y-1">
-                        <p className="font-black text-amber-400">⚠ Antecedente de enfrentamiento directo:</p>
-                        {antecedentesModalNuevo.map((ant) => (
-                          <p key={ant.id}>
-                            • <strong>{ant.jornada}</strong> ({ant.fecha}): {teamMap[ant.localId]?.nombre}{" "}
-                            {ant.estado === "jugado" ? `${ant.golesLocal} - ${ant.golesVisitante}` : "VS"}{" "}
-                            {teamMap[ant.visitanteId]?.nombre}
-                          </p>
-                        ))}
-                      </div>
-                    )}
-                  </form>
-                )}
-
-                {editPartidoModal && (
-                  <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const actualizados = (torneo.partidos || []).map((x) =>
-                          x.id === editPartidoModal.id
-                            ? {
-                                ...x,
-                                jornada: editPartidoModal.jornada.trim() || x.jornada,
-                                fecha: editPartidoModal.fecha,
-                                hora: editPartidoModal.hora,
-                                cancha: editPartidoModal.cancha.trim()
-                              }
-                            : x
-                        );
-                        guardarTorneo({ ...torneo, partidos: actualizados });
-                        setEditPartidoModal(null);
-                      }}
-                      className="w-full max-w-md bg-slate-900 border border-cyan-500/40 rounded-2xl p-5 space-y-4 text-xs shadow-2xl"
-                    >
-                      <div>
-                        <h3 className="text-sm font-black text-white">Editar Programación del Partido</h3>
-                        <p className="text-slate-400 mt-0.5">
-                          {editPartidoModal.localNombre} vs {editPartidoModal.visitanteNombre}
-                        </p>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-
-                        <div>
-                          <label className="block text-slate-400 mb-1">Fecha</label>
-                          <input
-                            type="date"
-                            value={editPartidoModal.fecha}
-                            onChange={(e) => setEditPartidoModal({ ...editPartidoModal, fecha: e.target.value })}
-                            className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-slate-400 mb-1">Hora</label>
-                          <input
-                            type="time"
-                            value={editPartidoModal.hora}
-                            onChange={(e) => setEditPartidoModal({ ...editPartidoModal, hora: e.target.value })}
-                            className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
-                          />
-                        </div>
-                        <div className="sm:col-span-2">
-                          <label className="block text-slate-400 mb-1">Cancha / Sede</label>
-                          <input
-                            type="text"
-                            value={editPartidoModal.cancha}
-                            onChange={(e) => setEditPartidoModal({ ...editPartidoModal, cancha: e.target.value })}
-                            className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
-                          />
-                        </div>
-                      </div>
-                      <div className="flex gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => setEditPartidoModal(null)}
-                          className="flex-1 py-2 rounded-xl bg-slate-800 text-slate-300 font-bold"
-                        >
-                          Cancelar
-                        </button>
-                        <button
-                          type="submit"
-                          className="flex-1 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black"
-                        >
-                          Guardar Fecha/Hora
-                        </button>
-                      </div>
-                    </form>
-                  </div>
-                )}
-
-                {isAdmin && bloquesSugeridos.length > 0 && (
-                  <div className="rounded-2xl bg-amber-500/5 border border-amber-500/30 p-4 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-xs font-black uppercase text-amber-400">
-                        Programaciones Sugeridas (Ajusta día/hora y aprueba)
-                      </h3>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={aprobarTodasLasSugeridas}
-                          className="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-black"
-                        >
-                          ✓ Aprobar Todo ({fechasSugeridas.length})
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setFechasSugeridas([])}
-                          className="text-xs text-slate-400 hover:text-white"
-                        >
-                          Descartar
-                        </button>
-                      </div>
-                    </div>
-
-                    {bloquesSugeridos.map((bloque) => (
-                      <div key={bloque} className="rounded-xl bg-slate-900 border border-slate-800 p-3 space-y-2">
-                        <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
-                          <span className="text-xs font-black text-white">{bloque}</span>
-                          <button
-                            type="button"
-                            onClick={() => aprobarFechaCompleta(bloque)}
-                            className="px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[11px] font-black"
-                          >
-                            ✓ Aprobar Toda la Fecha
-                          </button>
-                        </div>
-                        {fechasSugeridas
-                          .filter((s) => s.jornada === bloque)
-                          .map((sug) => {
-                            const dupDiaL = contarPartidosEquipoEnFecha(sug.localId, sug.fecha, sug.id, true);
-                            const dupDiaV = contarPartidosEquipoEnFecha(sug.visitanteId, sug.fecha, sug.id, true);
-                            const maxDupDia = Math.max(dupDiaL, dupDiaV);
-                            return (
-                            <div
-                              key={sug.id}
-                              className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-1.5 text-xs"
-                            >
-                              <span className="font-bold text-slate-200">
-                                {teamMap[sug.localId]?.nombre} vs {teamMap[sug.visitanteId]?.nombre} (Grupo {sug.grupo}){maxDupDia === 1 && <span className="ml-2 px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">⚠ 2° partido mismo día</span>}{maxDupDia >= 2 && <span className="ml-2 px-2 py-0.5 rounded bg-red-500/20 text-red-300 text-[10px] font-bold">⛔ {maxDupDia + 1}° partido mismo día</span>}{sug.nota && <span className="ml-2 px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">{sug.nota}</span>}
-                              </span>
-                              <div className="flex items-center gap-2">
-                                <input
-                                  type="date"
-                                  value={sug.fecha}
-                                  onChange={(e) =>
-                                    setFechasSugeridas((prev) =>
-                                      prev.map((x) => (x.id === sug.id ? { ...x, fecha: e.target.value } : x))
-                                    )
-                                  }
-                                  className="px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-white"
-                                />
-                                <input
-                                  type="time"
-                                  value={sug.hora}
-                                  onChange={(e) =>
-                                    setFechasSugeridas((prev) =>
-                                      prev.map((x) => (x.id === sug.id ? { ...x, hora: e.target.value } : x))
-                                    )
-                                  }
-                                  className="px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-white"
-                                />
-                                <input
-                                  type="text"
-                                  placeholder="Cancha"
-                                  value={sug.cancha || ""}
-                                  onChange={(e) =>
-                                    setFechasSugeridas((prev) =>
-                                      prev.map((x) => (x.id === sug.id ? { ...x, cancha: e.target.value } : x))
-                                    )
-                                  }
-                                  className="w-28 px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-white"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => aprobarSugerido(sug)}
-                                  className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold"
-                                >
-                                  ✓ Aprobar
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setFechasSugeridas((prev) => prev.filter((x) => x.id !== sug.id))}
-                                  className="px-2 py-1 rounded-lg bg-red-500/10 text-red-400 font-bold"
-                                >
-                                  ✕
-                                </button>
-                              </div>
-                            </div>
-                          ); })}
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <div className="flex justify-end pb-1">
+          <div className="flex justify-end pb-1">
                   <select
                     value={filtroEquipo}
                     onChange={(e) => setFiltroEquipo(e.target.value)}
