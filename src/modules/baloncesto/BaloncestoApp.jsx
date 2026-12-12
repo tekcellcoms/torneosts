@@ -20,13 +20,23 @@ import {
   Flame,
   ShieldCheck,
   AlertTriangle,
-  Plus
+  Plus,
+  Megaphone,
+  Newspaper,
+  Sun,
+  Moon,
+  Radio,
+  ExternalLink
 } from "lucide-react";
 import AdAndPopupEngine from "../../AdAndPopupEngine";
 import { getSportMeta, getModalityLabel } from "../shared/sportsCatalog";
 import CuadroEliminatorioProyectado from "../shared/CuadroEliminatorioProyectado";
 import ProgramacionManager, { ModalEditarFechaHora } from "../shared/ProgramacionManager";
 import { ordenarPartidosDescendente, formatearEncabezadoPartido } from "../shared/schedulingEngine";
+import { generarPlacaJornadaCanvas } from "../../TournamentProModules";
+import MediosYPublicidadPanel from "../shared/MediosYPublicidadPanel";
+import ConfiguracionGeneralPanel from "../shared/ConfiguracionGeneralPanel";
+import NoticiasPanel from "../shared/NoticiasPanel";
 
 function descargarPlacaBaloncestoPNG(torneo, nombreGrupo, filasTabla) {
   const canvas = document.createElement("canvas");
@@ -143,6 +153,7 @@ export default function BaloncestoApp({
   });
   const [marcadorModal, setMarcadorModal] = useState(null);
   const [editPartidoModal, setEditPartidoModal] = useState(null);
+  const [modoSol, setModoSol] = useState(() => localStorage.getItem("torneosts_modo_sol") === "1");
   const [eventoForm, setEventoForm] = useState({ equipoId: "", jugadorId: "", tipo: "doble" });
 
   const [jugadorForm, setJugadorForm] = useState({
@@ -419,6 +430,19 @@ export default function BaloncestoApp({
       <header className="sticky top-0 z-40 bg-slate-950/90 backdrop-blur border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
           <button
+              type="button"
+              onClick={() => {
+                const next = !modoSol;
+                setModoSol(next);
+                localStorage.setItem("torneosts_modo_sol", next ? "1" : "0");
+              }}
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-bold inline-flex items-center gap-1.5"
+              title="Alternar Modo Cancha (Sol / Noche)"
+            >
+              {modoSol ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">{modoSol ? "Noche" : "Sol"}</span>
+            </button>
+            <button
             onClick={onBackToPortal}
             className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-300 hover:text-amber-400"
           >
@@ -532,7 +556,8 @@ export default function BaloncestoApp({
             { id: "anotadores", label: "Anotadores y Faltas", icon: Flame },
             { id: "equipos", label: "Equipos y Plantillas", icon: Users },
             ...(isAdmin ? [{ id: "tesoreria", label: "Tesorería", icon: DollarSign }] : []),
-            ...(isAdmin ? [{ id: "ajustes", label: "Configuración Torneo", icon: Settings }] : [])
+            { id: "noticias", label: "Divulgación y Eventos", icon: Newspaper },
+    ...(isAdmin ? [{ id: "medios", label: "Medios y Publicidad", icon: Megaphone }, { id: "ajustes", label: "Configuración Torneo", icon: Settings }] : [])
           ].map((item) => {
             const Icon = item.icon;
             return (
@@ -660,6 +685,25 @@ export default function BaloncestoApp({
             sportLabel="Partido de Baloncesto"
             venuePlaceholder="Coliseo / Cancha"
             accent="amber"
+            extraHeaderActions={
+              torneo.reglasJuego?.modulosActivos?.placasGraficasPro === true ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    generarPlacaJornadaCanvas(
+                      torneo,
+                      partidosOrdenados,
+                      teamMap,
+                      torneo.identidad?.placaConfig?.titulo || "PRÓXIMA JORNADA / RESULTADOS",
+                      torneo.slug || "baloncesto"
+                    )
+                  }
+                  className="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-xs font-black"
+                >
+                  🎨 Placa Gráfica Jornada
+                </button>
+              ) : null
+            }
             matchFactory={(base) => ({
               ...base,
               puntosLocal: null,
@@ -1066,8 +1110,43 @@ export default function BaloncestoApp({
             </div>
           )}
 
-          {tab === "ajustes" && isAdmin && (
-            <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+          {torneo.transmisionEnVivo?.activa && torneo.transmisionEnVivo?.urlTransmision && (
+          <div className="mb-4 rounded-2xl bg-red-500/10 border border-red-500/30 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-black text-red-300 inline-flex items-center gap-1.5">
+              <Radio className="w-4 h-4 animate-pulse" /> EN VIVO{torneo.transmisionEnVivo.tituloTransmision ? ` · ${torneo.transmisionEnVivo.tituloTransmision}` : ""}
+            </span>
+            <a
+              href={torneo.transmisionEnVivo.urlTransmision}
+              target="_blank"
+              rel="noreferrer"
+              className="px-3 py-1 rounded-xl bg-red-500 hover:bg-red-400 text-white font-black inline-flex items-center gap-1"
+            >
+              Ver Transmisión <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
+        )}
+
+        {tab === "noticias" && (
+          <NoticiasPanel torneo={torneo} isAdmin={isAdmin} guardarTorneo={guardarTorneo} />
+        )}
+
+        {tab === "medios" && isAdmin && (
+          <MediosYPublicidadPanel torneo={torneo} guardarTorneo={guardarTorneo} />
+        )}
+
+        {modoSol && (
+          <style>{`
+            body { background: #f8fafc !important; color: #0f172a !important; }
+            .bg-slate-950, .bg-slate-900, .bg-slate-900\\/90 { background-color: #ffffff !important; color: #0f172a !important; }
+            .border-slate-800, .border-slate-700 { border-color: #cbd5e1 !important; }
+            .text-white, .text-slate-100, .text-slate-200 { color: #0f172a !important; }
+            .text-slate-300, .text-slate-400 { color: #475569 !important; }
+          `}</style>
+        )}
+
+        {tab === "ajustes" && isAdmin && (
+            <div className="space-y-6">
+          <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
               <h3 className="font-black text-white text-sm">Reglas del Campeonato de Baloncesto</h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
@@ -1144,6 +1223,8 @@ export default function BaloncestoApp({
                 </div>
               </div>
             </div>
+          <ConfiguracionGeneralPanel torneo={torneo} guardarTorneo={guardarTorneo} />
+        </div>
           )}
         </div>
       </main>
