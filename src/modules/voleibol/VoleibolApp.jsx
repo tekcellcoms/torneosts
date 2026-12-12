@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 import { db } from "../../firebase";
 import { getSportMeta, getModalityLabel } from "../shared/sportsCatalog";
+import CuadroEliminatorioProyectado from "../shared/CuadroEliminatorioProyectado";
+import ProgramacionManager from "../shared/ProgramacionManager";
 import EquiposYPlanillasPanel from "../shared/EquiposYPlanillasPanel";
 import TesoreriaProPanel from "../shared/TesoreriaProPanel";
 import DisciplinaYJuegoLimpioPanel from "../shared/DisciplinaYJuegoLimpioPanel";
@@ -455,12 +457,38 @@ export default function VoleibolApp({ initialSlug, onBackToPortal }) {
                 </div>
               ))
             )}
+            <CuadroEliminatorioProyectado
+              torneo={torneo}
+              tablasPorGrupo={tablasPorGrupo}
+              scoreKeys={["setsLocal", "setsVisitante"]}
+              isAdmin={isAdmin}
+              onGuardarCrucesProyectados={(crucesProyectados) =>
+                guardarTorneo({
+                  ...torneo,
+                  configuracionDeportiva: {
+                    ...torneo.configuracionDeportiva,
+                    crucesProyectados
+                  }
+                })
+              }
+            />
           </div>
         )}
 
         {/* 2. FECHAS Y RESULTADOS (SET A SET) */}
         {tab === "partidos" && (
           <div className="space-y-5 text-xs">
+            <ProgramacionManager
+              torneo={torneo}
+              tablasPorGrupo={tablasPorGrupo}
+              teamMap={teamMap}
+              isAdmin={isAdmin}
+              guardarTorneo={guardarTorneo}
+              scoreKeys={["setsLocal", "setsVisitante"]}
+              sportLabel="Partido de Voleibol"
+              venuePlaceholder="Coliseo / Cancha"
+              accent="amber"
+            />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-black text-white">Programación y Marcadores Set a Set</h2>
               {partidosOrdenados.length > 0 && (
