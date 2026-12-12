@@ -33,7 +33,7 @@ import { getSportMeta, getModalityLabel } from "../shared/sportsCatalog";
 import CuadroEliminatorioProyectado from "../shared/CuadroEliminatorioProyectado";
 import ProgramacionManager, { ModalEditarFechaHora } from "../shared/ProgramacionManager";
 import { ordenarPartidosDescendente, formatearEncabezadoPartido } from "../shared/schedulingEngine";
-import { generarPlacaJornadaCanvas } from "../../TournamentProModules";
+import { generarPlacaTablaCanvas, generarPlacaJornadaCanvas } from "../../TournamentProModules";
 import MediosYPublicidadPanel from "../shared/MediosYPublicidadPanel";
 import ConfiguracionGeneralPanel from "../shared/ConfiguracionGeneralPanel";
 import NoticiasPanel from "../shared/NoticiasPanel";
@@ -607,7 +607,7 @@ export default function BaloncestoApp({
                       </div>
                       <button
                         type="button"
-                        onClick={() => descargarPlacaBaloncestoPNG(torneo, grupo, tablasPorGrupo[grupo] || [])}
+                        onClick={() => generarPlacaTablaCanvas(torneo, grupo, tablasPorGrupo[grupo] || [], torneo.slug || "baloncesto")}
                         className="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-bold inline-flex items-center gap-1.5"
                       >
                         <Download className="w-3.5 h-3.5" /> Imagen Tabla PNG
@@ -1131,7 +1131,7 @@ export default function BaloncestoApp({
         )}
 
         {tab === "medios" && isAdmin && (
-          <MediosYPublicidadPanel torneo={torneo} guardarTorneo={guardarTorneo} />
+          <MediosYPublicidadPanel torneo={torneo} guardarTorneo={guardarTorneo} partidosFiltrados={partidosOrdenados} teamMap={teamMap} slugActivo={torneo.slug || "baloncesto"} />
         )}
 
         {modoSol && (
