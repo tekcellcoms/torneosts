@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import MasterTorneosPanel from "../master/MasterTorneosPanel";
 import { arrayUnion, collection, deleteDoc, doc, increment, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { db, uploadMediaToCloudinary } from "../../firebase";
 import {
@@ -1380,145 +1381,19 @@ export default function TorneosTS({
         </div>
 
         {/* SECCIÓN 1: CONTROL MAESTRO DE TORNEOS, AUTORIZACIÓN POC Y PINS */}
-        {masterTab === "torneos" && (
-          <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="text-slate-400 border-b border-slate-800">
-                  <tr>
-                    <th className="py-2.5">Torneo / Enlace (3 letras)</th>
-                    <th className="py-2.5">Usuario / Org.</th>
-                    <th className="py-2.5">PIN Clave</th>
-                    <th className="py-2.5">Estado / Autorización PoC</th>
-                    <th className="py-2.5">Acciones (Sin restricción de inicio)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800">
-                  {todosTorneos.map((t) => {
-                    const pendiente = t.suscripcion?.estado === "pendiente_autorizacion";
-                    return (
-                      <tr key={t.slug} className={pendiente ? "bg-amber-500/5" : ""}>
-                        <td className="py-3 font-bold text-white">
-                          {t.identidad?.nombreTorneo}
-                          <span className="block text-[11px] text-emerald-400 font-mono">?torneo={t.slug}</span>
-                        </td>
-                        <td className="py-3 text-slate-300">
-                          <span className="font-mono font-bold text-white block">
-                            {t.slug === "cop" && (!t.identidad?.organizador || t.identidad?.organizador === "TorneosTS Demo") ? "Usuario: demo" : t.identidad?.celularContacto || "Sin celular"}
-                          </span>
-                          <span className="text-slate-400">{t.identidad?.organizador}</span>
-                        </td>
-                        <td className="py-3">
-                          <div className="inline-flex items-center gap-1.5 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1">
-                            <KeyRound className="w-3.5 h-3.5 text-amber-400" />
-                            <span className="font-mono font-black text-amber-300 text-sm">{t.pinAdmin || "2026"}</span>
-                            <button
-                              type="button"
-                              title="Generar nuevo PIN"
-                              onClick={() => { const np = generarPinAleatorio(); if (confirm(`¿Confirmas cambiar el PIN de "${t.identidad?.nombreTorneo}" al nuevo código ${np}?`)) handleActualizarPinRapido(t.slug, np); }}
-                              className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-                            >
-                              <Shuffle className="w-3 h-3" />
-                            </button>
-                            <button
-                              type="button"
-                              title="Editar PIN"
-                              onClick={() => {
-                                const nuevo = prompt(`Nuevo PIN para "${t.identidad?.nombreTorneo}":`, t.pinAdmin || "2026");
-                                if (nuevo && confirm(`¿Guardar el nuevo PIN "${nuevo}" para "${t.identidad?.nombreTorneo}"?`)) handleActualizarPinRapido(t.slug, nuevo);
-                              }}
-                              className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-                            >
-                              <Edit3 className="w-3 h-3" />
-                            </button>
-                          </div>
-                        </td>
-                        <td className="py-3">
-                          {pendiente ? (
-                            <button
-                              onClick={() => handleAutorizarPoc(t)}
-                              className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[11px] animate-pulse"
-                            >
-                              ✓ Autorizar PoC (30 días)
-                            </button>
-                          ) : (
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                                t.suscripcion?.estado === "suspendido"
-                                  ? "bg-red-500/15 text-red-400"
-                                  : "bg-emerald-500/15 text-emerald-400"
-                              }`}
-                            >
-                              {t.suscripcion?.modo || "activo"} · {t.suscripcion?.estado || "activo"}
-                            </span>
-                          )}
-                          <span className="block font-mono text-[11px] text-slate-400 mt-1">
-                            Equipos: {t.equipos?.length || 0} / {t.suscripcion?.maxEquiposPorTorneo || 16}
-                          </span>
-                        </td>
-                        <td className="py-3">
-                          <div className="flex flex-wrap gap-1.5">
-                            <button
-                              onClick={() => setEditTorneoMaster({ esNuevo: false, ...t })}
-                              className="px-2.5 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 font-bold hover:bg-amber-500/30 inline-flex items-center gap-1"
-                            >
-                              <Edit3 className="w-3 h-3" /> Editar Todo
-                            </button>
-                            <button
-                              onClick={() => {
-                                sessionStorage.setItem(`torneosts_auth_${t.slug}`, "true");
-                                window.open(`/?torneo=${t.slug}`, "_blank");
-                              }}
-                              className="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 font-bold hover:bg-cyan-500/30 inline-flex items-center gap-1"
-                            >
-                              <ExternalLink className="w-3 h-3" /> Abrir Panel
-                            </button>
-                            <button
-                              type="button"
-                              title="Descargar respaldo JSON de este torneo"
-                              onClick={() => handleExportarTorneoJson(t)}
-                              className="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 font-bold hover:bg-emerald-500/25"
-                            >
-                              💾 JSON
-                            </button>
-                            <label
-                              title="Restaurar este torneo desde un archivo JSON"
-                              className="px-2.5 py-1.5 rounded-lg bg-indigo-500/20 text-indigo-300 font-bold hover:bg-indigo-500/30 cursor-pointer"
-                            >
-                              ♻️ Restaurar
-                              <input
-                                type="file"
-                                accept="application/json,.json"
-                                className="hidden"
-                                onChange={(e) => {
-                                  const f = e.target.files?.[0];
-                                  if (f) handleRestaurarTorneoJson(t, f);
-                                  e.target.value = "";
-                                }}
-                              />
-                            </label>
-                            <button
-                              onClick={async () => {
-                                if (confirm(`¿Eliminar el torneo "${t.identidad?.nombreTorneo}"?`)) {
-                                  await deleteDoc(doc(db, "tournaments", t.slug));
-                                }
-                              }}
-                              className="p-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
+          {masterTab === "torneos" && (
+            <MasterTorneosPanel
+              todosTorneos={todosTorneos}
+              generarPinAleatorio={generarPinAleatorio}
+              handleActualizarPinRapido={handleActualizarPinRapido}
+              handleAutorizarPoc={handleAutorizarPoc}
+              setEditTorneoMaster={setEditTorneoMaster}
+              handleExportarTorneoJson={handleExportarTorneoJson}
+              handleRestaurarTorneoJson={handleRestaurarTorneoJson}
+            />
+          )}
 
-        {/* SECCIÓN 2: GESTIÓN DE ORGANIZADORES */}
+          {/* SECCIÓN 2: GESTIÓN DE ORGANIZADORES */}
         {masterTab === "organizadores" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <form
