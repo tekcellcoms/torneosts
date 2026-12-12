@@ -8,7 +8,6 @@ const FutbolTournamentApp = lazy(() => import("./modules/futbol/FutbolTournament
 const BaloncestoApp = lazy(() => import("./modules/baloncesto/BaloncestoApp"));
 const VoleibolApp = lazy(() => import("./modules/voleibol/VoleibolApp"));
 const RaquetaApp = lazy(() => import("./modules/raqueta/RaquetaApp"));
-const MasterProSuite = lazy(() => import("./modules/master/MasterProSuite"));
 
 export default function App() {
   const [routeState, setRouteState] = useState({
@@ -88,7 +87,6 @@ export default function App() {
   };
 
   const isInsideTournament = Boolean(routeState.torneoSlug || routeState.isMasterAdmin);
-  const [masterView, setMasterView] = useState("clasica");
 
   const renderSportModule = () => {
     const commonProps = {
@@ -98,16 +96,6 @@ export default function App() {
       onBackToPortal: () => navigateTo(""),
       onNavigateVista: (vista) => navigateTo(vista === "inicio" ? "" : `?vista=${vista}`)
     };
-
-    if (routeState.isMasterAdmin && masterView === "pro") {
-      return (
-        <MasterProSuite
-          onOpenTournament={(slug) => navigateTo(`?torneo=${slug}`)}
-          onBackToPortal={() => navigateTo("")}
-          onSwitchClassic={() => setMasterView("clasica")}
-        />
-      );
-    }
 
     if (resolviendoDeporte) {
       return (
@@ -137,40 +125,6 @@ export default function App() {
         currentPage={isInsideTournament ? "torneo" : "portada"}
         torneoSlug={routeState.torneoSlug}
       />
-
-      {routeState.isMasterAdmin && (
-        <div className="bg-slate-900 border-b border-emerald-500/30 px-4 py-2 sticky top-0 z-50">
-          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-black text-emerald-400 tracking-wide">
-              👑 MODO MASTER ADMIN · TORNEO.LIVE
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setMasterView("clasica")}
-                className={`px-3 py-1 rounded-lg font-bold transition ${
-                  masterView === "clasica"
-                    ? "bg-emerald-500 text-slate-950 font-black"
-                    : "bg-slate-800 text-slate-300 hover:bg-slate-700"
-                }`}
-              >
-                Consola Clásica
-              </button>
-              <button
-                type="button"
-                onClick={() => setMasterView("pro")}
-                className={`px-3 py-1 rounded-lg font-bold transition ${
-                  masterView === "pro"
-                    ? "bg-cyan-400 text-slate-950 font-black"
-                    : "bg-slate-800 text-slate-300 hover:bg-slate-700"
-                }`}
-              >
-                🚀 Suite Multi-Deporte Pro
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {isInsideTournament ? (
         <Suspense
