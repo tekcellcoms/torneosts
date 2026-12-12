@@ -477,31 +477,41 @@ export async function generarPlacaTablaCanvas(torneo, grupo, filas = [], slugAct
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
+  const deportePlaca = String(torneo?.deporte || torneo?.identidad?.deporte || "futbol").toLowerCase();
+  const etqPlaca =
+    deportePlaca === "baloncesto"
+      ? { equipo: "EQUIPO", f: "PF", c: "PC", d: "DP" }
+      : deportePlaca === "voleibol"
+      ? { equipo: "EQUIPO", f: "SF", c: "SC", d: "DS" }
+      : deportePlaca === "raqueta"
+      ? { equipo: "JUGADOR / PAREJA", f: "SG", c: "SP", d: "DS" }
+      : { equipo: "EQUIPO", f: "GF", c: "GC", d: "DG" };
+
   const cols = usaPenales
     ? [
         { label: "#", x: 74, align: "center" },
-        { label: "EQUIPO", x: 108, align: "left" },
+        { label: etqPlaca.equipo, x: 108, align: "left" },
         { label: "PJ", x: 455, align: "center" },
         { label: "PG", x: 508, align: "center" },
         { label: "PE", x: 561, align: "center" },
         { label: "PGP", x: 616, align: "center" },
         { label: "PPP", x: 672, align: "center" },
         { label: "PP", x: 726, align: "center" },
-        { label: "GF", x: 780, align: "center" },
-        { label: "GC", x: 834, align: "center" },
-        { label: "DG", x: 894, align: "center" },
+        { label: etqPlaca.f, x: 780, align: "center" },
+        { label: etqPlaca.c, x: 834, align: "center" },
+        { label: etqPlaca.d, x: 894, align: "center" },
         { label: "PTS", x: 968, align: "center" }
       ]
     : [
         { label: "#", x: 76, align: "center" },
-        { label: "EQUIPO", x: 114, align: "left" },
+        { label: etqPlaca.equipo, x: 114, align: "left" },
         { label: "PJ", x: 525, align: "center" },
         { label: "PG", x: 585, align: "center" },
         { label: "PE", x: 645, align: "center" },
         { label: "PP", x: 705, align: "center" },
-        { label: "GF", x: 765, align: "center" },
-        { label: "GC", x: 825, align: "center" },
-        { label: "DG", x: 890, align: "center" },
+        { label: etqPlaca.f, x: 765, align: "center" },
+        { label: etqPlaca.c, x: 825, align: "center" },
+        { label: etqPlaca.d, x: 890, align: "center" },
         { label: "PTS", x: 968, align: "center" }
       ];
 
@@ -546,9 +556,9 @@ export async function generarPlacaTablaCanvas(torneo, grupo, filas = [], slugAct
     const pgp = Number(eq.pgp ?? eq.penalesGanados ?? 0);
     const ppp = Number(eq.ppp ?? eq.penalesPerdidos ?? 0);
     const pp = Number(eq.pp ?? 0);
-    const gf = Number(eq.gf ?? 0);
-    const gc = Number(eq.gc ?? 0);
-    const dg = Number(eq.dg ?? gf - gc);
+    const gf = Number(eq.gf ?? eq.pf ?? eq.sf ?? eq.sg ?? 0);
+    const gc = Number(eq.gc ?? eq.pc ?? eq.sc ?? eq.sp ?? 0);
+    const dg = Number(eq.dg ?? eq.dp ?? eq.ds ?? gf - gc);
     const pts = Number(eq.pts ?? 0);
 
     ctx.textAlign = "center";
@@ -940,7 +950,9 @@ export const renderizarPlacaJornadaDataUrl = async (
       ctx.fillRect(72, y + 38, width - 144, 1);
 
       const jugado = p.estado === "jugado";
-      const centro = jugado ? `${p.golesLocal ?? 0}  -  ${p.golesVisitante ?? 0}` : "VS";
+      const scoreL = p.golesLocal ?? p.puntosLocal ?? p.setsLocal ?? 0;
+    const scoreV = p.golesVisitante ?? p.puntosVisitante ?? p.setsVisitante ?? 0;
+    const centro = jugado ? `${scoreL}  -  ${scoreV}` : "VS";
       const eqL = teamMap[p.localId];
       const eqV = teamMap[p.visitanteId];
       const maxAnchoEq = mostrarEscudos ? 305 : 355;
