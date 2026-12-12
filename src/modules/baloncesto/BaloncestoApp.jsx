@@ -37,6 +37,7 @@ import { generarPlacaTablaCanvas, generarPlacaJornadaCanvas } from "../../Tourna
 import MediosYPublicidadPanel from "../shared/MediosYPublicidadPanel";
 import ConfiguracionGeneralPanel from "../shared/ConfiguracionGeneralPanel";
 import NoticiasPanel from "../shared/NoticiasPanel";
+import EquiposYPlanillasPanel from "../shared/EquiposYPlanillasPanel";
 
 function descargarPlacaBaloncestoPNG(torneo, nombreGrupo, filasTabla) {
   const canvas = document.createElement("canvas");
@@ -866,220 +867,15 @@ export default function BaloncestoApp({
           )}
 
           {tab === "equipos" && (
-            <div className="space-y-6">
-              {isAdmin && (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!nuevoEquipo.nombre.trim()) return;
-                    const maxEq = torneo.suscripcion?.maxEquiposPorTorneo || 16;
-                    if ((torneo.equipos || []).length >= maxEq) {
-                      alert(`Alcanzaste el límite de ${maxEq} equipos de tu plan.`);
-                      return;
-                    }
-                    const creado = {
-                      id: `eqb_${Date.now()}`,
-                      nombre: nuevoEquipo.nombre.trim(),
-                      grupo: nuevoEquipo.grupo,
-                      delegado: nuevoEquipo.delegado.trim(),
-                      telefono: nuevoEquipo.telefono.trim(),
-                      escudoUrl: "",
-                      abonoInscripcion: 0,
-                      deudaPendiente: 0,
-                      jugadores: []
-                    };
-                    guardarTorneo({ ...torneo, equipos: [...(torneo.equipos || []), creado] });
-                    setNuevoEquipo({ nombre: "", grupo: "General", delegado: "", telefono: "" });
-                  }}
-                  className="rounded-2xl bg-slate-900 border border-slate-800 p-4 grid grid-cols-1 sm:grid-cols-5 gap-2"
-                >
-                  <input
-                    type="text"
-                    required
-                    placeholder="Nombre del quinteto / club"
-                    value={nuevoEquipo.nombre}
-                    onChange={(e) => setNuevoEquipo({ ...nuevoEquipo, nombre: e.target.value })}
-                    className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white sm:col-span-2"
-                  />
-                  <select
-                    value={nuevoEquipo.grupo}
-                    onChange={(e) => setNuevoEquipo({ ...nuevoEquipo, grupo: e.target.value })}
-                    className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                  >
-                    <option value="General">Tabla General</option>
-                    <option value="A">Grupo A</option>
-                    <option value="B">Grupo B</option>
-                  </select>
-                  <input
-                    type="text"
-                    placeholder="Capitán / Delegado"
-                    value={nuevoEquipo.delegado}
-                    onChange={(e) => setNuevoEquipo({ ...nuevoEquipo, delegado: e.target.value })}
-                    className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                  />
-                  <button type="submit" className="py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs">
-                    + Inscribir Equipo
-                  </button>
-                </form>
-              )}
+          <EquiposYPlanillasPanel
+            torneo={torneo}
+            isAdmin={isAdmin}
+            guardarTorneo={guardarTorneo}
+            slugActivo={torneo.slug || "baloncesto"}
+          />
+        )}
 
-              {(isAdmin || initialEquipoId) && (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const eqId = jugadorForm.equipoId || initialEquipoId;
-                    if (!eqId || !jugadorForm.nombre || !jugadorForm.documento) {
-                      alert("Selecciona equipo, nombre completo y documento.");
-                      return;
-                    }
-                    const nuevosEquipos = (torneo.equipos || []).map((eq) => {
-                      if (eq.id !== eqId) return eq;
-                      return {
-                        ...eq,
-                        jugadores: [
-                          ...(eq.jugadores || []),
-                          {
-                            id: `jb_${Date.now()}`,
-                            nombre: jugadorForm.nombre.trim(),
-                            documento: jugadorForm.documento.trim(),
-                            eps: jugadorForm.eps.trim() || "Activa",
-                            celular: jugadorForm.celular.trim(),
-                            dorsal: jugadorForm.dorsal || "7"
-                          }
-                        ]
-                      };
-                    });
-                    guardarTorneo({ ...torneo, equipos: nuevosEquipos });
-                    setJugadorForm({ ...jugadorForm, nombre: "", documento: "", eps: "", celular: "", dorsal: "" });
-                  }}
-                  className="rounded-2xl bg-slate-900 border border-amber-500/30 p-4 space-y-3"
-                >
-                  <h3 className="text-xs font-black uppercase text-amber-400">
-                    + Inscribir Jugador en Plantilla de Baloncesto
-                  </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                    <select
-                      value={jugadorForm.equipoId}
-                      onChange={(e) => setJugadorForm({ ...jugadorForm, equipoId: e.target.value })}
-                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                    >
-                      <option value="">Equipo...</option>
-                      {(torneo.equipos || []).map((eq) => (
-                        <option key={eq.id} value={eq.id}>
-                          {eq.nombre}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Nombre completo *"
-                      value={jugadorForm.nombre}
-                      onChange={(e) => setJugadorForm({ ...jugadorForm, nombre: e.target.value })}
-                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                    />
-                    <input
-                      type="text"
-                      required
-                      placeholder="Documento *"
-                      value={jugadorForm.documento}
-                      onChange={(e) => setJugadorForm({ ...jugadorForm, documento: e.target.value })}
-                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Dorsal (ej. 23)"
-                      value={jugadorForm.dorsal}
-                      onChange={(e) => setJugadorForm({ ...jugadorForm, dorsal: e.target.value })}
-                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                    />
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <input
-                      type="text"
-                      placeholder="EPS (opcional)"
-                      value={jugadorForm.eps}
-                      onChange={(e) => setJugadorForm({ ...jugadorForm, eps: e.target.value })}
-                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                    />
-                    <input
-                      type="tel"
-                      placeholder="Celular contacto"
-                      value={jugadorForm.celular}
-                      onChange={(e) => setJugadorForm({ ...jugadorForm, celular: e.target.value })}
-                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                    />
-                    <button type="submit" className="py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs">
-                      Guardar Jugador
-                    </button>
-                  </div>
-                </form>
-              )}
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {(torneo.equipos || []).map((eq) => (
-                  <div key={eq.id} className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        {eq.escudoUrl && (
-                          <img src={eq.escudoUrl} alt={eq.nombre} className="w-10 h-10 rounded-xl object-cover" />
-                        )}
-                        <div>
-                          <h4 className="font-extrabold text-white text-sm">{eq.nombre}</h4>
-                          <p className="text-[11px] text-slate-400">
-                            Delegado: {eq.delegado || "Por definir"} · {(eq.jugadores || []).length} jugadores
-                          </p>
-                        </div>
-                      </div>
-                      {isAdmin && (
-                        <label className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
-                          Escudo
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={async (e) => {
-                              if (!e.target.files?.[0]) return;
-                              setUploading(true);
-                              try {
-                                const url = await uploadMediaToCloudinary(
-                                  e.target.files[0],
-                                  `torneosts/${initialSlug}/escudos`,
-                                  "escudo"
-                                );
-                                guardarTorneo({
-                                  ...torneo,
-                                  equipos: torneo.equipos.map((x) => (x.id === eq.id ? { ...x, escudoUrl: url } : x))
-                                });
-                              } finally {
-                                setUploading(false);
-                              }
-                            }}
-                          />
-                        </label>
-                      )}
-                    </div>
-                    {(eq.jugadores || []).length > 0 && (
-                      <div className="mt-3 pt-3 border-t border-slate-800 space-y-1">
-                        {eq.jugadores.map((jug) => (
-                          <div key={jug.id} className="flex items-center justify-between text-xs text-slate-300">
-                            <span>
-                              #{jug.dorsal} {jug.nombre}
-                            </span>
-                            <span className="text-[11px] text-amber-400 font-mono">
-                              {estadisticasJugadores.mapa[jug.id]?.puntos || 0} pts
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {tab === "tesoreria" && isAdmin && (
+        {tab === "tesoreria" && isAdmin && (
             <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
               <h3 className="font-black text-white text-base">Control de Inscripciones · Baloncesto</h3>
               {(torneo.equipos || []).map((eq) => (
