@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { Megaphone, Radio, Share2, Upload, Trash2, Palette, ExternalLink } from "lucide-react";
+import { Megaphone, Radio, Share2, Upload, Trash2, ExternalLink } from "lucide-react";
 import { uploadMediaToCloudinary } from "../../firebase";
+import { EstudioPlacaGraficaPro } from "../../TournamentProModules";
 
 const REDES_DEF = [
   { key: "instagram", label: "Instagram", placeholder: "https://instagram.com/tu_torneo" },
@@ -9,7 +10,13 @@ const REDES_DEF = [
   { key: "youtube", label: "YouTube", placeholder: "https://youtube.com/@tu_torneo" }
 ];
 
-export default function MediosYPublicidadPanel({ torneo, guardarTorneo }) {
+export default function MediosYPublicidadPanel({
+  torneo,
+  guardarTorneo,
+  partidosFiltrados = [],
+  teamMap = {},
+  slugActivo = ""
+}) {
   const [nombrePat, setNombrePat] = useState("");
   const [urlPat, setUrlPat] = useState("");
   const [subiendoPat, setSubiendoPat] = useState(false);
@@ -21,13 +28,6 @@ export default function MediosYPublicidadPanel({ torneo, guardarTorneo }) {
     mods.publicidadPropia === true || mods.publicidadPropiaHabilitada === true;
   const tienePlacasPro = mods.placasGraficasPro === true;
 
-  const placaCfg = torneo.identidad?.placaConfig || {
-    titulo: "PRÓXIMA JORNADA / RESULTADOS",
-    subtitulo: torneo.identidad?.nombre || "",
-    colorAcento: "#10b981",
-    mostrarPatrocinadores: true
-  };
-
   const patrocinadores = torneo.identidad?.patrocinadores || [];
   const transmision = torneo.transmisionEnVivo || {
     activa: false,
@@ -36,16 +36,6 @@ export default function MediosYPublicidadPanel({ torneo, guardarTorneo }) {
     tituloTransmision: ""
   };
   const redes = torneo.identidad?.redesSociales || {};
-
-  const actualizarPlaca = (patch) => {
-    guardarTorneo({
-      ...torneo,
-      identidad: {
-        ...torneo.identidad,
-        placaConfig: { ...placaCfg, ...patch }
-      }
-    });
-  };
 
   const handleSubirPatrocinador = async (e) => {
     const file = e.target.files?.[0];
@@ -90,66 +80,20 @@ export default function MediosYPublicidadPanel({ torneo, guardarTorneo }) {
 
   return (
     <div className="space-y-6 text-xs">
-      {/* 1. ESTUDIO PERSONALIZADOR DE PLACA GRÁFICA PRO */}
-      <div className="rounded-2xl bg-slate-900 border border-cyan-500/30 p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-black text-white flex items-center gap-2">
-              <Palette className="w-4 h-4 text-cyan-400" /> Estudio Personalizador de Placa Gráfica Pro
-            </h3>
-            <p className="text-[11px] text-slate-400">
-              Define el estilo visual de las placas PNG de Tablas y Próxima Jornada listas para estados de WhatsApp e Instagram.
-            </p>
+      {/* 1. ESTUDIO PERSONALIZADOR DE PLACA GRÁFICA PRO COMPLETO (MULTI-DEPORTE) */}
+      <div className="space-y-2">
+        {!tienePlacasPro && (
+          <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-4 py-2 text-[11px] text-amber-300 font-bold">
+            ℹ️ El add-on "Placas Gráficas Pro" aparece desactivado en tu plan. Puedes previsualizar y configurar tu estudio aquí; actívalo desde Consola Master para habilitar la descarga directa en Jornadas.
           </div>
-          {!tienePlacasPro && (
-            <span className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-bold">
-              Add-on Placas Pro inactivo en tu plan
-            </span>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label className="block text-slate-400 mb-1">Título Principal de Placa</label>
-            <input
-              type="text"
-              value={placaCfg.titulo || ""}
-              onChange={(e) => actualizarPlaca({ titulo: e.target.value })}
-              placeholder="PRÓXIMA JORNADA / RESULTADOS"
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
-            />
-          </div>
-          <div>
-            <label className="block text-slate-400 mb-1">Subtítulo / Eslogan</label>
-            <input
-              type="text"
-              value={placaCfg.subtitulo || ""}
-              onChange={(e) => actualizarPlaca({ subtitulo: e.target.value })}
-              placeholder="Edición 2026"
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
-            />
-          </div>
-          <div className="flex items-end gap-3">
-            <div className="flex-1">
-              <label className="block text-slate-400 mb-1">Color Acento</label>
-              <input
-                type="color"
-                value={placaCfg.colorAcento || "#10b981"}
-                onChange={(e) => actualizarPlaca({ colorAcento: e.target.value })}
-                className="w-full h-9 rounded-xl bg-slate-950 border border-slate-800 p-1 cursor-pointer"
-              />
-            </div>
-            <label className="flex items-center gap-2 pb-2 text-slate-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={placaCfg.mostrarPatrocinadores !== false}
-                onChange={(e) => actualizarPlaca({ mostrarPatrocinadores: e.target.checked })}
-                className="accent-emerald-500"
-              />
-              Incluir sponsors
-            </label>
-          </div>
-        </div>
+        )}
+        <EstudioPlacaGraficaPro
+          torneo={torneo}
+          partidosFiltrados={partidosFiltrados}
+          teamMap={teamMap}
+          slugActivo={slugActivo || torneo.slug || "torneo"}
+          guardarTorneo={guardarTorneo}
+        />
       </div>
 
       {/* 2. PUBLICIDAD PROPIA Y PATROCINADORES DEL TORNEO */}
@@ -160,7 +104,7 @@ export default function MediosYPublicidadPanel({ torneo, guardarTorneo }) {
               <Megaphone className="w-4 h-4 text-emerald-400" /> Publicidad Propia y Patrocinadores del Torneo
             </h3>
             <p className="text-[11px] text-slate-400">
-              Sube los logos o banners de tus patrocinadores (PNG/JPG/WebP). Se mostrarán en el banner interno y placas del campeonato.
+              Sube los logos o banners de tus patrocinadores (PNG/JPG/WebP). Se mostrarán en el banner interno y en las placas del campeonato.
             </p>
           </div>
           {!tienePublicidadPropia && (
