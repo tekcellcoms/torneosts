@@ -26,7 +26,8 @@ import {
   Sun,
   Moon,
   Radio,
-  ExternalLink
+  ExternalLink,
+  ShieldAlert
 } from "lucide-react";
 import AdAndPopupEngine from "../../AdAndPopupEngine";
 import { getSportMeta, getModalityLabel } from "../shared/sportsCatalog";
@@ -38,6 +39,8 @@ import MediosYPublicidadPanel from "../shared/MediosYPublicidadPanel";
 import ConfiguracionGeneralPanel from "../shared/ConfiguracionGeneralPanel";
 import NoticiasPanel from "../shared/NoticiasPanel";
 import EquiposYPlanillasPanel from "../shared/EquiposYPlanillasPanel";
+import TesoreriaProPanel from "../shared/TesoreriaProPanel";
+import DisciplinaYJuegoLimpioPanel from "../shared/DisciplinaYJuegoLimpioPanel";
 
 function descargarPlacaBaloncestoPNG(torneo, nombreGrupo, filasTabla) {
   const canvas = document.createElement("canvas");
@@ -557,7 +560,8 @@ export default function BaloncestoApp({
             { id: "anotadores", label: "Anotadores y Faltas", icon: Flame },
             { id: "equipos", label: "Equipos y Plantillas", icon: Users },
             ...(isAdmin ? [{ id: "tesoreria", label: "Tesorería", icon: DollarSign }] : []),
-            { id: "noticias", label: "Divulgación y Eventos", icon: Newspaper },
+            { id: "disciplina", label: "Juego Limpio", icon: ShieldAlert },
+    { id: "noticias", label: "Divulgación y Eventos", icon: Newspaper },
     ...(isAdmin ? [{ id: "medios", label: "Medios y Publicidad", icon: Megaphone }, { id: "ajustes", label: "Configuración Torneo", icon: Settings }] : [])
           ].map((item) => {
             const Icon = item.icon;
@@ -876,37 +880,14 @@ export default function BaloncestoApp({
         )}
 
         {tab === "tesoreria" && isAdmin && (
-            <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
-              <h3 className="font-black text-white text-base">Control de Inscripciones · Baloncesto</h3>
-              {(torneo.equipos || []).map((eq) => (
-                <div key={eq.id} className="flex flex-wrap items-center justify-between py-2 border-b border-slate-800 text-xs gap-2">
-                  <span className="font-bold text-white">{eq.nombre}</span>
-                  <div className="flex items-center gap-3">
-                    <span className="text-emerald-400">Abonado: ${(eq.abonoInscripcion || 0).toLocaleString()}</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const abono = Number(prompt(`Abono total acumulado para ${eq.nombre}:`, eq.abonoInscripcion || 0));
-                        if (!Number.isNaN(abono)) {
-                          guardarTorneo({
-                            ...torneo,
-                            equipos: torneo.equipos.map((x) =>
-                              x.id === eq.id ? { ...x, abonoInscripcion: abono } : x
-                            )
-                          });
-                        }
-                      }}
-                      className="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700"
-                    >
-                      Actualizar Abono
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          <TesoreriaProPanel torneo={torneo} guardarTorneo={guardarTorneo} />
+        )}
 
-          {torneo.transmisionEnVivo?.activa && torneo.transmisionEnVivo?.urlTransmision && (
+        {tab === "disciplina" && (
+          <DisciplinaYJuegoLimpioPanel torneo={torneo} isAdmin={isAdmin} guardarTorneo={guardarTorneo} />
+        )}
+
+        {torneo.transmisionEnVivo?.activa && torneo.transmisionEnVivo?.urlTransmision && (
           <div className="mb-4 rounded-2xl bg-red-500/10 border border-red-500/30 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-black text-red-300 inline-flex items-center gap-1.5">
               <Radio className="w-4 h-4 animate-pulse" /> EN VIVO{torneo.transmisionEnVivo.tituloTransmision ? ` · ${torneo.transmisionEnVivo.tituloTransmision}` : ""}
