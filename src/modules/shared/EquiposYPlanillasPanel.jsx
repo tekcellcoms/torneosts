@@ -23,6 +23,12 @@ import {
   generarPlanillaCarnesQRCanvas
 } from "../../TournamentProModules";
 
+const LISTA_EPS = Array.isArray(EPS_COLOMBIA)
+  ? EPS_COLOMBIA
+  : Object.values(EPS_COLOMBIA || {})
+      .flatMap((v) => (Array.isArray(v) ? v : [v]))
+      .filter((v) => typeof v === "string" && v.trim() !== "");
+
 export default function EquiposYPlanillasPanel({
   torneo,
   isAdmin = false,
@@ -68,7 +74,7 @@ export default function EquiposYPlanillasPanel({
     tipoDocumento: "CC",
     documento: "",
     dorsal: "",
-    eps: EPS_COLOMBIA[0] || "Sura EPS",
+    eps: LISTA_EPS[0] || "Sura EPS",
     posicion: ""
   });
   const [errorJug, setErrorJug] = useState("");
@@ -191,7 +197,7 @@ export default function EquiposYPlanillasPanel({
       tipoDocumento: "CC",
       documento: "",
       dorsal: "",
-      eps: EPS_COLOMBIA[0] || "Sura EPS",
+      eps: LISTA_EPS[0] || "Sura EPS",
       posicion: ""
     });
   };
@@ -478,7 +484,7 @@ export default function EquiposYPlanillasPanel({
                       onChange={(e) => setNuevoJug({ ...nuevoJug, eps: e.target.value })}
                       className="px-2 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
                     >
-                      {EPS_COLOMBIA.map((eps) => (
+                      {LISTA_EPS.map((eps) => (
                         <option key={eps} value={eps}>{eps}</option>
                       ))}
                     </select>
