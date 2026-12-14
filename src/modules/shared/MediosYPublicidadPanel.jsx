@@ -102,7 +102,6 @@ export default function MediosYPublicidadPanel({
 
       {/* 2. PUBLICIDAD PROPIA Y PATROCINADORES DEL TORNEO */}
       {tienePublicidadPropia && (
-      {tienePublicidadPropia && (
       <div className="rounded-2xl bg-slate-900 border border-emerald-500/30 p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -189,8 +188,6 @@ export default function MediosYPublicidadPanel({
           <p className="text-slate-500 italic">Aún no has cargado patrocinadores propios en este torneo.</p>
         )}
       </div>
-      )}
-
       )}
 
       {/* 3. TRANSMISIÓN EN VIVO */}
