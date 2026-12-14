@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from "react";
-import { Trophy, Settings, Save, X, Plus, Trash2, RotateCcw } from "lucide-react";
+import { Trophy, Settings, Save, X, Plus, Trash2, RotateCcw, Zap } from "lucide-react";
 
 export default function CuadroEliminatorioProyectado({
   torneo,
   tablasPorGrupo = {},
   scoreKeys = ["golesLocal", "golesVisitante"],
   isAdmin = false,
-  onGuardarCrucesProyectados = null
+  onGuardarCrucesProyectados = null,
+  onGenerarPartidosEliminatorios = null
 }) {
   const [editandoCruces, setEditandoCruces] = useState(false);
   const [borradorCruces, setBorradorCruces] = useState({});
@@ -444,6 +445,118 @@ export default function CuadroEliminatorioProyectado({
     setEditandoCruces(false);
   };
 
+  const siguienteRondaGenerable = useMemo(() => {
+    if (!isAdmin || !onGenerarPartidosEliminatorios || editandoCruces) return null;
+
+    if (!hayPartidosReales) {
+      const col0 = columnas[0];
+      if (!col0 || col0.esReal) return null;
+      const validos = (col0.partidos || []).filter((p) => p.localId && p.visitanteId && p.localId !== p.visitanteId);
+      if (validos.length === 0) return null;
+      const tituloLimpio = (col0.titulo || "Fase Final").replace(/^[^\wÁÉÍÓÚÑáéíóúñ]+/, "").trim();
+      return {
+        tituloRonda: tituloLimpio,
+        cruces: validos.map((p, idx) => ({
+          llaveNum: idx + 1,
+          localId: p.localId,
+          visitanteId: p.visitanteId
+        }))
+      };
+    }
+
+    // Si ya hay partidos reales, revisar si la última ronda real ya tiene ganadores definidos y falta la siguiente ronda
+    let lastRealIdx = -1;
+    columnas.forEach((c, i) => {
+      if (c.esReal) lastRealIdx = i;
+    });
+    if (lastRealIdx === -1) return null;
+    const colReal = columnas[lastRealIdx];
+    const colSig = columnas[lastRealIdx + 1];
+    if (!colSig || colSig.esReal) return null;
+
+    const validosSig = (colSig.partidos || []).filter((p) => p.localId && p.visitanteId && p.localId !== p.visitanteId);
+    if (validosSig.length === 0) return null;
+
+    const tituloSigLimpio = (colSig.titulo || "Siguiente Ronda").replace(/^[^\wÁÉÍÓÚÑáéíóúñ]+/, "").trim();
+    return {
+      tituloRonda: tituloSigLimpio,
+      cruces: validosSig.map((p, idx) => ({
+        llaveNum: idx + 1,
+        localId: p.localId,
+        visitanteId: p.visitanteId
+      }))
+    };
+  }, [isAdmin, onGenerarPartidosEliminatorios, editandoCruces, hayPartidosReales, columnas]);
+
+  const handleGenerarLlavesEnProgramacion = () => {
+    if (!siguienteRondaGenerable || !onGenerarPartidosEliminatorios) return;
+    const { tituloRonda, cruces } = siguienteRondaGenerable;
+    const fTorneo = String(torneo?.configuracionDeportiva?.fasesTorneo || "");
+    const esIdaVuelta =
+      fTorneo.includes("ida_vuelta") ||
+      fasesCfg.some((f) => f.tipo === "llaves_ida_vuelta" && (f.nombre || "").toLowerCase() === tituloRonda.toLowerCase());
+
+    const totalPartidosCrear = esIdaVuelta ? cruces.length * 2 : cruces.length;
+    const resumen = cruces
+      .map((c) => • Llave :  vs )
+      .join("\n");
+
+    const ok = window.confirm(
+      ⚡ GENERAR  EN PROGRAMACIÓN\n\n +
+      Se crearán  partido(s):\n\n +
+      ${resumen}\n\n¿Confirmas crear estas llaves ahora en Fechas y Resultados?
+    );
+    if (!ok) return;
+
+    const sedeDefecto = torneo?.sedes?.[0]?.nombre || "Cancha Principal";
+    const nuevosPartidos = [];
+    const baseTs = Date.now();
+
+    cruces.forEach((c, idx) => {
+      if (esIdaVuelta) {
+        nuevosPartidos.push({
+          id: elim___ida,
+          grupo: "Eliminatoria",
+          ronda: ${tituloRonda} (Ida),
+          jornada: ${tituloRonda} · Ida,
+          localId: c.localId,
+          visitanteId: c.visitanteId,
+          fecha: "",
+          hora: "",
+          sede: sedeDefecto,
+          estado: "pendiente"
+        });
+        nuevosPartidos.push({
+          id: elim___vta,
+          grupo: "Eliminatoria",
+          ronda: ${tituloRonda} (Vuelta),
+          jornada: ${tituloRonda} · Vuelta,
+          localId: c.visitanteId,
+          visitanteId: c.localId,
+          fecha: "",
+          hora: "",
+          sede: sedeDefecto,
+          estado: "pendiente"
+        });
+      } else {
+        nuevosPartidos.push({
+          id: elim__,
+          grupo: "Eliminatoria",
+          ronda: tituloRonda,
+          jornada: tituloRonda,
+          localId: c.localId,
+          visitanteId: c.visitanteId,
+          fecha: "",
+          hora: "",
+          sede: sedeDefecto,
+          estado: "pendiente"
+        });
+      }
+    });
+
+    onGenerarPartidosEliminatorios(nuevosPartidos, tituloRonda);
+  };
+
   const partidoFinal = columnas[columnas.length - 1]?.partidos?.[0];
   const campeon = obtenerGanador(partidoFinal);
 
@@ -470,6 +583,16 @@ export default function CuadroEliminatorioProyectado({
             <div className="px-3.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-black">
               🏆 CAMPEÓN: {campeon.nombre}
             </div>
+          )}
+
+          {siguienteRondaGenerable && (
+            <button
+              type="button"
+              onClick={handleGenerarLlavesEnProgramacion}
+              className="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black inline-flex items-center gap-1.5 shadow transition"
+            >
+              <Zap className="w-3.5 h-3.5" /> Generar {siguienteRondaGenerable.tituloRonda} ({siguienteRondaGenerable.cruces.length} llaves)
+            </button>
           )}
 
           {isAdmin && onGuardarCrucesProyectados && !editandoCruces && (

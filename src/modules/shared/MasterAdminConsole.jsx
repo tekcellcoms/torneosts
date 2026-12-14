@@ -298,23 +298,37 @@ export default function MasterAdminConsole({ onBackToPortal }) {
           modalidadFutbol: "banquitas",
           categoria: "unica",
           rama: "Masculino",
-          numeroEquiposObjetivo: 20,
-          numeroGrupos: 2,
-          fasesTorneo: "grupos_y_llaves_ida_vuelta",
-          maxJugadoresPorEquipo: 12,
-          permitirExcepcionesEdad: false,
-          cantidadExcepcionesEdad: 2,
-          edadMinimaExcepcion: 38
-        },
-        reglasJuego: DEMO_TOURNAMENT_DATA.reglasJuego,
-        suscripcion: {
-          modo: "plan_pago",
-          estado: "activo",
-          fechaInicio: new Date().toISOString(),
-          fechaVencimiento: new Date(Date.now() + 365 * 86400000).toISOString(),
-          diasPruebaTotal: 30,
-          maxEquiposPorTorneo: 32
-        },
+          numeroEquiposObjetivo: 16,
+        numeroGrupos: 2,
+        fasesTorneo: "grupos_y_llaves_ida_vuelta",
+        maxJugadoresPorEquipo: 12,
+        permitirExcepcionesEdad: false,
+        cantidadExcepcionesEdad: 2,
+        edadMinimaExcepcion: 38
+      },
+      reglasJuego: {
+        ...(DEMO_TOURNAMENT_DATA.reglasJuego || {}),
+        modulosActivos: {
+          tesoreria: false,
+          juegoLimpio: false,
+          carneDigitalQR: false,
+          estadisticasPro: false,
+          publicidadPropia: false,
+          planilleroCancha: false,
+          placasGraficasPro: false
+        }
+      },
+      suscripcion: {
+        plan: "esencial",
+        planNombre: "Plan Esencial",
+        modo: "plan_pago",
+        estado: "activo",
+        fechaInicio: new Date().toISOString(),
+        fechaVencimiento: new Date(Date.now() + 365 * 86400000).toISOString(),
+        diasPruebaTotal: 30,
+        limiteEquipos: 16,
+        maxEquiposPorTorneo: 16
+      },
         transmisionEnVivo: { activa: false, plataforma: "youtube", urlTransmision: "", tituloTransmision: "" },
         comunicados: [],
         movimientosTesoreria: [],
@@ -631,7 +645,6 @@ export default function MasterAdminConsole({ onBackToPortal }) {
         enlaceUrl: adForm.urlDestino || "",
         imagenUrl: adForm.imagenUrl || "",
         ubicacion: adForm.formato || "banner_horizontal",
-          modoVisual: adForm.modoVisual || "carrusel",
           modoVisual: adForm.modoVisual || "carrusel",
         activo: true,
         creadoEn: new Date().toISOString()
@@ -2271,7 +2284,7 @@ export default function MasterAdminConsole({ onBackToPortal }) {
         {editTorneoMaster && (
           <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
             <form
-              onSubmit={handleGuardarTorneoMaster}
+              onSubmit={handleGuardarTorneoMaster} onKeyDown={(e) => { if (e.key === "Enter" && e.target?.tagName === "INPUT") e.preventDefault(); }}
               className="w-full max-w-4xl bg-slate-900 border border-slate-700 rounded-3xl p-6 space-y-5 text-xs my-8 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -2902,7 +2915,7 @@ export default function MasterAdminConsole({ onBackToPortal }) {
                   Cancelar
                 </button>
                 <button type="submit" className="px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black">
-                  Guardar Todo en Tiempo Real
+                  {editTorneoMaster.esNuevo ? "Guardar y Crear Torneo" : "Guardar Todo en Tiempo Real"}
                 </button>
               </div>
             </form>
