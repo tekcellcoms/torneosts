@@ -1532,8 +1532,6 @@ export default function LandingPortal({
                 </div>
                   </div>
                 </div>
-              </div>
-            </div>
           </section>
 
           <section id="torneos" className="max-w-7xl mx-auto w-full px-4 py-12 flex-1">
