@@ -1225,6 +1225,7 @@ export default function TorneosTS({
         enlaceUrl: adForm.urlDestino || "",
         imagenUrl: adForm.imagenUrl || "",
         ubicacion: adForm.formato || "banner_horizontal",
+          modoVisual: adForm.modoVisual || "carrusel",
         activo: true,
         creadoEn: new Date().toISOString()
       },
@@ -1677,7 +1678,7 @@ export default function TorneosTS({
               <div className="grid grid-cols-2 gap-2">
                 <select
                   value={adForm.formato}
-                  onChange={(e) => setAdForm({ ...adForm, formato: e.target.value })}
+                  onChange={(e) => setAdForm({ ...adForm, formato: e.target.value, modoVisual: adForm.modoVisual || "carrusel" })}
                   className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
                 >
                   <option value="banner_horizontal">Banner Horizontal</option>
