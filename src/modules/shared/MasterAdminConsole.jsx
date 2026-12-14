@@ -88,6 +88,23 @@ export default function MasterAdminConsole({ onBackToPortal }) {
   const [publicidadGlobalLista, setPublicidadGlobalLista] = useState([]);
   const [pagosSaas, setPagosSaas] = useState([]);
   const [masterTab, setMasterTab] = useState("torneos");
+  const [aliadosReferidos, setAliadosReferidos] = useState([]);
+  const generarCodigoAliadoPorCelular = (rol, celular) => {
+    const pref = rol === "planillero" ? "PLN" : "ARB";
+    const digitos = (celular || "").replace(/\D/g, "");
+    const ultimos4 = digitos.length >= 4 ? digitos.slice(-4) : "";
+    return ultimos4 ? `${pref}-${ultimos4}` : "";
+  };
+  const [aliadoForm, setAliadoForm] = useState({
+    id: "",
+    nombre: "",
+    rol: "arbitro",
+    celular: "",
+    codigo: "",
+    porcentajeComision: 15,
+    medioPago: "",
+    activo: true
+  });
   const [editTorneoMaster, setEditTorneoMaster] = useState(null);
   const [nuevaSedeMaster, setNuevaSedeMaster] = useState({ nombre: "", direccion: "", mapsUrl: "" });
   const [nuevoEquipoMaster, setNuevoEquipoMaster] = useState({ nombre: "", grupo: "A", delegado: "", telefono: "" });
@@ -198,6 +215,13 @@ export default function MasterAdminConsole({ onBackToPortal }) {
       }
     });
 
+    const unsubAliados = onSnapshot(collection(db, "aliados_referidos"), (snap) => {
+      const listaAliados = [];
+      snap.forEach((d) => listaAliados.push({ id: d.id, ...d.data() }));
+      listaAliados.sort((a, b) => (a.nombre || "").localeCompare(b.nombre || ""));
+      setAliadosReferidos(listaAliados);
+    });
+
     return () => {
       unsubCatalogoPlanes();
       unsubSolicitudesPlan();
@@ -208,6 +232,7 @@ export default function MasterAdminConsole({ onBackToPortal }) {
       unsubAll();
       unsubPagosSaas();
       unsubAnalitica();
+      unsubAliados();
     };
   }, []);
     if (!masterAuthenticated) {
@@ -717,6 +742,7 @@ export default function MasterAdminConsole({ onBackToPortal }) {
           {[
             { id: "torneos", label: `Torneos y Autorización PoC (${todosTorneos.length})` },
             { id: "organizadores", label: `Organizadores (${organizadores.length})` },
+            { id: "aliados_referidos", label: `Aliados / Referidos (${aliadosReferidos.length})` },
             { id: "tesoreria_saas", label: "Tesorería Plataforma" },
             { id: "marketing", label: "Pop-ups y Pauta" },
             { id: "analitica_master", label: "Estadísticas y Accesos" },
@@ -2215,6 +2241,320 @@ export default function MasterAdminConsole({ onBackToPortal }) {
               💾 Guardar Información de Contacto
             </button>
           </form>
+        )}
+
+        {/* SECCIÓN ALIADOS / REFERIDOS (ÁRBITROS Y PLANILLEROS) */}
+        {masterTab === "aliados_referidos" && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 text-xs">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!aliadoForm.nombre.trim()) return;
+                const codigoFinal = generarCodigoAliadoPorCelular(aliadoForm.rol, aliadoForm.celular);
+                if (!codigoFinal) {
+                  alert("Ingresa un número de celular válido (mínimo 4 dígitos) para generar el código ARB/PLN.");
+                  return;
+                }
+                const colision = aliadosReferidos.find(
+                  (a) => a.codigo === codigoFinal && a.id !== aliadoForm.id
+                );
+                if (colision) {
+                  alert(`El código ${codigoFinal} ya está asignado a ${colision.nombre}.`);
+                  return;
+                }
+                const docId = aliadoForm.id || `aliado_${Date.now()}`;
+                await setDoc(
+                  doc(db, "aliados_referidos", docId),
+                  {
+                    nombre: aliadoForm.nombre.trim(),
+                    rol: aliadoForm.rol || "arbitro",
+                    celular: aliadoForm.celular.trim(),
+                    codigo: codigoFinal,
+                    porcentajeComision: Number(aliadoForm.porcentajeComision) || 15,
+                    medioPago: aliadoForm.medioPago.trim(),
+                    activo: aliadoForm.activo !== false,
+                    actualizadoEn: new Date().toISOString()
+                  },
+                  { merge: true }
+                );
+                setAliadoForm({
+                  id: "",
+                  nombre: "",
+                  rol: "arbitro",
+                  celular: "",
+                  codigo: "",
+                  porcentajeComision: 15,
+                  medioPago: "",
+                  activo: true
+                });
+                alert(`✓ Aliado guardado con código único: ${codigoFinal}`);
+              }}
+              className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="font-extrabold text-white text-base">
+                  {aliadoForm.id ? "Editar Aliado / Referido" : "Registrar Árbitro / Planillero"}
+                </h3>
+                {aliadoForm.id && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAliadoForm({
+                        id: "",
+                        nombre: "",
+                        rol: "arbitro",
+                        celular: "",
+                        codigo: "",
+                        porcentajeComision: 15,
+                        medioPago: "",
+                        activo: true
+                      })
+                    }
+                    className="text-[11px] text-amber-400 underline"
+                  >
+                    Cancelar edición
+                  </button>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-slate-400 mb-1">Nombre Completo *</label>
+                <input
+                  required
+                  type="text"
+                  placeholder="Ej. Carlos Andrés Mejía"
+                  value={aliadoForm.nombre}
+                  onChange={(e) => setAliadoForm({ ...aliadoForm, nombre: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-slate-400 mb-1">Rol del Aliado *</label>
+                  <select
+                    value={aliadoForm.rol}
+                    onChange={(e) => {
+                      const nuevoRol = e.target.value;
+                      setAliadoForm({
+                        ...aliadoForm,
+                        rol: nuevoRol,
+                        codigo: generarCodigoAliadoPorCelular(nuevoRol, aliadoForm.celular)
+                      });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  >
+                    <option value="arbitro">Árbitro (ARB)</option>
+                    <option value="planillero">Planillero (PLN)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1">Celular WhatsApp *</label>
+                  <input
+                    required
+                    type="tel"
+                    placeholder="3001234567"
+                    value={aliadoForm.celular}
+                    onChange={(e) => {
+                      const nuevoCel = e.target.value;
+                      setAliadoForm({
+                        ...aliadoForm,
+                        celular: nuevoCel,
+                        codigo: generarCodigoAliadoPorCelular(aliadoForm.rol, nuevoCel)
+                      });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-400 mb-1">
+                  Código Automático (ARB/PLN + 4 últimos dígitos)
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    readOnly
+                    type="text"
+                    placeholder="Se genera con rol + celular"
+                    value={aliadoForm.codigo}
+                    className="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-emerald-500/30 text-emerald-300 font-mono font-bold uppercase"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const gen = generarCodigoAliadoPorCelular(aliadoForm.rol, aliadoForm.celular);
+                      if (!gen) {
+                        alert("Escribe primero el número de celular (mínimo 4 dígitos).");
+                        return;
+                      }
+                      setAliadoForm({ ...aliadoForm, codigo: gen });
+                    }}
+                    className="px-3 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 font-bold whitespace-nowrap"
+                  >
+                    🔄 Recalcular
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-slate-400 mb-1">% Comisión Plan</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="80"
+                    value={aliadoForm.porcentajeComision}
+                    onChange={(e) =>
+                      setAliadoForm({ ...aliadoForm, porcentajeComision: Number(e.target.value) })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1">Nequi / Cuenta Pago</label>
+                  <input
+                    type="text"
+                    placeholder="Nequi 300..."
+                    value={aliadoForm.medioPago}
+                    onChange={(e) => setAliadoForm({ ...aliadoForm, medioPago: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black transition"
+              >
+                Guardar Aliado y Código
+              </button>
+            </form>
+
+            <div className="lg:col-span-2 rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                <div>
+                  <h3 className="font-extrabold text-white text-base">
+                    Red de Aliados, Torneos Referidos y Liquidación de Comisiones
+                  </h3>
+                  <p className="text-[11px] text-slate-400">
+                    Contabiliza en tiempo real los torneos vinculados por código (ARB-XXXX / PLN-XXXX) y calcula la comisión sobre planes activos.
+                  </p>
+                </div>
+              </div>
+
+              {aliadosReferidos.length === 0 ? (
+                <p className="text-slate-400 py-8 text-center">
+                  Aún no hay árbitros o planilleros registrados. Crea el primero en el formulario izquierdo.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {aliadosReferidos.map((al) => {
+                    const cod = (al.codigo || "").toUpperCase();
+                    const torneosRef = todosTorneos.filter(
+                      (t) =>
+                        (t.suscripcion?.codigoReferido || t.referidoPor || "").toUpperCase() === cod
+                    );
+                    const torneosActivosRef = torneosRef.filter(
+                      (t) => t.suscripcion?.estado === "activo"
+                    );
+                    const baseFacturada = torneosActivosRef.reduce((acc, t) => {
+                      const planKey = t.suscripcion?.plan || "esencial";
+                      const precioPlan = Number(
+                        t.suscripcion?.valorPagado ||
+                          catalogoPlanesForm?.planes?.[planKey]?.precioMensual ||
+                          (t.suscripcion?.modo === "prueba_concepto" ? 0 : 39900)
+                      );
+                      return acc + precioPlan;
+                    }, 0);
+                    const pct = Number(al.porcentajeComision || 15);
+                    const comisionGanada = Math.round((baseFacturada * pct) / 100);
+                    const celWa = (al.celular || "").replace(/\D/g, "");
+
+                    return (
+                      <div
+                        key={al.id}
+                        className="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-black text-white text-sm">{al.nombre}</span>
+                            <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 text-[10px] font-bold uppercase">
+                              {al.rol === "planillero" ? "Planillero" : "Árbitro"}
+                            </span>
+                            <span className="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono font-black">
+                              {cod}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-400">
+                            Comisión: <strong className="text-white">{pct}%</strong> · Pago:{" "}
+                            <span className="text-slate-300">{al.medioPago || "Sin definir"}</span>
+                          </p>
+                          <div className="flex flex-wrap gap-3 pt-1 text-[11px]">
+                            <span className="text-slate-300">
+                              Total referidos: <strong>{torneosRef.length}</strong>
+                            </span>
+                            <span className="text-emerald-400">
+                              Activos: <strong>{torneosActivosRef.length}</strong>
+                            </span>
+                            <span className="text-sky-300">
+                              Comisión estimada:{" "}
+                              <strong>${comisionGanada.toLocaleString("es-CO")} COP</strong>
+                            </span>
+                          </div>
+                          {torneosRef.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5 pt-1">
+                              {torneosRef.map((tr) => (
+                                <span
+                                  key={tr.slug}
+                                  className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10px] text-slate-300"
+                                >
+                                  {tr.identidad?.nombreTorneo || tr.slug} ({tr.suscripcion?.estado || "poc"})
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setAliadoForm({
+                                id: al.id,
+                                nombre: al.nombre || "",
+                                rol: al.rol || "arbitro",
+                                celular: al.celular || "",
+                                codigo: generarCodigoAliadoPorCelular(al.rol || "arbitro", al.celular || "") || al.codigo || "",
+                                porcentajeComision: al.porcentajeComision || 15,
+                                medioPago: al.medioPago || "",
+                                activo: al.activo !== false
+                              })
+                            }
+                            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold"
+                          >
+                            Editar
+                          </button>
+                          {celWa && (
+                            <a
+                              href={`https://wa.me/${celWa.startsWith("57") ? celWa : `57${celWa}`}?text=${encodeURIComponent(
+                                `Hola ${al.nombre}, tu código de aliado en torneo.live es *${cod}*. Llevas ${torneosActivosRef.length} torneo(s) activo(s) y una comisión estimada de $${comisionGanada.toLocaleString("es-CO")} COP.`
+                              )}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-bold"
+                            >
+                              WhatsApp
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
         )}
 
         {/* SECCIÓN 5: CONFIGURAR USUARIO Y CONTRASEÑA DE ACCESO MASTER */}
