@@ -1038,25 +1038,25 @@ export default function TorneosTS({
     <div className="min-h-screen flex flex-col">
       {/* Aviso si la PoC aún está pendiente de autorización por Master Admin */}
       {pocPendienteAutorizacion && (
-        <div className="bg-amber-500 text-slate-950 px-4 py-2.5 text-xs font-black text-center">
+        <div className="bg-[#0EA5E9] hover:bg-sky-400 text-slate-950 px-4 py-2.5 text-xs font-black text-center">
           ⏳ Esta Prueba de Concepto (?torneo={slugActivo}) está pendiente de autorización por el Master Admin de torneo.live.
         </div>
       )}
 
-      <header className="sticky top-0 z-40 bg-slate-950/90 backdrop-blur border-b border-slate-800">
+      <header className="sticky top-0 z-40 bg-[#081426]/95 backdrop-blur-md border-b border-sky-500/20 shadow-lg shadow-sky-950/40">
         <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
           <button
             onClick={onBackToPortal}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-300 hover:text-emerald-400"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-300 hover:text-sky-400"
           >
-            <ArrowLeft className="w-4 h-4" /> torneo.live
+            <ArrowLeft className="w-4 h-4 text-sky-400" /> <span className="font-black text-white">torneo<span className="text-[#EF4444]">.live</span></span> <span className="px-1.5 py-0.5 rounded-full bg-[#EF4444] text-white text-[9px] font-black uppercase">+LIVE</span>
           </button>
 
           {!esVistaDelegadoAislada && (
             <div className="flex items-center gap-2">
               <button
                 onClick={handleCopiarWhatsapp}
-                className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-xs font-bold inline-flex items-center gap-1.5"
+                className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-sky-400 text-xs font-bold inline-flex items-center gap-1.5"
               >
                 {copiedMsg ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 {copiedMsg ? "¡Copiado!" : "Resumen WhatsApp"}
@@ -1070,7 +1070,7 @@ export default function TorneosTS({
                         setMisTorneosOrgModal(null);
                         setShowPinModal(true);
                       }}
-                      className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-black inline-flex items-center gap-1"
+                      className="px-3 py-1.5 rounded-xl bg-[#0EA5E9] hover:bg-sky-400 text-slate-950 text-xs font-black inline-flex items-center gap-1"
                     >
                       <Unlock className="w-3.5 h-3.5" /> Soy Organizador
                     </button>
@@ -1084,7 +1084,7 @@ export default function TorneosTS({
                     }}
                     className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 hover:bg-slate-800 text-xs font-bold inline-flex items-center gap-1.5 transition"
                   >
-                    <Lock className="w-3.5 h-3.5 text-emerald-400" /> Soy Organizador
+                    <Lock className="w-3.5 h-3.5 text-sky-400" /> Soy Organizador
                   </button>
                 )}
             </div>
@@ -1092,7 +1092,7 @@ export default function TorneosTS({
         </div>
       </header>
 
-      <section className="bg-gradient-to-b from-slate-900 to-slate-950 border-b border-slate-800 px-4 py-6">
+      <section className="bg-gradient-to-br from-[#061021] via-[#0B1E3B] to-[#081426] border-b border-sky-500/20 px-4 py-6">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             {torneo.identidad?.logoUrl ? (
@@ -1102,13 +1102,13 @@ export default function TorneosTS({
                 className="w-16 h-16 rounded-2xl object-cover border border-slate-700"
               />
             ) : (
-              <div className="w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+              <div className="w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-sky-400">
                 <Trophy className="w-8 h-8" />
               </div>
             )}
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 text-[10px] font-black uppercase">
+                <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-sky-400 text-[10px] font-black uppercase">
                   {torneo.configuracionDeportiva?.modalidadFutbol?.replace("_", " ")} · {categoriaTexto}
                 </span>
                 {esCategoriaConEdadMinima && torneo.configuracionDeportiva?.permitirExcepcionesEdad && (
@@ -1138,7 +1138,7 @@ export default function TorneosTS({
                     rel="noreferrer"
                     className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 inline-flex items-center gap-1.5"
                   >
-                    <MapPin className="w-3.5 h-3.5 text-emerald-400" /> {sede.nombre} (GPS)
+                    <MapPin className="w-3.5 h-3.5 text-sky-400" /> {sede.nombre} (GPS)
                   </a>
                 ))}
               {torneo.identidad?.celularContacto && (
@@ -1146,7 +1146,7 @@ export default function TorneosTS({
                   href={`https://wa.me/57${torneo.identidad.celularContacto.replace(/\D/g, "")}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black inline-flex items-center gap-1.5"
+                  className="px-3 py-2 rounded-xl bg-[#0EA5E9] hover:bg-sky-400 text-slate-950 text-xs font-black inline-flex items-center gap-1.5"
                 >
                   <MessageCircle className="w-3.5 h-3.5" /> WhatsApp Organizador
                 </a>
@@ -1157,7 +1157,7 @@ export default function TorneosTS({
                   href={data.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-emerald-500/40 text-[11px] uppercase font-bold text-slate-300 hover:text-emerald-400 inline-flex items-center gap-1.5 transition"
+                  className="px-2.5 py-2 rounded-xl bg-[#0C203D] border border-sky-500/20 hover:border-emerald-500/40 text-[11px] uppercase font-bold text-slate-300 hover:text-sky-400 inline-flex items-center gap-1.5 transition"
                 >
                   <span className="w-2 h-2 rounded-full bg-emerald-400" />
                   {red.replace("_", " / ")}
@@ -1171,7 +1171,7 @@ export default function TorneosTS({
       </section>
 
       {!esVistaDelegadoAislada && (
-        <div className="border-b border-slate-800 bg-slate-950 sticky top-14 z-30">
+        <div className="border-b border-sky-500/20 bg-[#081426]/95 backdrop-blur sticky top-14 z-30">
           <div className="max-w-7xl mx-auto px-4 flex overflow-x-auto gap-1 py-2">
             {[
               { id: "tablas", label: "Tablas de Posiciones", icon: Trophy },
@@ -1194,7 +1194,7 @@ export default function TorneosTS({
                   onClick={() => setTab(item.id)}
                   className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition ${
                     tab === item.id
-                      ? "bg-emerald-500 text-slate-950"
+                      ? "bg-[#0EA5E9] hover:bg-sky-400 text-slate-950"
                       : "text-slate-400 hover:text-white hover:bg-slate-900"
                   }`}
                 >
@@ -1356,8 +1356,8 @@ export default function TorneosTS({
                                   }}
                                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
                                     marcado
-                                      ? "bg-amber-500 text-slate-950 border-amber-400"
-                                      : "bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-700"
+                                      ? "bg-[#0EA5E9] hover:bg-sky-400 text-slate-950 border-amber-400"
+                                      : "bg-[#081426] text-slate-300 border-slate-800 hover:border-slate-700"
                                   }`}
                                 >
                                   {marcado ? "✓ " : ""}{eq.nombre}
@@ -1578,10 +1578,10 @@ export default function TorneosTS({
                       return (
                         <div
                           key={p.id}
-                          className="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          className="rounded-2xl bg-[#0C203D]/90 border border-sky-500/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                         >
                           <div>
-                            <span className="text-[11px] font-bold text-emerald-400">
+                            <span className="text-[11px] font-bold text-sky-400">
                               {p.fecha} {p.hora}
                               {p.grupo ? ` · Grupo ${p.grupo}` : ""}
                               {p.jornada && !/^fecha\s+\d+$/i.test(p.jornada.trim()) ? ` · ${p.jornada}` : ""}
@@ -1648,7 +1648,7 @@ export default function TorneosTS({
                         <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${getColorPago(loc)}`} />
                         <span>{loc?.nombre || "Local"}</span>
                       </span>
-                      <span className="px-3 py-1 rounded-xl bg-slate-950 border border-slate-800 font-mono text-emerald-400">
+                      <span className="px-3 py-1 rounded-xl bg-slate-950 border border-slate-800 font-mono text-sky-400">
                         {p.estado === "jugado" ? `${p.golesLocal} - ${p.golesVisitante}` : "VS"}
                       </span>
                       <span className="inline-flex items-center gap-2">
@@ -1734,7 +1734,7 @@ export default function TorneosTS({
             {!esVistaDelegadoAislada && tab === "tablas" && (
               <div className="space-y-6">
                 {Object.keys(tablasPorGrupo).map((grupo) => (
-                  <div key={grupo} className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
+                  <div key={grupo} className="rounded-2xl bg-[#0C203D] border border-sky-500/20 overflow-hidden">
                     <div className="px-4 py-3 bg-slate-950/60 border-b border-slate-800 flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
                         <h3 className="font-black text-white text-sm">{grupo === "General" ? "Tabla General" : `Grupo ${grupo}`}</h3>
@@ -1770,7 +1770,7 @@ export default function TorneosTS({
                             <th className="py-2.5 px-2 text-center">GF</th>
                             <th className="py-2.5 px-2 text-center">GC</th>
                             <th className="py-2.5 px-2 text-center">DG</th>
-                            <th className="py-2.5 px-3 text-center font-black text-emerald-400">PTS</th>
+                            <th className="py-2.5 px-3 text-center font-black text-sky-400">PTS</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-800/70">
@@ -1802,7 +1802,7 @@ export default function TorneosTS({
                               <td className="py-2.5 px-2 text-center">{eq.gf}</td>
                               <td className="py-2.5 px-2 text-center">{eq.gc}</td>
                               <td className="py-2.5 px-2 text-center">{eq.dg}</td>
-                              <td className="py-2.5 px-3 text-center font-black text-emerald-400">{eq.pts}</td>
+                              <td className="py-2.5 px-3 text-center font-black text-sky-400">{eq.pts}</td>
                             </tr>
                             );
                           })}
@@ -1857,9 +1857,9 @@ export default function TorneosTS({
           {(torneo.reglasJuego?.modulosActivos?.estadisticasPro ?? true) && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {/* Columna Izquierda: Top 5 Goleadores */}
-              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+              <div className="rounded-2xl bg-[#0C203D] border border-sky-500/20 p-5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-black uppercase text-amber-400">⚽ Tabla de Goleadores (Top 5)</h3>
+                  <h3 className="text-sm font-black uppercase text-sky-400">⚽ Tabla de Goleadores (Top 5)</h3>
                   <span className="text-[10px] font-bold uppercase text-slate-400">Bota de Oro</span>
                 </div>
                 {tablaGoleadores.length === 0 ? (
@@ -1874,11 +1874,11 @@ export default function TorneosTS({
                         className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs"
                       >
                         <div className="truncate pr-2">
-                          <span className="font-black text-amber-400 mr-2">#{idx + 1}</span>
+                          <span className="font-black text-sky-400 mr-2">#{idx + 1}</span>
                           <span className="font-bold text-white">{g.nombre}</span>
                           <span className="text-slate-400 ml-2">({g.equipoNombre})</span>
                         </div>
-                        <span className="shrink-0 px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-mono font-black">
+                        <span className="shrink-0 px-3 py-1 rounded-lg bg-emerald-500/15 text-sky-400 font-mono font-black">
                           {g.goles} {g.goles === 1 ? "gol" : "goles"}
                         </span>
                       </div>
@@ -1888,7 +1888,7 @@ export default function TorneosTS({
               </div>
 
               {/* Columna Derecha: Top 5 Valla Menos Vencida */}
-              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+              <div className="rounded-2xl bg-[#0C203D] border border-sky-500/20 p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-black uppercase text-cyan-400">🧤 Valla Menos Vencida (Top 5)</h3>
                   <span className="text-[10px] font-bold uppercase text-slate-400">Guante de Oro</span>
@@ -1952,7 +1952,7 @@ export default function TorneosTS({
                     </div>
 
                     {suspendidosActivos.length === 0 ? (
-                      <p className="text-xs text-emerald-400 font-bold">
+                      <p className="text-xs text-sky-400 font-bold">
                         ✅ Todos los jugadores inscritos se encuentran habilitados para la próxima fecha.
                       </p>
                     ) : (
@@ -1977,9 +1977,9 @@ export default function TorneosTS({
                   </div>
 
                   {/* Tabla de Juego Limpio (Fair Play) */}
-                  <div className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
+                  <div className="rounded-2xl bg-[#0C203D] border border-sky-500/20 overflow-hidden">
                     <div className="px-5 py-4 border-b border-slate-800">
-                      <h3 className="text-sm font-black uppercase text-emerald-400">
+                      <h3 className="text-sm font-black uppercase text-sky-400">
                         🛡️ Ranking de Juego Limpio (Fair Play)
                       </h3>
                     </div>
@@ -2012,7 +2012,7 @@ export default function TorneosTS({
                               {torneo.configuracionDeportiva?.modalidadFutbol !== "futbol_11" && <td className="py-2.5 px-3 text-center font-mono text-cyan-300">{fp.azules}</td>}
                               <td className="py-2.5 px-3 text-center font-mono text-red-400">{fp.rojas}</td>
                               <td className="py-2.5 px-3 text-center font-mono text-slate-300">{fp.derrotasW}</td>
-                              <td className="py-2.5 px-4 text-right font-mono font-black text-emerald-400">
+                              <td className="py-2.5 px-4 text-right font-mono font-black text-sky-400">
                                 {fp.puntosNegativos}
                               </td>
                             </tr>
@@ -2098,7 +2098,7 @@ export default function TorneosTS({
               </div>
             )}
 
-            <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+            <div className="rounded-2xl bg-[#0C203D] border border-sky-500/20 p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h3 className="font-black text-white text-sm">
@@ -2401,7 +2401,7 @@ export default function TorneosTS({
                               editarBorradorTorneo({ ...torneo, equipos: asignados });
                               alert("✓ Integrantes sorteados aleatoriamente según los cupos de cada grupo.");
                             }}
-                            className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs inline-flex items-center gap-1.5"
+                            className="px-3.5 py-2 rounded-xl bg-[#EF4444] hover:bg-red-500 text-white font-black text-xs inline-flex items-center gap-1.5"
                           >
                             <Shuffle className="w-3.5 h-3.5" /> Sortear Integrantes de Cada Grupo
                           </button>
@@ -2418,7 +2418,7 @@ export default function TorneosTS({
                             <div key={g} className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
                               <div className="flex items-center justify-between">
                                 <span className="font-black text-white">Grupo {g}</span>
-                                <span className="text-[10px] text-emerald-400 font-mono">{asignadosActualmente} asignados</span>
+                                <span className="text-[10px] text-sky-400 font-mono">{asignadosActualmente} asignados</span>
                               </div>
                               <label className="block text-[10px] text-slate-400">Máx. equipos en Grupo {g}:</label>
                               <input
@@ -2794,7 +2794,7 @@ export default function TorneosTS({
                               </div>
                             ) : (
                               <div>
-                                <label className="block text-[10px] text-emerald-400 font-bold mb-1">
+                                <label className="block text-[10px] text-sky-400 font-bold mb-1">
                                   {fItem._usaGrupos
                                     ? `Clasif. x Grupo (Tot: ${fItem._totalAvanzan})`
                                     : "Clasifican a sig. fase:"}
@@ -2987,7 +2987,7 @@ export default function TorneosTS({
             };
 
             return (
-              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+              <div className="rounded-2xl bg-[#0C203D] border border-sky-500/20 p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="font-black text-white text-sm">
@@ -3161,7 +3161,7 @@ export default function TorneosTS({
                     guardarTorneo(torneo);
                     alert("Configuración del torneo guardada correctamente.");
                   }}
-                  className="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg"
+                  className="px-6 py-3 rounded-xl bg-[#EF4444] hover:bg-red-500 text-white font-black text-xs shadow-lg"
                 >
                   Guardar Configuración del Torneo
                 </button>
@@ -3204,7 +3204,7 @@ export default function TorneosTS({
                 guardarTorneo(torneo);
                 alert("Cambios guardados correctamente.");
               }}
-              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black shadow-lg"
+              className="px-4 py-2 rounded-xl bg-[#EF4444] hover:bg-red-500 text-white text-xs font-black shadow-lg"
             >
               Guardar Cambios
             </button>
@@ -3251,7 +3251,7 @@ export default function TorneosTS({
                       setShowPinModal(false);
                       onBackToPortal();
                     }}
-                    className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition"
+                    className="w-full py-2.5 rounded-xl bg-[#EF4444] hover:bg-red-500 text-white font-black text-xs transition"
                   >
                     Ir a Mi Panel de Organizador (Todos mis torneos)
                   </button>
@@ -3297,7 +3297,7 @@ export default function TorneosTS({
                 </div>
                 <button
                   type="submit"
-                  className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm transition"
+                  className="w-full py-3 rounded-xl bg-[#EF4444] hover:bg-red-500 text-white font-black text-sm transition"
                 >
                   Ingresar a Mi Panel
                 </button>
@@ -3590,7 +3590,7 @@ export default function TorneosTS({
                           return (
                             <div
                               key={ev.id || idxEv}
-                              className="flex items-center justify-between px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px]"
+                              className="flex items-center justify-between px-2.5 py-1 rounded-lg bg-[#0C203D] border border-sky-500/20 text-[11px]"
                             >
                               <div className="truncate">
                                 <span className="font-black mr-1.5">{badge}</span>
@@ -3648,7 +3648,7 @@ export default function TorneosTS({
                 });
                 setMarcadorModal(null);
               }}
-              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black"
+              className="px-4 py-2 rounded-xl bg-[#EF4444] hover:bg-red-500 text-white text-xs font-black"
             >
               Guardar Resultado
             </button>

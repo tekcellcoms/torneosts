@@ -421,7 +421,7 @@ export default function BaloncestoApp({
 
   if (!torneo) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-300 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-[#081426] text-slate-300 flex items-center justify-center p-6">
         <p className="text-sm font-bold animate-pulse">Cargando campeonato de Baloncesto...</p>
       </div>
     );
@@ -430,8 +430,8 @@ export default function BaloncestoApp({
   const puedeEditarMarcadores = isAdmin || planilleroAutenticado;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-950 text-slate-100">
-      <header className="sticky top-0 z-40 bg-slate-950/90 backdrop-blur border-b border-slate-800">
+    <div className="min-h-screen flex flex-col bg-[#081426] text-slate-100">
+      <header className="sticky top-0 z-40 bg-[#081426]/95 backdrop-blur-md border-b border-sky-500/20 shadow-lg shadow-sky-950/40">
         <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
           <button
               type="button"
@@ -448,15 +448,15 @@ export default function BaloncestoApp({
             </button>
             <button
             onClick={onBackToPortal}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-300 hover:text-amber-400"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-300 hover:text-sky-400"
           >
-            <ArrowLeft className="w-4 h-4" /> torneo.live
+            <ArrowLeft className="w-4 h-4 text-sky-400" /> <span className="font-black text-white">torneo<span className="text-[#EF4444]">.live</span></span> <span className="px-1.5 py-0.5 rounded-full bg-[#EF4444] text-white text-[9px] font-black uppercase">+LIVE</span>
           </button>
 
           <div className="flex items-center gap-2">
             <button
               onClick={handleCopiarWhatsapp}
-              className="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-bold inline-flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-300 text-xs font-bold inline-flex items-center gap-1.5"
             >
               {copiedMsg ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               {copiedMsg ? "¡Copiado!" : "Resumen WhatsApp"}
@@ -468,7 +468,7 @@ export default function BaloncestoApp({
                   setIsAdmin(false);
                   sessionStorage.removeItem(`torneosts_auth_${initialSlug}`);
                 }}
-                className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-black inline-flex items-center gap-1"
+                className="px-3 py-1.5 rounded-xl bg-[#0EA5E9] hover:bg-sky-400 text-slate-950 text-xs font-black inline-flex items-center gap-1"
               >
                 <Unlock className="w-3.5 h-3.5" /> Organizador
               </button>
@@ -490,14 +490,14 @@ export default function BaloncestoApp({
                 }}
                 className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 hover:text-white text-xs font-bold inline-flex items-center gap-1"
               >
-                <Lock className="w-3.5 h-3.5 text-amber-400" /> Soy Organizador / Mesa
+                <Lock className="w-3.5 h-3.5 text-sky-400" /> Soy Organizador / Mesa
               </button>
             )}
           </div>
         </div>
       </header>
 
-      <section className="bg-gradient-to-b from-slate-900 to-slate-950 border-b border-slate-800 px-4 py-6">
+      <section className="bg-gradient-to-br from-[#061021] via-[#0B1E3B] to-[#081426] border-b border-sky-500/20 px-4 py-6">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             {torneo.identidad?.logoUrl ? (
@@ -535,7 +535,7 @@ export default function BaloncestoApp({
                 rel="noreferrer"
                 className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 inline-flex items-center gap-1.5"
               >
-                <MapPin className="w-3.5 h-3.5 text-amber-400" /> Coliseo / Cancha
+                <MapPin className="w-3.5 h-3.5 text-sky-400" /> Coliseo / Cancha
               </a>
             )}
             {torneo.identidad?.celularContacto && (
@@ -543,7 +543,7 @@ export default function BaloncestoApp({
                 href={`https://wa.me/57${torneo.identidad.celularContacto.replace(/\D/g, "")}`}
                 target="_blank"
                 rel="noreferrer"
-                className="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-black inline-flex items-center gap-1.5"
+                className="px-3 py-2 rounded-xl bg-[#0EA5E9] hover:bg-sky-400 text-slate-950 text-xs font-black inline-flex items-center gap-1.5"
               >
                 <MessageCircle className="w-3.5 h-3.5" /> WhatsApp Organizador
               </a>
@@ -552,7 +552,7 @@ export default function BaloncestoApp({
         </div>
       </section>
 
-      <div className="border-b border-slate-800 bg-slate-950 sticky top-14 z-30">
+      <div className="border-b border-sky-500/20 bg-[#081426]/95 backdrop-blur sticky top-14 z-30">
         <div className="max-w-7xl mx-auto px-4 flex overflow-x-auto gap-1 py-2">
           {[
             { id: "tablas", label: "Tablas de Posiciones", icon: Trophy },
@@ -571,7 +571,7 @@ export default function BaloncestoApp({
                 onClick={() => setTab(item.id)}
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition ${
                   tab === item.id
-                    ? "bg-amber-500 text-slate-950"
+                    ? "bg-[#0EA5E9] hover:bg-sky-400 text-slate-950"
                     : "text-slate-400 hover:text-white hover:bg-slate-900"
                 }`}
               >
@@ -595,12 +595,12 @@ export default function BaloncestoApp({
           {tab === "tablas" && (
             <div className="space-y-6">
               {Object.keys(tablasPorGrupo).length === 0 ? (
-                <div className="rounded-2xl bg-slate-900 border border-slate-800 p-8 text-center text-xs text-slate-400">
+                <div className="rounded-2xl bg-[#0C203D] border border-sky-500/20 p-8 text-center text-xs text-slate-400">
                   Aún no hay equipos inscritos en este torneo de baloncesto.
                 </div>
               ) : (
                 Object.keys(tablasPorGrupo).map((grupo) => (
-                  <div key={grupo} className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
+                  <div key={grupo} className="rounded-2xl bg-[#0C203D] border border-sky-500/20 overflow-hidden">
                     <div className="px-4 py-3 bg-slate-950/60 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h3 className="font-black text-white text-sm">
@@ -613,7 +613,7 @@ export default function BaloncestoApp({
                       <button
                         type="button"
                         onClick={() => generarPlacaTablaCanvas(torneo, grupo, tablasPorGrupo[grupo] || [], torneo.slug || "baloncesto")}
-                        className="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-bold inline-flex items-center gap-1.5"
+                        className="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-300 text-xs font-bold inline-flex items-center gap-1.5"
                       >
                         <Download className="w-3.5 h-3.5" /> Imagen Tabla PNG
                       </button>
@@ -630,7 +630,7 @@ export default function BaloncestoApp({
                             <th className="py-2.5 px-2 text-center">PF</th>
                             <th className="py-2.5 px-2 text-center">PC</th>
                             <th className="py-2.5 px-2 text-center">DP</th>
-                            <th className="py-2.5 px-3 text-center font-black text-amber-400">PTS</th>
+                            <th className="py-2.5 px-3 text-center font-black text-sky-400">PTS</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-800/70">
@@ -644,14 +644,14 @@ export default function BaloncestoApp({
                                 {eq.nombre}
                               </td>
                               <td className="py-2.5 px-2 text-center">{eq.pj}</td>
-                              <td className="py-2.5 px-2 text-center text-emerald-400 font-bold">{eq.pg}</td>
+                              <td className="py-2.5 px-2 text-center text-sky-400 font-bold">{eq.pg}</td>
                               <td className="py-2.5 px-2 text-center text-slate-400">{eq.pp}</td>
                               <td className="py-2.5 px-2 text-center">{eq.pf}</td>
                               <td className="py-2.5 px-2 text-center">{eq.pc}</td>
                               <td className="py-2.5 px-2 text-center font-mono">
                                 {eq.dp > 0 ? `+${eq.dp}` : eq.dp}
                               </td>
-                              <td className="py-2.5 px-3 text-center font-black text-amber-400">{eq.pts}</td>
+                              <td className="py-2.5 px-3 text-center font-black text-sky-400">{eq.pts}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -746,7 +746,7 @@ export default function BaloncestoApp({
                 <select
                   value={filtroEquipo}
                   onChange={(e) => setFiltroEquipo(e.target.value)}
-                  className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white"
+                  className="px-3 py-1.5 rounded-xl bg-[#0C203D] border border-sky-500/20 text-xs text-white"
                 >
                   <option value="todos">Todos los equipos</option>
                   {(torneo.equipos || []).map((eq) => (
@@ -764,15 +764,15 @@ export default function BaloncestoApp({
                   return (
                     <div
                       key={p.id}
-                      className="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="rounded-2xl bg-[#0C203D]/90 border border-sky-500/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                       <div>
-                        <span className="text-[11px] font-bold text-amber-400">
+                        <span className="text-[11px] font-bold text-sky-400">
                           {formatearEncabezadoPartido(p)}
                         </span>
                         <div className="mt-1.5 flex items-center gap-3 text-sm sm:text-base font-extrabold text-white">
                           <span>{loc?.nombre || "Local"}</span>
-                          <span className="px-3 py-1 rounded-xl bg-slate-950 border border-slate-800 font-mono text-amber-400">
+                          <span className="px-3 py-1 rounded-xl bg-slate-950 border border-slate-800 font-mono text-sky-400">
                             {p.estado === "jugado" ? `${p.puntosLocal} - ${p.puntosVisitante}` : "VS"}
                           </span>
                           <span>{vis?.nombre || "Visitante"}</span>
@@ -834,7 +834,7 @@ export default function BaloncestoApp({
           )}
 
           {tab === "anotadores" && (
-            <div className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
+            <div className="rounded-2xl bg-[#0C203D] border border-sky-500/20 overflow-hidden">
               <div className="px-4 py-3 bg-slate-950/60 border-b border-slate-800 flex items-center justify-between">
                 <h3 className="font-black text-white text-sm">🏀 Líderes de Puntos, Triples y Faltas</h3>
                 <span className="text-[11px] text-slate-400">Límite de faltas por partido: {limiteFaltas}</span>
@@ -853,7 +853,7 @@ export default function BaloncestoApp({
                         <th className="py-2.5 px-3">Equipo</th>
                         <th className="py-2.5 px-2 text-center">Triples (3P)</th>
                         <th className="py-2.5 px-2 text-center">Faltas</th>
-                        <th className="py-2.5 px-3 text-center font-black text-amber-400">PTS</th>
+                        <th className="py-2.5 px-3 text-center font-black text-sky-400">PTS</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800/70">
@@ -867,7 +867,7 @@ export default function BaloncestoApp({
                           <td className="py-2.5 px-3 text-slate-300">{st.equipoNombre}</td>
                           <td className="py-2.5 px-2 text-center text-cyan-300 font-bold">{st.triples}</td>
                           <td className="py-2.5 px-2 text-center text-rose-300">{st.faltasTotales}</td>
-                          <td className="py-2.5 px-3 text-center font-black text-amber-400">{st.puntos}</td>
+                          <td className="py-2.5 px-3 text-center font-black text-sky-400">{st.puntos}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -930,7 +930,7 @@ export default function BaloncestoApp({
 
         {tab === "ajustes" && isAdmin && (
             <div className="space-y-6">
-          <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+          <div className="rounded-2xl bg-[#0C203D] border border-sky-500/20 p-5 space-y-4">
               <h3 className="font-black text-white text-sm">Reglas del Campeonato de Baloncesto</h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
@@ -1021,7 +1021,7 @@ export default function BaloncestoApp({
                 type="button"
                 onClick={() => setModoAccesoModal("organizador")}
                 className={`flex-1 py-1.5 rounded-lg text-xs font-black ${
-                  modoAccesoModal === "organizador" ? "bg-amber-500 text-slate-950" : "text-slate-400"
+                  modoAccesoModal === "organizador" ? "bg-[#0EA5E9] hover:bg-sky-400 text-slate-950" : "text-slate-400"
                 }`}
               >
                 Organizador
@@ -1064,7 +1064,7 @@ export default function BaloncestoApp({
                   >
                     Cancelar
                   </button>
-                  <button type="submit" className="flex-1 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-black">
+                  <button type="submit" className="flex-1 py-2 rounded-xl bg-[#0EA5E9] hover:bg-sky-400 text-slate-950 text-xs font-black">
                     Ingresar
                   </button>
                 </div>
@@ -1113,7 +1113,7 @@ export default function BaloncestoApp({
                   type="text" inputMode="numeric" pattern="[0-9]*" placeholder="0"
                   onFocus={(e) => e.target.select()} value={marcadorModal.puntosLocal}
                   onChange={(e) => setMarcadorModal({ ...marcadorModal, puntosLocal: e.target.value.replace(/\D/g, "") })}
-                  className="w-full py-2 rounded-xl bg-slate-950 border border-slate-800 text-center text-2xl font-black text-amber-400"
+                  className="w-full py-2 rounded-xl bg-slate-950 border border-slate-800 text-center text-2xl font-black text-sky-400"
                 />
               </div>
               <div>
@@ -1122,7 +1122,7 @@ export default function BaloncestoApp({
                   type="text" inputMode="numeric" pattern="[0-9]*" placeholder="0"
                   onFocus={(e) => e.target.select()} value={marcadorModal.puntosVisitante}
                   onChange={(e) => setMarcadorModal({ ...marcadorModal, puntosVisitante: e.target.value.replace(/\D/g, "") })}
-                  className="w-full py-2 rounded-xl bg-slate-950 border border-slate-800 text-center text-2xl font-black text-amber-400"
+                  className="w-full py-2 rounded-xl bg-slate-950 border border-slate-800 text-center text-2xl font-black text-sky-400"
                 />
               </div>
             </div>
@@ -1150,7 +1150,7 @@ export default function BaloncestoApp({
                           cuartos: { ...marcadorModal.cuartos, [`${q}L`]: Number(e.target.value) }
                         })
                       }
-                      className="w-full py-1 rounded bg-slate-900 border border-slate-800 text-center text-white"
+                      className="w-full py-1 rounded bg-[#0C203D] border border-sky-500/20 text-center text-white"
                     />
                     <input
                       type="number"
@@ -1162,7 +1162,7 @@ export default function BaloncestoApp({
                           cuartos: { ...marcadorModal.cuartos, [`${q}V`]: Number(e.target.value) }
                         })
                       }
-                      className="w-full py-1 rounded bg-slate-900 border border-slate-800 text-center text-white"
+                      className="w-full py-1 rounded bg-[#0C203D] border border-sky-500/20 text-center text-white"
                     />
                   </div>
                 ))}
@@ -1170,12 +1170,12 @@ export default function BaloncestoApp({
             </div>
 
             <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-              <p className="text-[11px] font-bold uppercase text-amber-400">Registrar Puntos o Faltas por Jugador</p>
+              <p className="text-[11px] font-bold uppercase text-sky-400">Registrar Puntos o Faltas por Jugador</p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
                 <select
                   value={eventoForm.equipoId}
                   onChange={(e) => setEventoForm({ ...eventoForm, equipoId: e.target.value, jugadorId: "" })}
-                  className="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white"
+                  className="px-2.5 py-1.5 rounded-lg bg-[#0C203D] border border-sky-500/20 text-xs text-white"
                 >
                   <option value={marcadorModal.localId}>{teamMap[marcadorModal.localId]?.nombre}</option>
                   <option value={marcadorModal.visitanteId}>{teamMap[marcadorModal.visitanteId]?.nombre}</option>
@@ -1183,7 +1183,7 @@ export default function BaloncestoApp({
                 <select
                   value={eventoForm.jugadorId}
                   onChange={(e) => setEventoForm({ ...eventoForm, jugadorId: e.target.value })}
-                  className="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white"
+                  className="px-2.5 py-1.5 rounded-lg bg-[#0C203D] border border-sky-500/20 text-xs text-white"
                 >
                   <option value="">Jugador...</option>
                   {(teamMap[eventoForm.equipoId]?.jugadores || []).map((j) => (
@@ -1196,7 +1196,7 @@ export default function BaloncestoApp({
                   <select
                     value={eventoForm.tipo}
                     onChange={(e) => setEventoForm({ ...eventoForm, tipo: e.target.value })}
-                    className="flex-1 px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white"
+                    className="flex-1 px-2 py-1.5 rounded-lg bg-[#0C203D] border border-sky-500/20 text-xs text-white"
                   >
                     <option value="libre">+1 Libre</option>
                     <option value="doble">+2 Doble</option>
@@ -1225,7 +1225,7 @@ export default function BaloncestoApp({
                         eventos: [...(marcadorModal.eventos || []), nuevoEv]
                       });
                     }}
-                    className="px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black text-xs inline-flex items-center"
+                    className="px-2.5 py-1.5 rounded-lg bg-[#0EA5E9] hover:bg-sky-400 text-slate-950 font-black text-xs inline-flex items-center"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
