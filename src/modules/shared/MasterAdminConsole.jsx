@@ -286,7 +286,7 @@ export default function MasterAdminConsole({ onBackToPortal }) {
           celularContacto: "",
           colorPrimario: "#10b981",
           logoUrl: "",
-          redesSociales: DEMO_TOURNAMENT_DATA.identidad.redesSociales,
+          redesSociales: { whatsapp: "", instagram: "", facebook: "", youtube: "", tiktok: "" },
           patrocinadores: []
         },
         ciudad: "Bogotá",
@@ -307,7 +307,7 @@ export default function MasterAdminConsole({ onBackToPortal }) {
         edadMinimaExcepcion: 38
       },
       reglasJuego: {
-        ...(DEMO_TOURNAMENT_DATA.reglasJuego || {}),
+        puntosVictoria: 3, puntosEmpate: 1, puntosDerrota: 0, tarjetasAmarillasSuspension: 3,
         modulosActivos: {
           tesoreria: false,
           juegoLimpio: false,
