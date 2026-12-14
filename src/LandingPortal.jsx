@@ -1067,7 +1067,24 @@ export default function LandingPortal({
             {sesionOrganizador && (
         <section className="max-w-6xl mx-auto w-full px-4 py-10 space-y-8 flex-1">
           {(() => {
-            const planActual = CATALOGO_PLANES_ORG[sesionOrganizador.planActualId] || CATALOGO_PLANES_ORG.esencial;
+            const celSesion = String(sesionOrganizador.celular || "").replace(/\D/g, "");
+            const orgVivo = organizadores.find(
+              (o) => celSesion && String(o.celular || "").replace(/\D/g, "") === celSesion
+            );
+            const torneosVivos = torneos.filter((t) => {
+              const celT = String(t.identidad?.celularContacto || "").replace(/\D/g, "");
+              return (orgVivo && t.organizadorId === orgVivo.id) || (celSesion && celT === celSesion);
+            });
+            const torneoVivoRef = torneosVivos[0] || null;
+            const planVivoId =
+              (orgVivo?.plan && CATALOGO_PLANES_ORG[orgVivo.plan] ? orgVivo.plan : null) ||
+              (torneoVivoRef?.suscripcion?.plan && CATALOGO_PLANES_ORG[torneoVivoRef.suscripcion.plan]
+                ? torneoVivoRef.suscripcion.plan
+                : null) ||
+              sesionOrganizador.planActualId ||
+              "esencial";
+            const planActual = CATALOGO_PLANES_ORG[planVivoId] || CATALOGO_PLANES_ORG.esencial;
+            const addonsOrgVivos = Array.isArray(orgVivo?.complementosActivos) ? orgVivo.complementosActivos : [];
             const planDestino = CATALOGO_PLANES_ORG[planDestinoSel] || planActual;
             const addonsEfectivos = CATALOGO_ADDONS_ORG.filter(
               (a) => planDestino.incluidos.includes(a.id) || !!addonsSolicitados[a.id]
@@ -1087,9 +1104,14 @@ export default function LandingPortal({
             );
 
             const modulosActuales = CATALOGO_ADDONS_ORG.filter((a) => {
-              const refT = sesionOrganizador.torneos?.[0];
-              const m = refT?.reglasJuego?.modulosActivos || {};
-              return planActual.incluidos.includes(a.id) || !!m[a.id] || (a.id === "carneQR" && !!m.carneDigitalQR);
+              const m = torneoVivoRef?.reglasJuego?.modulosActivos || {};
+              return (
+                planActual.incluidos.includes(a.id) ||
+                addonsOrgVivos.includes(a.id) ||
+                (a.id === "carneQR" && addonsOrgVivos.includes("carneDigitalQR")) ||
+                !!m[a.id] ||
+                (a.id === "carneQR" && !!m.carneDigitalQR)
+              );
             });
 
             const ganados = addonsEfectivos.filter((a) => !modulosActuales.some((m) => m.id === a.id));
