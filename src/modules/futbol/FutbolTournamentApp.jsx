@@ -1226,6 +1226,7 @@ export default function TorneosTS({
         imagenUrl: adForm.imagenUrl || "",
         ubicacion: adForm.formato || "banner_horizontal",
           modoVisual: adForm.modoVisual || "carrusel",
+          modoVisual: adForm.modoVisual || "carrusel",
         activo: true,
         creadoEn: new Date().toISOString()
       },
@@ -1692,6 +1693,14 @@ export default function TorneosTS({
                   className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
                 />
               </div>
+              <select
+  value={adForm.modoVisual || "carrusel"}
+  onChange={(e) => setAdForm({ ...adForm, modoVisual: e.target.value })}
+  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+>
+  <option value="carrusel">Carrusel Rotativo (varios anunciantes)</option>
+  <option value="estatico">Fijo / Estático (1 solo anunciante, sin animaciones)</option>
+</select>
               <label className="flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-slate-950 border border-dashed border-slate-700 text-xs text-slate-300 cursor-pointer">
                 <Upload className="w-4 h-4 text-emerald-400" />
                 {uploading ? "Subiendo a Cloudinary..." : "Subir Banner a Cloudinary"}
