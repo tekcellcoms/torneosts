@@ -1075,7 +1075,7 @@ export default function TorneosTS({
       equipos: equiposConservados
     });
 
-    await setDoc(doc(db, "organizadores", demoActual?.organizadorId || "org_3001234567"), {
+    await setDoc(doc(db, "organizers", demoActual?.organizadorId || "org_3001234567"), {
       nombre: "Torneos TS",
       club: "Copa TS",
       celular: "3001234567",
@@ -1950,75 +1950,142 @@ export default function TorneosTS({
                         )}
                       </div>
 
-                      {sol.estado === "pendiente_aprobacion" && (
+                      {(sol.estado === "pendiente_aprobacion" || sol.estado === "aprobada") && (
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
                           <button
                             type="button"
                             onClick={async () => {
                               try {
-                                await updateDoc(doc(db, "solicitudes_plan", sol.id), {
-                                  estado: "aprobada",
-                                  fechaResolucion: serverTimestamp()
-                                });
+                                const planKey = sol.planSolicitado || "esencial";
+                                const planCfg = catalogoPlanesForm?.planes?.[planKey] || {};
+                                const cupoFinal = Number(sol.cupoSolicitado || planCfg.cupoEquipos || 32);
+                                const maxTorneosFinal = Number(planCfg.maxTorneos || 3);
+                                const valorPlanFinal = Number(planCfg.mensual || 0);
+                                const nombrePlanFinal = planCfg.nombre || `Plan ${planKey.toUpperCase()}`;
 
-                                const slugs = Array.isArray(sol.torneosSlugs) ? sol.torneosSlugs : [];
                                 const listaAddons = Array.isArray(sol.complementosSolicitados)
                                   ? sol.complementosSolicitados
-                                  : [];
+                                  : Array.isArray(planCfg.incluidos)
+                                    ? planCfg.incluidos
+                                    : [];
+
                                 const modulosActivos = {
                                   tesoreria: listaAddons.includes("tesoreria"),
                                   juegoLimpio: listaAddons.includes("juegoLimpio"),
-                                  carneDigitalQR: listaAddons.includes("carneQR"),
+                                  carneDigitalQR: listaAddons.includes("carneQR") || listaAddons.includes("carneDigitalQR"),
                                   estadisticasPro: listaAddons.includes("estadisticasPro"),
                                   publicidadPropia: listaAddons.includes("publicidadPropia"),
-      planilleroCancha: listaAddons.includes("planilleroCancha"),
-      placasGraficasPro: listaAddons.includes("placasGraficasPro")
+                                  planilleroCancha: listaAddons.includes("planilleroCancha"),
+                                  placasGraficasPro: listaAddons.includes("placasGraficasPro")
                                 };
 
-                                for (const slug of slugs) {
-                                  const tObj = todosTorneos.find((x) => x.id === slug || x.slug === slug);
-                                  await updateDoc(doc(db, "tournaments", slug), {
-                                    "suscripcion.plan": sol.planSolicitado || "esencial",
-                                    "suscripcion.limiteEquipos": Number(sol.cupoSolicitado || 32),
-                                    "suscripcion.estado": "activo",
-                                    "reglasJuego.modulosActivos": {
-                                      ...(tObj?.reglasJuego?.modulosActivos || {}),
-                                      ...modulosActivos
-                                    }
+                                if (sol.estado === "pendiente_aprobacion") {
+                                  await updateDoc(doc(db, "solicitudes_plan", sol.id), {
+                                    estado: "aprobada",
+                                    fechaResolucion: serverTimestamp()
                                   });
                                 }
 
+                                // 1) Actualizar organizador en colección "organizers"
+                                const celSol = String(sol.celular || sol.organizadorCelular || "").replace(/\D/g, "");
+                                const orgMatch = organizadores.find(
+                                  (o) =>
+                                    (sol.organizadorId && o.id === sol.organizadorId) ||
+                                    (celSol && String(o.celular || "").replace(/\D/g, "") === celSol) ||
+                                    (sol.organizadorNombre &&
+                                      String(o.nombre || "").trim().toLowerCase() ===
+                                        String(sol.organizadorNombre || "").trim().toLowerCase())
+                                );
+                                const orgIdFinal = orgMatch?.id || sol.organizadorId || (celSol ? `org_${celSol}` : "");
+                                if (orgIdFinal) {
+                                  await setDoc(
+                                    doc(db, "organizers", orgIdFinal),
+                                    {
+                                      nombre: orgMatch?.nombre || sol.organizadorNombre || "Organizador",
+                                      celular: orgMatch?.celular || celSol,
+                                      plan: planKey,
+                                      planComercial: nombrePlanFinal,
+                                      valorPlan: valorPlanFinal,
+                                      maxTorneos: maxTorneosFinal,
+                                      maxEquipos: cupoFinal,
+                                      complementosActivos: listaAddons,
+                                      estado: "activo"
+                                    },
+                                    { merge: true }
+                                  );
+                                }
+
+                                // 2) Actualizar torneos explícitos + torneos vinculados por organizadorId o celular
+                                const slugsSet = new Set(Array.isArray(sol.torneosSlugs) ? sol.torneosSlugs.filter(Boolean) : []);
+                                todosTorneos.forEach((t) => {
+                                  const celT = String(t.identidad?.celularContacto || "").replace(/\D/g, "");
+                                  if (
+                                    (orgIdFinal && t.organizadorId === orgIdFinal) ||
+                                    (celSol && celT && celT === celSol)
+                                  ) {
+                                    slugsSet.add(t.slug);
+                                  }
+                                });
+
+                                const slugsFinal = Array.from(slugsSet);
+                                for (const slug of slugsFinal) {
+                                  const tObj = todosTorneos.find((x) => x.id === slug || x.slug === slug);
+                                  await setDoc(
+                                    doc(db, "tournaments", slug),
+                                    {
+                                      ...(orgIdFinal ? { organizadorId: orgIdFinal } : {}),
+                                      suscripcion: {
+                                        ...(tObj?.suscripcion || {}),
+                                        plan: planKey,
+                                        planNombre: nombrePlanFinal,
+                                        limiteEquipos: cupoFinal,
+                                        estado: "activo"
+                                      },
+                                      reglasJuego: {
+                                        ...(tObj?.reglasJuego || {}),
+                                        modulosActivos: {
+                                          ...(tObj?.reglasJuego?.modulosActivos || {}),
+                                          ...modulosActivos
+                                        }
+                                      }
+                                    },
+                                    { merge: true }
+                                  );
+                                }
+
                                 alert(
-                                  slugs.length > 0
-                                    ? `Solicitud aprobada y plan aplicado a: ${slugs.join(", ")}`
-                                    : "Solicitud marcada como aprobada."
+                                  `✓ Plan "${nombrePlanFinal}" aplicado correctamente.` +
+                                  (orgIdFinal ? `\n• Organizador actualizado (${orgIdFinal})` : "") +
+                                  (slugsFinal.length > 0 ? `\n• Torneos actualizados: ${slugsFinal.join(", ")}` : "\n• Sin torneos asociados aún")
                                 );
                               } catch (err) {
-                                alert("Error al aprobar la solicitud: " + err.message);
+                                alert("Error al aprobar/aplicar la solicitud: " + err.message);
                               }
                             }}
                             className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition"
                           >
-                            ✓ Aprobar y Aplicar Plan
+                            {sol.estado === "aprobada" ? "↻ Re-aplicar a Organizador y Torneos" : "✓ Aprobar y Aplicar Plan"}
                           </button>
 
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              try {
-                                await updateDoc(doc(db, "solicitudes_plan", sol.id), {
-                                  estado: "rechazada",
-                                  fechaResolucion: serverTimestamp()
-                                });
-                                alert("Solicitud rechazada.");
-                              } catch (err) {
-                                alert("Error al rechazar: " + err.message);
-                              }
-                            }}
-                            className="px-3.5 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 font-bold text-xs transition"
-                          >
-                            ✕ Rechazar
-                          </button>
+                          {sol.estado === "pendiente_aprobacion" && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await updateDoc(doc(db, "solicitudes_plan", sol.id), {
+                                    estado: "rechazada",
+                                    fechaResolucion: serverTimestamp()
+                                  });
+                                  alert("Solicitud rechazada.");
+                                } catch (err) {
+                                  alert("Error al rechazar: " + err.message);
+                                }
+                              }}
+                              className="px-3.5 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 font-bold text-xs transition"
+                            >
+                              ✕ Rechazar
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>
