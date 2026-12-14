@@ -1,3 +1,4 @@
+import MasterTorneosPanel from "../master/MasterTorneosPanel";
 import React, { useEffect, useState } from "react";
 import { collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { db, uploadMediaToCloudinary } from "../../firebase";
