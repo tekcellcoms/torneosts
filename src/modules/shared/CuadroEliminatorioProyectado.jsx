@@ -498,13 +498,13 @@ export default function CuadroEliminatorioProyectado({
 
     const totalPartidosCrear = esIdaVuelta ? cruces.length * 2 : cruces.length;
     const resumen = cruces
-      .map((c) => • Llave :  vs )
+      .map((c) => `- Llave ${c.llaveNum}: ${teamMap[c.localId]?.nombre || "Local"} vs ${teamMap[c.visitanteId]?.nombre || "Visitante"}`)
       .join("\n");
 
     const ok = window.confirm(
-      ⚡ GENERAR  EN PROGRAMACIÓN\n\n +
-      Se crearán  partido(s):\n\n +
-      ${resumen}\n\n¿Confirmas crear estas llaves ahora en Fechas y Resultados?
+      `GENERAR ${tituloRonda.toUpperCase()} EN PROGRAMACION\n\n` +
+      `Se crearan ${totalPartidosCrear} partido(s)${esIdaVuelta ? " (Ida y Vuelta)" : " (Partido Unico)"}:\n\n` +
+      `${resumen}\n\nConfirmas crear estas llaves ahora en Fechas y Resultados?`
     );
     if (!ok) return;
 
@@ -515,10 +515,10 @@ export default function CuadroEliminatorioProyectado({
     cruces.forEach((c, idx) => {
       if (esIdaVuelta) {
         nuevosPartidos.push({
-          id: elim___ida,
+          id: `elim_${baseTs}_${idx}_ida`,
           grupo: "Eliminatoria",
-          ronda: ${tituloRonda} (Ida),
-          jornada: ${tituloRonda} · Ida,
+          ronda: `${tituloRonda} (Ida)`,
+          jornada: `${tituloRonda} - Ida`,
           localId: c.localId,
           visitanteId: c.visitanteId,
           fecha: "",
@@ -527,10 +527,10 @@ export default function CuadroEliminatorioProyectado({
           estado: "pendiente"
         });
         nuevosPartidos.push({
-          id: elim___vta,
+          id: `elim_${baseTs}_${idx}_vta`,
           grupo: "Eliminatoria",
-          ronda: ${tituloRonda} (Vuelta),
-          jornada: ${tituloRonda} · Vuelta,
+          ronda: `${tituloRonda} (Vuelta)`,
+          jornada: `${tituloRonda} - Vuelta`,
           localId: c.visitanteId,
           visitanteId: c.localId,
           fecha: "",
@@ -540,7 +540,7 @@ export default function CuadroEliminatorioProyectado({
         });
       } else {
         nuevosPartidos.push({
-          id: elim__,
+          id: `elim_${baseTs}_${idx}`,
           grupo: "Eliminatoria",
           ronda: tituloRonda,
           jornada: tituloRonda,
