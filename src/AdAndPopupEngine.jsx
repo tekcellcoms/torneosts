@@ -174,6 +174,31 @@ export default function AdAndPopupEngine({
 
   const esLateral = ["sidebar", "lateral", "vertical"].some((k) => String(mode || "").toLowerCase().includes(k));
 
+  if (actual.imagenUrl) {
+    return (
+      <a
+        href={actual.enlaceUrl}
+        target="_blank"
+        rel="noreferrer"
+        title={actual.titulo || "Publicidad"}
+        className="group relative block w-full rounded-2xl border border-slate-800 hover:border-cyan-500/60 bg-slate-950 overflow-hidden transition-all shadow-lg"
+      >
+        <img
+          src={actual.imagenUrl}
+          alt={actual.titulo || "Publicidad"}
+          className={`w-full block ${
+            esLateral
+              ? "h-64 sm:h-80 object-cover"
+              : "h-24 sm:h-28 md:h-32 object-cover"
+          } group-hover:scale-[1.01] transition-transform duration-300`}
+        />
+        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-slate-950/80 backdrop-blur-sm border border-white/10 text-[9px] font-black uppercase tracking-wider text-emerald-300 pointer-events-none">
+          {actual.badge || "Publicidad"}
+        </span>
+      </a>
+    );
+  }
+
   return (
     <a
       href={actual.enlaceUrl}
@@ -199,17 +224,9 @@ export default function AdAndPopupEngine({
               : "flex items-center gap-3.5 text-center sm:text-left"
           }
         >
-          {actual.imagenUrl ? (
-            <img
-              src={actual.imagenUrl}
-              alt={actual.titulo}
-              className="w-14 h-14 rounded-xl object-contain bg-white/5 p-1 border border-slate-700 shrink-0"
-            />
-          ) : (
-            <div className="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
-              <Megaphone className="w-5 h-5 animate-pulse" />
-            </div>
-          )}
+          <div className="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+            <Megaphone className="w-5 h-5 animate-pulse" />
+          </div>
           <div>
             <div className={`flex items-center ${esLateral ? "justify-center" : "justify-center sm:justify-start"} gap-2`}>
               <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1">
