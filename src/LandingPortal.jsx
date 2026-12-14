@@ -450,7 +450,7 @@ export default function LandingPortal({
 
       {/* Cabecera Global con Navegación a Inicio, Planes Exclusivos y Contáctenos */}
       <header className="sticky top-0 z-40 bg-slate-950/90 backdrop-blur border-b border-slate-800/80">
-        <div className="max-w-7xl mx-auto px-2.5 sm:px-4 h-14 sm:h-16 flex items-center justify-between gap-1 sm:gap-2">
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-4 py-2 sm:py-0 min-h-14 sm:h-16 flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 sm:gap-2">
           <button
             onClick={() => onChangeVista("inicio")}
             className="flex items-center gap-1.5 sm:gap-2.5 text-left shrink-0"
@@ -754,18 +754,19 @@ export default function LandingPortal({
                         </div>
                       </div>
 
-                      <label className="p-3 rounded-xl bg-slate-950 border border-amber-500/30 flex items-center justify-between gap-2 cursor-pointer">
-                        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(calcAddons.setupLlaveEnMano)}
-                            onChange={(e) => setCalcAddons({ ...calcAddons, setupLlaveEnMano: e.target.checked })}
-                          />
-                          <div>
-                            <span className="block font-bold text-amber-300">Servicio Opcional: Setup "Llave en Mano" (Pago único)</span>
-                            <span className="text-[11px] text-slate-400">Cargamos por ti todos los equipos, escudos y calendario inicial en menos de 24 horas.</span>
-                          </div>
-                        </div>
+                      <label className="p-3 rounded-xl bg-slate-950 border border-amber-500/30 flex items-start sm:items-center justify-between gap-2.5 cursor-pointer">
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
+            <input
+              type="checkbox"
+              className="mt-1 sm:mt-0 shrink-0"
+              checked={Boolean(calcAddons.setupLlaveEnMano)}
+              onChange={(e) => setCalcAddons({ ...calcAddons, setupLlaveEnMano: e.target.checked })}
+            />
+            <div className="min-w-0 flex-1">
+              <span className="block font-bold text-amber-300 leading-snug break-words">Servicio Opcional: Setup "Llave en Mano" (Pago único)</span>
+              <span className="block text-[11px] text-slate-400 leading-snug break-words mt-0.5">Cargamos por ti todos los equipos, escudos y calendario inicial en menos de 24 horas.</span>
+            </div>
+          </div>
                         <span className="font-mono font-bold text-amber-300 shrink-0">+{formatCOP(valorSetupDinamico)}</span>
                       </label>
                     </div>
