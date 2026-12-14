@@ -120,8 +120,16 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-emerald-500 selection:text-slate-950">
+      <div className="max-w-7xl mx-auto w-full px-4 pt-3">
+        <AdAndPopupEngine
+          mode="banner_horizontal"
+          currentPage={isInsideTournament ? "torneo" : "portada"}
+          torneoSlug={routeState.torneoSlug}
+          isTopBanner={true}
+        />
+      </div>
       <AdAndPopupEngine
-        mode="popup"
+        mode="popup_modal"
         currentPage={isInsideTournament ? "torneo" : "portada"}
         torneoSlug={routeState.torneoSlug}
       />

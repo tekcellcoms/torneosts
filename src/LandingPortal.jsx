@@ -1471,7 +1471,7 @@ export default function LandingPortal({
           </section>
 
           <section id="torneos" className="max-w-7xl mx-auto w-full px-4 py-12 flex-1">
-            <AdAndPopupEngine mode="banner_horizontal" currentPage="portada" />
+            
 
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mt-6 mb-8">
               <div>

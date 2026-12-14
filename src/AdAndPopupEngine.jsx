@@ -76,67 +76,91 @@ export default function AdAndPopupEngine({
     : waMasterLink;
 
   const slides = [];
+  let esModoEstatico = false;
 
-  if (currentPage === "torneo" && permitePublicidadPropia) {
-    patrocinadoresTorneo.forEach((pat, idx) => {
-      slides.push({
-        tipo: "patrocinador_torneo",
-        id: `pat_${idx}`,
-        titulo: pat.nombre || "Patrocinador Oficial",
-        subtitulo: `Patrocinador oficial de ${torneo?.identidad?.nombreTorneo || "este campeonato"}`,
-        imagenUrl: pat.logoUrl || "",
-        enlaceUrl: pat.enlaceUrl || waOrgLink,
-        badge: "Patrocinador Oficial"
+  if (!isTopBanner && currentPage === "torneo") {
+    // Banner exclusivo del torneo: independiente de Master Admin
+    const modoTorneo = torneo?.identidad?.modoBannerPatrocinadores || "auto";
+    if (permitePublicidadPropia && patrocinadoresTorneo.length > 0) {
+      const listaPats =
+        modoTorneo === "estatico" ? [patrocinadoresTorneo[0]] : patrocinadoresTorneo;
+      listaPats.forEach((pat, idx) => {
+        slides.push({
+          tipo: "patrocinador_torneo",
+          id: `pat_${idx}`,
+          titulo: pat.nombre || "Patrocinador Oficial",
+          subtitulo: `Patrocinador oficial de ${torneo?.identidad?.nombreTorneo || "este campeonato"}`,
+          imagenUrl: pat.logoUrl || "",
+          enlaceUrl: pat.enlaceUrl || waOrgLink,
+          badge: "Patrocinador Oficial"
+        });
       });
-    });
-    slides.push({
-      tipo: "paute_aqui",
-      id: "paute_torneo",
-      titulo: "¡PAUTE SU MARCA AQUÍ!",
-      subtitulo: `Impulsa tu negocio frente a todos los equipos e hinchas de ${
-        torneo?.identidad?.nombreTorneo || "este torneo"
-      }.`,
-      enlaceUrl: waOrgLink,
-      badge: "Cupo Disponible"
-    });
+      esModoEstatico = modoTorneo === "estatico" || slides.length <= 1;
+    } else {
+      slides.push({
+        tipo: "paute_aqui",
+        id: "paute_torneo",
+        titulo: "¡PAUTE SU MARCA EN ESTE TORNEO!",
+        subtitulo: `Impulsa tu negocio frente a todos los equipos e hinchas de ${
+          torneo?.identidad?.nombreTorneo || "este campeonato"
+        }.`,
+        enlaceUrl: waOrgLink,
+        badge: "Publicidad del Torneo"
+      });
+      esModoEstatico = true;
+    }
   } else {
+    // Banner Superior Global (Master Admin): independiente de cada torneo
     const globalesFiltrados = adsGlobales.filter((a) => {
       if (a.ubicacion === "popup_modal") return false;
       if (a.ubicacion === "solo_portada") return currentPage === "portada";
       if (a.ubicacion === "solo_torneos") return currentPage === "torneo";
       return !a.ubicacion || a.ubicacion === mode || a.ubicacion === "todas";
     });
-    globalesFiltrados.forEach((ad) => {
-      slides.push({
-        tipo: "pauta_global",
-        id: ad.id,
-        titulo: ad.titulo || "Anuncio Oficial",
-        subtitulo: ad.descripcion || "Aliado oficial de la red deportiva torneo.live",
-        imagenUrl: ad.imagenUrl || "",
-        enlaceUrl: ad.enlaceUrl || waMasterLink,
-        badge: "Aliado Oficial"
+    const hayEstaticoGlobal = globalesFiltrados.some((a) => a.modoVisual === "estatico");
+    const listaGlobal = hayEstaticoGlobal
+      ? [globalesFiltrados.find((a) => a.modoVisual === "estatico")]
+      : globalesFiltrados;
+
+    if (listaGlobal.length > 0) {
+      listaGlobal.forEach((item) => {
+        slides.push({
+          tipo: "pauta_global",
+          id: item.id,
+          titulo: item.titulo || "Anuncio Oficial",
+          subtitulo: item.descripcion || "Aliado oficial de la red deportiva torneo.live",
+          imagenUrl: item.imagenUrl || "",
+          enlaceUrl: item.enlaceUrl || waMasterLink,
+          badge: "Aliado Oficial"
+        });
       });
-    });
-    slides.push({
-      tipo: "paute_aqui",
-      id: "paute_global",
-      titulo: "¡PAUTE AQUÍ EN TORNEO.LIVE!",
-      subtitulo:
-        "Llega cada fin de semana a cientos de deportistas, delegados y familias en tiempo real.",
-      enlaceUrl: waMasterLink,
-      badge: "Espacio Publicitario"
-    });
+      esModoEstatico = hayEstaticoGlobal || slides.length <= 1;
+    } else {
+      slides.push({
+        tipo: "paute_aqui",
+        id: "paute_global",
+        titulo: "¡PAUTE AQUÍ EN TORNEO.LIVE!",
+        subtitulo:
+          "Llega cada fin de semana a cientos de deportistas, delegados y familias en tiempo real.",
+        enlaceUrl: waMasterLink,
+        badge: "Espacio Publicitario Global"
+      });
+      esModoEstatico = true;
+    }
   }
 
   useEffect(() => {
-    if (slides.length <= 1) return;
+    if (esModoEstatico || slides.length <= 1) {
+      setIndiceCarrusel(0);
+      return;
+    }
     const timer = setInterval(() => {
       setIndiceCarrusel((prev) => (prev + 1) % slides.length);
     }, 5000);
     return () => clearInterval(timer);
-  }, [slides.length]);
+  }, [esModoEstatico, slides.length]);
 
-  const actual = slides[indiceCarrusel % slides.length] || slides[0];
+  const actual = slides[esModoEstatico ? 0 : indiceCarrusel % slides.length] || slides[0];
 
   if (mode === "popup_modal") {
     const popupActivo = adsGlobales.find((a) => a.ubicacion === "popup_modal");
@@ -181,7 +205,9 @@ export default function AdAndPopupEngine({
         target="_blank"
         rel="noreferrer"
         title={actual.titulo || "Publicidad"}
-        className="group relative block w-full rounded-2xl border border-slate-800 hover:border-cyan-500/60 bg-slate-950 overflow-hidden transition-all shadow-lg"
+        className={`group relative block w-full rounded-2xl border border-slate-800 ${
+          esModoEstatico ? "" : "hover:border-cyan-500/60 transition-all"
+        } bg-slate-950 overflow-hidden shadow-lg`}
       >
         <img
           src={actual.imagenUrl}
@@ -190,7 +216,7 @@ export default function AdAndPopupEngine({
             esLateral
               ? "h-64 sm:h-80 object-cover"
               : "h-24 sm:h-28 md:h-32 object-cover"
-          } group-hover:scale-[1.01] transition-transform duration-300`}
+          } ${esModoEstatico ? "" : "group-hover:scale-[1.01] transition-transform duration-300"}`}
         />
         <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-slate-950/80 backdrop-blur-sm border border-white/10 text-[9px] font-black uppercase tracking-wider text-emerald-300 pointer-events-none">
           {actual.badge || "Publicidad"}
@@ -204,10 +230,12 @@ export default function AdAndPopupEngine({
       href={actual.enlaceUrl}
       target="_blank"
       rel="noreferrer"
-      className={`group block rounded-2xl border transition-all overflow-hidden ${
+      className={`group block rounded-2xl border overflow-hidden ${
+        esModoEstatico ? "" : "transition-all"
+      } ${
         actual.tipo === "paute_aqui"
-          ? "bg-gradient-to-br from-emerald-950/75 via-slate-900 to-cyan-950/75 border-emerald-500/40 hover:border-emerald-400"
-          : "bg-slate-900/90 border-slate-800 hover:border-cyan-500/50"
+          ? "bg-gradient-to-br from-emerald-950/75 via-slate-900 to-cyan-950/75 border-emerald-500/40"
+          : "bg-slate-900/90 border-slate-800"
       }`}
     >
       <div
@@ -225,7 +253,7 @@ export default function AdAndPopupEngine({
           }
         >
           <div className="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
-            <Megaphone className="w-5 h-5 animate-pulse" />
+            <Megaphone className={`w-5 h-5 ${esModoEstatico ? "" : "animate-pulse"}`} />
           </div>
           <div>
             <div className={`flex items-center ${esLateral ? "justify-center" : "justify-center sm:justify-start"} gap-2`}>
@@ -233,7 +261,7 @@ export default function AdAndPopupEngine({
                 <Sparkles className="w-3 h-3" /> {actual.badge}
               </span>
             </div>
-            <h4 className="text-sm font-black text-white mt-1.5 group-hover:text-emerald-300 transition">
+            <h4 className="text-sm font-black text-white mt-1.5">
               {actual.titulo}
             </h4>
             <p className="text-xs text-slate-300 mt-0.5">{actual.subtitulo}</p>
@@ -243,7 +271,7 @@ export default function AdAndPopupEngine({
         <span
           className={`${
             esLateral ? "w-full justify-center" : "shrink-0"
-          } px-4 py-2 rounded-xl bg-emerald-500 group-hover:bg-emerald-400 text-slate-950 font-black text-xs inline-flex items-center gap-1.5 shadow-lg shadow-emerald-500/20`}
+          } px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs inline-flex items-center gap-1.5 shadow-lg shadow-emerald-500/20`}
         >
           {actual.tipo === "paute_aqui" ? "Contactar para Pautar" : "Visitar"}
           <ExternalLink className="w-3.5 h-3.5" />
