@@ -56,6 +56,7 @@ export default function LandingPortal({
 }) {
   const [torneos, setTorneos] = useState([]);
   const [organizadores, setOrganizadores] = useState([]);
+  const [aliadosActivos, setAliadosActivos] = useState([]);
   const [contactoMaster, setContactoMaster] = useState(DEFAULT_MASTER_CONTACTO);
   const [busqueda, setBusqueda] = useState("");
   const [filtroDeporte, setFiltroDeporte] = useState("todos");
@@ -181,6 +182,17 @@ export default function LandingPortal({
   });
 
   useEffect(() => {
+    const unsubAliadosRef = onSnapshot(collection(db, "aliados_referidos"), (snap) => {
+      const lista = [];
+      snap.forEach((d) => {
+        const data = d.data();
+        if (data.activo !== false && data.codigo) {
+          lista.push({ id: d.id, ...data, codigo: String(data.codigo).trim().toUpperCase() });
+        }
+      });
+      setAliadosActivos(lista);
+    });
+
     const unsub = onSnapshot(
       collection(db, "tournaments"),
       (snap) => {
@@ -296,9 +308,21 @@ export default function LandingPortal({
     return coincideTexto && coincideDeporte && coincideMod;
   });
 
+  const codRefIngresado = formPoc.codigoReferido.trim().toUpperCase();
+  const aliadoVerificado = codRefIngresado
+    ? aliadosActivos.find((a) => a.codigo === codRefIngresado) || null
+    : null;
+
   const handleCrearPoc = async (e) => {
     e.preventDefault();
     if (!formPoc.nombreTorneo.trim() || !formPoc.organizador.trim() || !formPoc.celular.trim()) return;
+
+    if (codRefIngresado && !aliadoVerificado) {
+      alert(
+        `El código de referido "${codRefIngresado}" no es válido o no está activo. Verifica el código con tu árbitro/planillero o borra el campo para continuar sin referido.`
+      );
+      return;
+    }
 
     const celLimpio = formPoc.celular.replace(/\D/g, "");
     const yaTienePoc = torneos.some(
@@ -1548,6 +1572,8 @@ export default function LandingPortal({
                 </div>
                   </div>
                 </div>
+              </div>
+            </div>
           </section>
 
           <section id="torneos" className="max-w-7xl mx-auto w-full px-4 py-12 flex-1">
@@ -1983,8 +2009,27 @@ export default function LandingPortal({
                       codigoReferido: e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "")
                     })
                   }
-                  className="w-full px-3.5 py-2 rounded-xl bg-[#081426] border border-sky-500/30 text-sky-300 font-mono uppercase text-xs"
+                  className={`w-full px-3.5 py-2 rounded-xl bg-[#081426] border font-mono uppercase text-xs ${
+                    !codRefIngresado
+                      ? "border-sky-500/30 text-sky-300"
+                      : aliadoVerificado
+                      ? "border-emerald-400 text-emerald-300"
+                      : "border-red-500 text-red-300"
+                  }`}
                 />
+                {codRefIngresado && (
+                  <p
+                    className={`mt-1 text-[11px] font-bold ${
+                      aliadoVerificado ? "text-emerald-400" : "text-red-400"
+                    }`}
+                  >
+                    {aliadoVerificado
+                      ? `✓ Código válido: ${aliadoVerificado.nombre} (${
+                          aliadoVerificado.rol === "planillero" ? "Planillero" : "Árbitro"
+                        })`
+                      : "✕ Código no encontrado o inactivo. Corrígelo o déjalo vacío."}
+                  </p>
+                )}
               </div>
 
               <button
