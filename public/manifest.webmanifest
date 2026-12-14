@@ -1,18 +1,30 @@
 {
-  "name": "TorneosTS · Gestión Deportiva en Tiempo Real",
-  "short_name": "TorneosTS",
-  "description": "Plataforma SaaS para gestión de torneos de fútbol, banquitas y futsal en tiempo real.",
+  "name": "torneo.live · Plataforma Multideporte en Tiempo Real",
+  "short_name": "torneo.live",
+  "description": "Gestiona campeonatos de Fútbol, Baloncesto, Voleibol y Pádel/Tenis en tiempo real con tablas, fixture inteligente, carnés QR y placas gráficas.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#020617",
-  "theme_color": "#10b981",
+  "background_color": "#081426",
+  "theme_color": "#081426",
   "icons": [
     {
-      "src": "/icon-ts.svg",
-      "sizes": "192x192 512x512",
-      "type": "image/svg+xml",
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-ts.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }

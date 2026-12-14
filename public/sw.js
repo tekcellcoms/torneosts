@@ -1,4 +1,4 @@
-const CACHE_NAME = "torneosts-pwa-v1";
+const CACHE_NAME = "torneo-live-pwa-v2";
 const ASSETS_TO_CACHE = ["/", "/index.html", "/manifest.webmanifest", "/icon-ts.svg"];
 
 self.addEventListener("install", (event) => {
