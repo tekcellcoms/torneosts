@@ -454,7 +454,7 @@ export default function MasterAdminConsole({ onBackToPortal }) {
     if (!confirm('¿Limpiar fechas, resultados y puntuaciones de Copa TS (?torneo=cop) conservando a Torneos TS (3001234567 · PIN 1234), equipos y jugadores?')) {
       return;
     }
-    const demoActual = (todosTorneos || []).find((t) => t.slug === "cop") || (torneo?.slug === "cop" ? torneo : null);
+    const demoActual = (todosTorneos || []).find((t) => t.slug === "cop") || null;
     const equiposConservados =
       demoActual?.equipos && demoActual.equipos.length > 0
         ? demoActual.equipos.map((eq) => ({
@@ -2585,7 +2585,7 @@ export default function MasterAdminConsole({ onBackToPortal }) {
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-950/90 border border-slate-800 text-[11px] text-slate-300">
                       <span className="text-slate-400 font-bold">Plan Actual:</span>
                       <span className="font-black text-emerald-400 uppercase">
-                        {editTorneoMaster?.suscripcion?.plan || torneo?.suscripcion?.plan || "Esencial"}
+                        {editTorneoMaster?.suscripcion?.plan || "Esencial"}
                       </span>
                     </span>
                     <span className="text-[11px] text-slate-400 font-bold">Cupo Equipos:</span>
