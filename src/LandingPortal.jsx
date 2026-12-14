@@ -176,7 +176,8 @@ export default function LandingPortal({
     modalidadFutbol: "banquitas",
     categoria: "unica",
     rama: "Masculino",
-    pin: "2026"
+    pin: "2026",
+    codigoReferido: ""
   });
 
   useEffect(() => {
@@ -385,13 +386,15 @@ export default function LandingPortal({
           carneDigitalQR: true
         }
       },
+      referidoPor: formPoc.codigoReferido.trim().toUpperCase(),
       suscripcion: {
         modo: "prueba_concepto",
         estado: "pendiente_autorizacion",
         fechaInicio: ahora.toISOString(),
         fechaVencimiento: vence.toISOString(),
         diasPruebaTotal: 30,
-        maxEquiposPorTorneo: 16
+        maxEquiposPorTorneo: 16,
+        codigoReferido: formPoc.codigoReferido.trim().toUpperCase()
       },
       transmisionEnVivo: {
         activa: false,
@@ -408,7 +411,17 @@ export default function LandingPortal({
     try {
       await setDoc(doc(db, "tournaments", slug), nuevoTorneo);
       sessionStorage.setItem(`torneosts_auth_${slug}`, "true");
+      const codRefClean = formPoc.codigoReferido.trim().toUpperCase();
+      const msgWaPoc =
+        `Hola ${contactoMaster.empresa || "Tekcellcom Solutions"}, acabo de registrar una solicitud PoC en *torneo.live*:\n` +
+        `• Torneo: *${formPoc.nombreTorneo.trim()}*\n` +
+        `• Enlace: torneo.live/?torneo=${slug}\n` +
+        `• Organizador: ${formPoc.organizador.trim()} (${formPoc.celular.trim()})\n` +
+        `• Deporte: ${(formPoc.deporte || "futbol").toUpperCase()}\n` +
+        (codRefClean ? `• Código Referido / Árbitro: *${codRefClean}*\n` : "") +
+        `Solicito autorización de los 30 días de prueba.`;
       setShowPocModal(false);
+      window.open(waMasterLink(msgWaPoc), "_blank");
       alert(
         `¡Solicitud de PoC creada!\n\nTu enlace asignado es: torneo.live/?torneo=${slug}\nEstado: Pendiente de autorización por el Master Admin. Apenas sea aprobado podrás operar durante 30 días.`
       );
@@ -1953,6 +1966,25 @@ export default function LandingPortal({
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#081426] border border-sky-500/20 text-white"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-sky-300 mb-1">
+                  Código de Referido / Árbitro o Planillero (Opcional)
+                </label>
+                <input
+                  type="text"
+                  maxLength={12}
+                  placeholder="Ej. ARB-8700 o PLN-4512"
+                  value={formPoc.codigoReferido}
+                  onChange={(e) =>
+                    setFormPoc({
+                      ...formPoc,
+                      codigoReferido: e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "")
+                    })
+                  }
+                  className="w-full px-3.5 py-2 rounded-xl bg-[#081426] border border-sky-500/30 text-sky-300 font-mono uppercase text-xs"
+                />
               </div>
 
               <button
