@@ -444,7 +444,7 @@ export default function LandingPortal({
       )}
 
       {/* Cabecera Global con Navegación a Inicio, Planes Exclusivos y Contáctenos */}
-      <header className="sticky top-0 z-40 bg-[#081426]/95 backdrop-blur-md border-b border-sky-500/20 shadow-lg shadow-sky-950/40">
+      <header data-keep-dark="true" className="sticky top-0 z-40 bg-[#081426]/95 backdrop-blur-md border-b border-sky-500/20 shadow-lg shadow-sky-950/40">
         <div className="max-w-7xl mx-auto px-2.5 sm:px-4 py-2.5 sm:py-0 min-h-14 sm:h-16 flex flex-wrap sm:flex-nowrap items-center justify-center sm:justify-between gap-2">
           <button
             onClick={() => onChangeVista("inicio")}
@@ -1442,7 +1442,7 @@ export default function LandingPortal({
 
       {!sesionOrganizador && vistaActual === "inicio" && (
         <>
-          <section className="relative overflow-hidden border-b border-sky-500/20 bg-gradient-to-br from-[#061021] via-[#0B1E3B] to-[#081426]">
+          <section data-keep-dark="true" className="relative overflow-hidden border-b border-sky-500/20 bg-gradient-to-br from-[#061021] via-[#0B1E3B] to-[#081426]">
             <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-sky-500/15 blur-3xl" />
             <div className="pointer-events-none absolute -bottom-24 right-0 w-[28rem] h-[28rem] rounded-full bg-red-500/15 blur-3xl" />
 
