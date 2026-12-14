@@ -291,7 +291,7 @@ export default function VoleibolApp({ initialSlug, onBackToPortal }) {
     { id: "tablas", label: "Tablas de Posiciones", icon: Trophy },
     { id: "partidos", label: "Fechas y Resultados", icon: Calendar },
     { id: "equipos", label: "Equipos y Planillas", icon: Users },
-    { id: "disciplina", label: "Juego Limpio", icon: ShieldAlert },
+    ...((torneo.reglasJuego?.modulosActivos?.juegoLimpio === true || torneo.reglasJuego?.modulosActivos?.estadisticasPro === true) ? [{ id: "disciplina", label: "Juego Limpio", icon: ShieldAlert }] : []),
     { id: "noticias", label: "Divulgación y Eventos", icon: Newspaper },
     ...(isAdmin
       ? [

@@ -1178,11 +1178,11 @@ export default function TorneosTS({
               { id: "jornadas", label: "Fechas y Resultados", icon: Calendar },
               ...(isAdmin ? [{ id: "equipos", label: "Equipos y Planillas", icon: Users }] : []),
               ...((torneo.reglasJuego?.modulosActivos?.juegoLimpio !== false ||
-                torneo.reglasJuego?.modulosActivos?.estadisticasPro !== false)
+                (esTorneoDemo || torneo.reglasJuego?.modulosActivos?.juegoLimpio === true || torneo.reglasJuego?.modulosActivos?.estadisticasPro === true))
                 ? [{ id: "disciplina", label: "Juego Limpio y Estadísticas", icon: ShieldCheck }]
                 : []),
               { id: "noticias", label: "Divulgación y Eventos", icon: Megaphone },
-              ...(isAdmin && torneo.reglasJuego?.modulosActivos?.tesoreria !== false
+              ...(isAdmin && (esTorneoDemo || torneo.reglasJuego?.modulosActivos?.tesoreria === true)
                 ? [{ id: "tesoreria", label: "Tesorería", icon: DollarSign }]
                 : []),
               ...(isAdmin ? [{ id: "medios", label: "Medios y Publicidad", icon: Megaphone }, { id: "ajustes", label: "Configuración Torneo", icon: Settings }] : [])

@@ -559,8 +559,8 @@ export default function BaloncestoApp({
             { id: "jornadas", label: "Fechas y Resultados", icon: Calendar },
             { id: "anotadores", label: "Anotadores y Faltas", icon: Flame },
             { id: "equipos", label: "Equipos y Plantillas", icon: Users },
-            ...(isAdmin ? [{ id: "tesoreria", label: "Tesorería", icon: DollarSign }] : []),
-            { id: "disciplina", label: "Juego Limpio", icon: ShieldAlert },
+            ...(isAdmin && (torneo.slug === "cop-49" || torneo.reglasJuego?.modulosActivos?.tesoreria === true) ? [{ id: "tesoreria", label: "Tesorería", icon: DollarSign }] : []),
+            ...((torneo.slug === "cop-49" || torneo.reglasJuego?.modulosActivos?.juegoLimpio === true || torneo.reglasJuego?.modulosActivos?.estadisticasPro === true) ? [{ id: "disciplina", label: "Juego Limpio", icon: ShieldAlert }] : []),
     { id: "noticias", label: "Divulgación y Eventos", icon: Newspaper },
     ...(isAdmin ? [{ id: "medios", label: "Medios y Publicidad", icon: Megaphone }, { id: "ajustes", label: "Configuración Torneo", icon: Settings }] : [])
           ].map((item) => {

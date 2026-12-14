@@ -284,7 +284,7 @@ export default function RaquetaApp({ initialSlug, onBackToPortal }) {
     { id: "tablas", label: "Tablas de Posiciones", icon: Trophy },
     { id: "partidos", label: "Rondas y Resultados", icon: Calendar },
     { id: "equipos", label: "Jugadores / Parejas", icon: Users },
-    { id: "disciplina", label: "Código de Conducta", icon: ShieldAlert },
+    ...((torneo.reglasJuego?.modulosActivos?.juegoLimpio === true || torneo.reglasJuego?.modulosActivos?.estadisticasPro === true) ? [{ id: "disciplina", label: "Código de Conducta", icon: ShieldAlert }] : []),
     { id: "noticias", label: "Divulgación y Eventos", icon: Newspaper },
     ...(isAdmin
       ? [
