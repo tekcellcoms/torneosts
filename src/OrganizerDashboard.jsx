@@ -1,3 +1,4 @@
+import { generarSlug9Letras } from "./utils/slugGenerator";
 import React, { useEffect, useMemo, useState } from "react";
 import { collection, doc, getDoc, onSnapshot, setDoc } from "firebase/firestore";
 import { db } from "./firebase";
@@ -152,13 +153,11 @@ export default function OrganizerDashboard({ onBackToPortal, onOpenTournament })
     if (cupoLleno || !newForm.nombreTorneo.trim()) return;
     setSaving(true);
     try {
-      const baseSlug = newForm.nombreTorneo
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "");
-      const slug = `${baseSlug || "torneo"}-${Math.floor(100 + Math.random() * 900)}`;
+      const slug = generarSlug9Letras(
+        newForm.nombreTorneo,
+        newForm.deporte || "futbol",
+        (todosTorneos || []).map((t) => t.slug)
+      );
 
       const payload = {
         organizadorId: orgSession.celular,

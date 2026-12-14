@@ -1,3 +1,4 @@
+import { generarSlug9Letras } from "./utils/slugGenerator";
 import React, { useEffect, useState } from "react";
 import { collection, doc, onSnapshot, setDoc, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "./firebase";
@@ -311,17 +312,11 @@ export default function LandingPortal({
 
     setCreando(true);
 
-    const letras3 = formPoc.nombreTorneo
-      .trim()
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]/g, "")
-      .slice(0, 3)
-      .padEnd(3, "x");
-
-    const existeSlug = torneos.some((t) => t.slug === letras3);
-    const slug = existeSlug ? `${letras3}-${Math.floor(10 + Math.random() * 89)}` : letras3;
+    const slug = generarSlug9Letras(
+      formPoc.nombreTorneo,
+      formPoc.deporte || "futbol",
+      torneos.map((t) => t.slug)
+    );
 
     const ahora = new Date();
     const vence = new Date(ahora.getTime() + 30 * 24 * 60 * 60 * 1000);
