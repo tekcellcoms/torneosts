@@ -214,8 +214,8 @@ export default function AdAndPopupEngine({
           alt={actual.titulo || "Publicidad"}
           className={`w-full block ${
             esLateral
-              ? "h-64 sm:h-80 object-cover"
-              : "h-24 sm:h-28 md:h-32 object-cover"
+              ? "aspect-[400/600] max-h-96 object-cover"
+              : "aspect-[1920/220] object-cover"
           } ${esModoEstatico ? "" : "group-hover:scale-[1.01] transition-transform duration-300"}`}
         />
         <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-slate-950/80 backdrop-blur-sm border border-white/10 text-[9px] font-black uppercase tracking-wider text-emerald-300 pointer-events-none">
