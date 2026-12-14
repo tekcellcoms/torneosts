@@ -101,6 +101,8 @@ export default function MediosYPublicidadPanel({
       )}
 
       {/* 2. PUBLICIDAD PROPIA Y PATROCINADORES DEL TORNEO */}
+      {tienePublicidadPropia && (
+      {tienePublicidadPropia && (
       <div className="rounded-2xl bg-slate-900 border border-emerald-500/30 p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -114,11 +116,6 @@ export default function MediosYPublicidadPanel({
               <strong className="text-cyan-300">Requerimientos obligatorios de imagen:</strong> Medidas exactas <strong className="text-white">1920 × 220 px</strong> (formato panorámico), archivos <strong className="text-white">JPG, PNG o WEBP</strong> (máx. 1 MB). No se permiten imágenes con otras dimensiones.
             </div>
           </div>
-          {!tienePublicidadPropia && (
-            <span className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-bold">
-              Activable desde Consola Master (Publicidad Propia)
-            </span>
-          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -192,6 +189,9 @@ export default function MediosYPublicidadPanel({
           <p className="text-slate-500 italic">Aún no has cargado patrocinadores propios en este torneo.</p>
         )}
       </div>
+      )}
+
+      )}
 
       {/* 3. TRANSMISIÓN EN VIVO */}
       <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
