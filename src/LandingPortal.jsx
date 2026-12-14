@@ -58,6 +58,7 @@ export default function LandingPortal({
   const [organizadores, setOrganizadores] = useState([]);
   const [contactoMaster, setContactoMaster] = useState(DEFAULT_MASTER_CONTACTO);
   const [busqueda, setBusqueda] = useState("");
+  const [filtroDeporte, setFiltroDeporte] = useState("todos");
   const [filtroModalidad, setFiltroModalidad] = useState("todas");
   const [showPocModal, setShowPocModal] = useState(false);
   const [showLoginOrgModal, setShowLoginOrgModal] = useState(false);
@@ -287,9 +288,11 @@ export default function LandingPortal({
     if (t.suscripcion?.estado === "pendiente_autorizacion") return false;
     const texto = `${t.identidad?.nombreTorneo || ""} ${t.ciudad || ""} ${t.organizador || ""}`.toLowerCase();
     const coincideTexto = texto.includes(busqueda.toLowerCase());
-    const coincideMod =
-      filtroModalidad === "todas" || t.configuracionDeportiva?.modalidadFutbol === filtroModalidad;
-    return coincideTexto && coincideMod;
+    const depTorneo = t.deporte || t.configuracionDeportiva?.deporte || "futbol";
+    const modTorneo = t.configuracionDeportiva?.modalidad || t.configuracionDeportiva?.modalidadFutbol || "";
+    const coincideDeporte = filtroDeporte === "todos" || depTorneo === filtroDeporte;
+    const coincideMod = filtroModalidad === "todas" || modTorneo === filtroModalidad;
+    return coincideTexto && coincideDeporte && coincideMod;
   });
 
   const handleCrearPoc = async (e) => {
@@ -1532,6 +1535,8 @@ export default function LandingPortal({
                 </div>
                   </div>
                 </div>
+              </div>
+            </div>
           </section>
 
           <section id="torneos" className="max-w-7xl mx-auto w-full px-4 py-12 flex-1">
@@ -1559,23 +1564,49 @@ export default function LandingPortal({
                   />
                 </div>
                 <select
+                  value={filtroDeporte}
+                  onChange={(e) => {
+                    setFiltroDeporte(e.target.value);
+                    setFiltroModalidad("todas");
+                  }}
+                  className="px-3 py-2 rounded-xl bg-[#0C203D] border border-sky-500/20 text-sm text-slate-200 focus:outline-none focus:border-sky-400"
+                >
+                  <option value="todos">Todos los deportes</option>
+                  {Object.values(SPORTS_CATALOG).map((sp) => (
+                    <option key={sp.id} value={sp.id}>
+                      {sp.icono} {sp.nombre}
+                    </option>
+                  ))}
+                </select>
+                <select
                   value={filtroModalidad}
                   onChange={(e) => setFiltroModalidad(e.target.value)}
                   className="px-3 py-2 rounded-xl bg-[#0C203D] border border-sky-500/20 text-sm text-slate-200 focus:outline-none focus:border-sky-400"
                 >
                   <option value="todas">Todas las modalidades</option>
-                  <option value="banquitas">Banquitas</option>
-                  <option value="microfutbol">Microfútbol / Futsal</option>
-                  <option value="futbol_5">Fútbol 5</option>
-                  <option value="futbol_6">Fútbol 6</option>
-                  <option value="futbol_7">Fútbol 7</option>
-                  <option value="futbol_8">Fútbol 8</option>
-                  <option value="futbol_11">Fútbol 11</option>
+                  {filtroDeporte === "todos"
+                    ? Object.values(SPORTS_CATALOG).map((sp) => (
+                        <optgroup key={sp.id} label={`${sp.icono} ${sp.nombre}`}>
+                          {sp.modalidades.map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.label}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))
+                    : getSportMeta(filtroDeporte).modalidades.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.label}
+                        </option>
+                      ))}
                 </select>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {(filtroDeporte === "todos" || filtroDeporte === "futbol") &&
+                (filtroModalidad === "todas" || filtroModalidad === "banquitas") &&
+                (!busqueda.trim() || "copa demo bogota cancha principal demo".includes(busqueda.toLowerCase())) && (
               <div className="rounded-2xl bg-[#0C203D]/90 border border-sky-400/30 p-5 flex flex-col justify-between hover:border-sky-400 transition">
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3">
@@ -1599,6 +1630,7 @@ export default function LandingPortal({
                   Entrar al Torneo Demo →
                 </button>
               </div>
+              )}
 
               {torneosFiltrados
                 .filter((t) => t.slug !== "cop")
