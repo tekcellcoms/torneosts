@@ -144,7 +144,7 @@ export default function MediosYPublicidadPanel({
             {subiendoPat ? "Subiendo..." : "Subir Logo / Banner"}
             <input
               type="file"
-              accept="image/*"
+              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
               disabled={subiendoPat}
               onChange={handleSubirPatrocinador}
               className="hidden"
