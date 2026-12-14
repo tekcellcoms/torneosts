@@ -6,7 +6,7 @@ import DisciplinaYJuegoLimpioPanel from "../shared/DisciplinaYJuegoLimpioPanel";
 import TesoreriaProPanel from "../shared/TesoreriaProPanel";
 import EquiposYPlanillasPanel from "../shared/EquiposYPlanillasPanel";
 import ConfiguracionGeneralPanel from "../shared/ConfiguracionGeneralPanel";
-import { arrayUnion, collection, deleteDoc, doc, increment, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
+import { arrayUnion, collection, deleteDoc, doc, increment, onSnapshot, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { db, uploadMediaToCloudinary } from "../../firebase";
 import {
   Trophy,
@@ -1977,7 +1977,7 @@ export default function TorneosTS({
 
                                 for (const slug of slugs) {
                                   const tObj = todosTorneos.find((x) => x.id === slug || x.slug === slug);
-                                  await updateDoc(doc(db, "torneos", slug), {
+                                  await updateDoc(doc(db, "tournaments", slug), {
                                     "suscripcion.plan": sol.planSolicitado || "esencial",
                                     "suscripcion.limiteEquipos": Number(sol.cupoSolicitado || 32),
                                     "suscripcion.estado": "activo",
