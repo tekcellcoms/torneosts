@@ -310,7 +310,7 @@ export async function generarPlacaTablaCanvas(torneo, grupo, filas = [], slugAct
   const patrocinadores = (torneo?.identidad?.patrocinadores || []).filter((p) => p.nombre || p.logoUrl);
 
   const temas = {
-    oscuro: { bg1: "#020617", bg2: "#0f172a", bg3: "#022c22", acento: "#10b981", sub: "#38bdf8", texto: "#ffffff", card: "rgba(15, 23, 42, 0.90)" },
+    oscuro: { bg1: "#061021", bg2: "#0B1E3B", bg3: "#081426", acento: "#0EA5E9", sub: "#EF4444", texto: "#ffffff", card: "rgba(12, 32, 61, 0.92)" },
     esmeralda: { bg1: "#022c22", bg2: "#064e3b", bg3: "#020617", acento: "#34d399", sub: "#a7f3d0", texto: "#ffffff", card: "rgba(6, 78, 59, 0.58)" },
     azul: { bg1: "#0c192c", bg2: "#172554", bg3: "#020617", acento: "#38bdf8", sub: "#93c5fd", texto: "#ffffff", card: "rgba(30, 58, 138, 0.48)" },
     rojo: { bg1: "#1f070c", bg2: "#450a0a", bg3: "#09090b", acento: "#f43f5e", sub: "#fda4af", texto: "#ffffff", card: "rgba(69, 10, 10, 0.58)" }
@@ -429,7 +429,7 @@ export async function generarPlacaTablaCanvas(torneo, grupo, filas = [], slugAct
     ctx.textAlign = "center";
     ctx.fillStyle = pal.acento;
     ctx.font = `800 18px ${fontFam}`;
-    ctx.fillText("TORNEOSTS · PLACA GRÁFICA PRO", width / 2, baseY);
+    ctx.fillText("TORNEO.LIVE · PLACA GRÁFICA PRO", width / 2, baseY);
     ctx.fillStyle = pal.texto;
     ctx.font = `900 ${tamTitulo}px ${fontFam}`;
     ctx.fillText(nombreTorneo.slice(0, 34), width / 2, baseY + 46);
@@ -446,7 +446,7 @@ export async function generarPlacaTablaCanvas(torneo, grupo, filas = [], slugAct
     ctx.textAlign = "left";
     ctx.fillStyle = pal.acento;
     ctx.font = `800 19px ${fontFam}`;
-    ctx.fillText("TORNEOSTS · PLACA GRÁFICA PRO", tx, 64);
+    ctx.fillText("TORNEO.LIVE · PLACA GRÁFICA PRO", tx, 64);
     ctx.fillStyle = pal.texto;
     ctx.font = `900 ${tamTitulo}px ${fontFam}`;
     ctx.fillText(nombreTorneo.slice(0, 30), tx, 114);
@@ -716,7 +716,7 @@ export function CarneDigitalModal({ torneo, slug, jugador, equipo, suspendidoInf
               </span>
             </div>
           ) : (
-            <div className="p-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-black flex items-center justify-center gap-2">
+            <div className="p-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-sky-300 text-xs font-black flex items-center justify-center gap-2">
               <CheckCircle2 className="w-5 h-5 shrink-0" />
               <span>HABILITADO PARA JUGAR EN CANCHA</span>
             </div>
@@ -760,7 +760,7 @@ export const renderizarPlacaJornadaDataUrl = async (
   const patrocinadores = (torneo?.identidad?.patrocinadores || []).filter((p) => p.nombre || p.logoUrl);
 
   const temas = {
-    oscuro: { bg1: "#020617", bg2: "#0f172a", bg3: "#022c22", acento: "#10b981", sub: "#38bdf8", texto: "#ffffff", card: "rgba(15, 23, 42, 0.90)" },
+    oscuro: { bg1: "#061021", bg2: "#0B1E3B", bg3: "#081426", acento: "#0EA5E9", sub: "#EF4444", texto: "#ffffff", card: "rgba(12, 32, 61, 0.92)" },
     esmeralda: { bg1: "#022c22", bg2: "#064e3b", bg3: "#020617", acento: "#34d399", sub: "#a7f3d0", texto: "#ffffff", card: "rgba(6, 78, 59, 0.58)" },
     azul: { bg1: "#0c192c", bg2: "#172554", bg3: "#020617", acento: "#38bdf8", sub: "#93c5fd", texto: "#ffffff", card: "rgba(30, 58, 138, 0.48)" },
     rojo: { bg1: "#1f070c", bg2: "#450a0a", bg3: "#09090b", acento: "#f43f5e", sub: "#fda4af", texto: "#ffffff", card: "rgba(69, 10, 10, 0.58)" }
@@ -880,7 +880,7 @@ export const renderizarPlacaJornadaDataUrl = async (
     ctx.textAlign = "center";
     ctx.fillStyle = pal.acento;
     ctx.font = `800 18px ${fontFam}`;
-    ctx.fillText("TORNEOSTS · PLACA GRÁFICA PRO", width / 2, baseY);
+    ctx.fillText("TORNEO.LIVE · PLACA GRÁFICA PRO", width / 2, baseY);
     ctx.fillStyle = pal.texto;
     ctx.font = `900 ${tamTitulo}px ${fontFam}`;
     ctx.fillText(nombreTorneo.slice(0, 34), width / 2, baseY + 46);
@@ -897,7 +897,7 @@ export const renderizarPlacaJornadaDataUrl = async (
     ctx.textAlign = "left";
     ctx.fillStyle = pal.acento;
     ctx.font = `800 19px ${fontFam}`;
-    ctx.fillText("TORNEOSTS · PLACA GRÁFICA PRO", tx, 64);
+    ctx.fillText("TORNEO.LIVE · PLACA GRÁFICA PRO", tx, 64);
     ctx.fillStyle = pal.texto;
     ctx.font = `900 ${tamTitulo}px ${fontFam}`;
     ctx.fillText(nombreTorneo.slice(0, 30), tx, 114);
@@ -1162,10 +1162,10 @@ export const EstudioPlacaGraficaPro = ({ torneo, partidosFiltrados = [], teamMap
   }, [JSON.stringify(cfg), torneo?.identidad?.logoUrl, torneo?.identidad?.nombreTorneo, (torneo?.identidad?.patrocinadores || []).length, partidosFiltrados.length]);
 
   return (
-    <div className="rounded-2xl bg-slate-900 border border-emerald-500/40 p-5 space-y-5">
+    <div className="rounded-2xl bg-[#0C203D] border border-sky-500/30 p-5 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-black text-emerald-300 text-sm uppercase tracking-wide">
+          <h3 className="font-black text-sky-300 text-sm uppercase tracking-wide">
             🎨 Estudio Personalizador de Placa Gráfica Pro
           </h3>
           <p className="text-[11px] text-slate-400">
@@ -1415,7 +1415,7 @@ export const EstudioPlacaGraficaPro = ({ torneo, partidosFiltrados = [], teamMap
         {/* Columna derecha: Vista Previa en Vivo */}
         <div className="lg:col-span-5 rounded-2xl bg-slate-950 border border-slate-800 p-3 space-y-2">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="font-black text-emerald-300 uppercase">Vista Previa en Vivo</span>
+            <span className="font-black text-sky-300 uppercase">Vista Previa en Vivo</span>
             <span className="text-slate-400">{generando ? "Renderizando..." : "1080px HD"}</span>
           </div>
           {previewUrl ? (

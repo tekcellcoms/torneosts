@@ -444,20 +444,29 @@ export default function LandingPortal({
       )}
 
       {/* Cabecera Global con Navegación a Inicio, Planes Exclusivos y Contáctenos */}
-      <header className="sticky top-0 z-40 bg-slate-950/90 backdrop-blur border-b border-slate-800/80">
+      <header className="sticky top-0 z-40 bg-[#081426]/95 backdrop-blur-md border-b border-sky-500/20 shadow-lg shadow-sky-950/40">
         <div className="max-w-7xl mx-auto px-2.5 sm:px-4 py-2.5 sm:py-0 min-h-14 sm:h-16 flex flex-wrap sm:flex-nowrap items-center justify-center sm:justify-between gap-2">
           <button
             onClick={() => onChangeVista("inicio")}
             className="flex items-center gap-1.5 sm:gap-2.5 text-left shrink-0"
           >
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-slate-950 font-black text-xs sm:text-sm">
-              TS
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-[#0B2545] via-[#0EA5E9] to-[#38BDF8] p-0.5 shadow-md shadow-sky-500/30 flex items-center justify-center shrink-0">
+              <div className="w-full h-full rounded-full bg-[#081426] flex items-center justify-center text-sky-400 font-black">
+                <Trophy className="w-4 h-4 sm:w-5 sm:h-5 text-sky-400" />
+              </div>
             </div>
-            <div className="hidden sm:block">
-              <span className="font-black text-lg tracking-tight text-white">
-                Torneos<span className="text-emerald-400">TS</span>
+            <div>
+              <div className="flex items-center gap-1">
+                <span className="font-black text-base sm:text-xl tracking-tight text-white">
+                  torneo<span className="text-[#EF4444]">.live</span>
+                </span>
+                <span className="px-1.5 py-0.5 rounded-full bg-[#EF4444] text-white text-[9px] font-black uppercase tracking-wider shadow-sm shadow-red-500/50">
+                  +LIVE
+                </span>
+              </div>
+              <span className="hidden sm:block text-[9px] font-bold uppercase tracking-widest text-sky-300/80 -mt-0.5">
+                All Sports, One Platform
               </span>
-              <span className="block text-[10px] text-slate-400 -mt-1">torneo.live</span>
             </div>
           </button>
 
@@ -465,7 +474,7 @@ export default function LandingPortal({
             <button
               onClick={() => onChangeVista("inicio")}
               className={`px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-lg transition whitespace-nowrap ${
-                vistaActual === "inicio" ? "text-emerald-400 bg-emerald-500/10" : "text-slate-300 hover:text-white"
+                vistaActual === "inicio" ? "text-sky-300 bg-sky-500/15 border border-sky-400/30" : "text-slate-300 hover:text-white"
               }`}
             >
               Torneos
@@ -473,7 +482,7 @@ export default function LandingPortal({
             <button
               onClick={() => onChangeVista("planes")}
               className={`px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-lg transition whitespace-nowrap ${
-                vistaActual === "planes" ? "text-emerald-400 bg-emerald-500/10" : "text-slate-300 hover:text-white"
+                vistaActual === "planes" ? "text-sky-300 bg-sky-500/15 border border-sky-400/30" : "text-slate-300 hover:text-white"
               }`}
             >
               Planes
@@ -481,7 +490,7 @@ export default function LandingPortal({
             <button
               onClick={() => onChangeVista("contacto")}
               className={`px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-lg transition whitespace-nowrap ${
-                vistaActual === "contacto" ? "text-emerald-400 bg-emerald-500/10" : "text-slate-300 hover:text-white"
+                vistaActual === "contacto" ? "text-sky-300 bg-sky-500/15 border border-sky-400/30" : "text-slate-300 hover:text-white"
               }`}
             >
               Contáctenos
@@ -498,12 +507,12 @@ export default function LandingPortal({
               }}
               className="px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 inline-flex items-center gap-1 sm:gap-1.5 transition"
             >
-              <LogIn className="w-3.5 h-3.5 text-emerald-400" />
+              <LogIn className="w-3.5 h-3.5 text-sky-400" />
               <span className="hidden sm:inline">Soy Organizador</span>
             </button>
             <button
               onClick={() => { if (torneosVivos.length >= planActual.maxTorneos) { alert(`Tu ${planActual.nombre} permite hasta ${planActual.maxTorneos} torneo(s) y ya tienes ${torneosVivos.length}. Solicita un cambio de plan para crear más torneos.`); return; } setShowPocModal(true); }}
-              className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow-lg shadow-emerald-500/20 whitespace-nowrap"
+              className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold bg-[#EF4444] hover:bg-red-500 text-white transition shadow-lg shadow-emerald-500/20 whitespace-nowrap"
             >
               <span className="sm:hidden">Probar 30 dias</span><span className="hidden sm:inline">Probar Gratis 30 Días</span>
             </button>
@@ -603,7 +612,7 @@ export default function LandingPortal({
             return (
               <div className="space-y-10">
                 <div className="text-center max-w-3xl mx-auto">
-                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-black uppercase">
+                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-sky-400 text-xs font-black uppercase">
                     Planes 100% Modulares · Escala Sin Migrar Tus Datos
                   </span>
                   <h1 className="text-3xl sm:text-4xl font-black text-white mt-3">
@@ -619,7 +628,7 @@ export default function LandingPortal({
                 <div className="rounded-3xl bg-gradient-to-r from-slate-900 via-slate-900 to-emerald-950/30 border border-emerald-500/40 p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                   <div className="space-y-2.5 max-w-2xl">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-[11px] font-black uppercase">
+                      <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-sky-400 text-[11px] font-black uppercase">
                         Plan Esencial · 1 Torneo
                       </span>
                       <span className="px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 text-[11px] font-bold">
@@ -627,7 +636,7 @@ export default function LandingPortal({
                       </span>
                     </div>
                     <h3 className="text-2xl font-black text-white">
-                      Plan Esencial Individual — <span className="text-emerald-400">$39.900 / mes</span>{" "}
+                      Plan Esencial Individual — <span className="text-sky-400">$39.900 / mes</span>{" "}
                       <span className="text-xs font-normal text-slate-400">(o $99.000 / trimestre)</span>
                     </h3>
                     <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
@@ -643,7 +652,7 @@ export default function LandingPortal({
                       const msg = encodeURIComponent("Hola Tekcellcom Solutions, quiero activar el Plan Esencial (1 Torneo hasta 32 equipos - $39.900/mes) en torneo.live");
                       window.open(`https://wa.me/57${(contactoMaster?.celularWhatsapp || contactoMaster?.whatsapp || "3157078700").replace(/\D/g, "")}?text=${msg}`, "_blank");
                     }}
-                    className="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition shrink-0"
+                    className="px-5 py-3 rounded-xl bg-[#EF4444] hover:bg-red-500 text-white font-black text-xs transition shrink-0"
                   >
                     Activar Plan Esencial (32 eq.)
                   </button>
@@ -653,7 +662,7 @@ export default function LandingPortal({
                 <div className="rounded-3xl bg-slate-900 border border-emerald-500/30 p-6 sm:p-8 space-y-6">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
                     <div>
-                      <span className="text-[11px] font-black uppercase text-emerald-400">Cotizador Modular a la Medida</span>
+                      <span className="text-[11px] font-black uppercase text-sky-400">Cotizador Modular a la Medida</span>
                       <h2 className="text-2xl font-black text-white">Configura tu Plan + Complementos</h2>
                     </div>
                     <div className="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800 text-xs font-bold">
@@ -728,7 +737,7 @@ export default function LandingPortal({
                                   <div>
                                     <span className="font-bold leading-snug block">{ad.nombre}</span>
                                     {yaIncluido && (
-                                      <span className="text-[10px] font-black uppercase text-emerald-400">
+                                      <span className="text-[10px] font-black uppercase text-sky-400">
                                         ✓ Incluido en {baseSel.nombre}
                                       </span>
                                     )}
@@ -736,7 +745,7 @@ export default function LandingPortal({
                                 </div>
                                 <span
                                   className={`font-mono font-bold shrink-0 ${
-                                    yaIncluido ? "text-emerald-400" : "text-cyan-300"
+                                    yaIncluido ? "text-sky-400" : "text-cyan-300"
                                   }`}
                                 >
                                   {yaIncluido
@@ -815,7 +824,7 @@ export default function LandingPortal({
                                         </span>
                                         <span
                                           className={`font-mono font-bold shrink-0 ${
-                                            esIncluido ? "text-emerald-400" : "text-cyan-300"
+                                            esIncluido ? "text-sky-400" : "text-cyan-300"
                                           }`}
                                         >
                                           {esIncluido ? "$0 (Incluido)" : formatCOP(valorItem)}
@@ -842,7 +851,7 @@ export default function LandingPortal({
                       <div className="pt-4 border-t border-slate-800 space-y-3">
                         <div>
                           <span className="block text-[11px] text-slate-400">Inversión Total Estimada:</span>
-                          <span className="text-3xl font-black text-emerald-400">{formatCOP(totalCalculado)}</span>
+                          <span className="text-3xl font-black text-sky-400">{formatCOP(totalCalculado)}</span>
                           <span className="text-xs text-slate-400"> COP / {calcPeriodo}</span>
                         </div>
                         <button
@@ -867,7 +876,7 @@ export default function LandingPortal({
                             );
                             window.open(`https://wa.me/57${(contactoMaster?.celularWhatsapp || contactoMaster?.whatsapp || "3157078700").replace(/\D/g, "")}?text=${msg}`, "_blank");
                           }}
-                          className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition"
+                          className="w-full py-3 rounded-xl bg-[#EF4444] hover:bg-red-500 text-white font-black text-xs transition"
                         >
                           Solicitar Activación por WhatsApp →
                         </button>
@@ -898,7 +907,7 @@ export default function LandingPortal({
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Tarjeta de Canales Directos y Redes Sociales */}
-            <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6 sm:p-8 space-y-6">
+            <div className="rounded-3xl bg-[#0C203D] border border-sky-500/20 p-6 sm:p-8 space-y-6">
               <div>
                 <h2 className="text-xl font-black text-white">{contactoMaster.empresa}</h2>
                 <p className="text-xs text-slate-400 mt-1">
@@ -913,9 +922,9 @@ export default function LandingPortal({
                   rel="noreferrer"
                   className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 transition"
                 >
-                  <MessageCircle className="w-6 h-6 text-emerald-400 shrink-0" />
+                  <MessageCircle className="w-6 h-6 text-sky-400 shrink-0" />
                   <div>
-                    <span className="block text-xs font-bold text-emerald-400 uppercase">WhatsApp Directo</span>
+                    <span className="block text-xs font-bold text-sky-400 uppercase">WhatsApp Directo</span>
                     <span className="font-black text-white">{contactoMaster.celularWhatsapp}</span>
                   </div>
                 </a>
@@ -942,7 +951,7 @@ export default function LandingPortal({
                 </a>
 
                 <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
-                  <MapPin className="w-5 h-5 text-emerald-400 shrink-0" />
+                  <MapPin className="w-5 h-5 text-sky-400 shrink-0" />
                   <div>
                     <span className="block text-xs text-slate-400">Ubicación</span>
                     <span className="font-bold text-white">{contactoMaster.ciudad}</span>
@@ -961,7 +970,7 @@ export default function LandingPortal({
               {redesMasterActivas.length > 0 && (
                 <div className="pt-2 border-t border-slate-800">
                   <p className="text-xs font-bold text-slate-400 mb-3 flex items-center gap-1.5">
-                    <Globe className="w-3.5 h-3.5 text-emerald-400" /> Síguenos en Nuestras Redes Sociales:
+                    <Globe className="w-3.5 h-3.5 text-sky-400" /> Síguenos en Nuestras Redes Sociales:
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {redesMasterActivas.map((r) => (
@@ -987,7 +996,7 @@ export default function LandingPortal({
                 const textoWa = `Hola *${contactoMaster.empresa}*, soy *${contactForm.nombre}* (${contactForm.celular}).\nAsunto: *${contactForm.asunto}*\nMensaje: ${contactForm.mensaje}`;
                 window.open(waMasterLink(textoWa), "_blank");
               }}
-              className="rounded-3xl bg-slate-900 border border-slate-800 p-6 sm:p-8 space-y-4 text-sm"
+              className="rounded-3xl bg-[#0C203D] border border-sky-500/20 p-6 sm:p-8 space-y-4 text-sm"
             >
               <h2 className="text-xl font-black text-white">Envíanos un Mensaje Directo</h2>
               <p className="text-xs text-slate-400">
@@ -1048,7 +1057,7 @@ export default function LandingPortal({
 
               <button
                 type="submit"
-                className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm inline-flex items-center justify-center gap-2 transition"
+                className="w-full py-3.5 rounded-2xl bg-[#EF4444] hover:bg-red-500 text-white font-black text-sm inline-flex items-center justify-center gap-2 transition"
               >
                 <Send className="w-4 h-4" /> Enviar Consulta por WhatsApp
               </button>
@@ -1171,14 +1180,14 @@ export default function LandingPortal({
               <>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-6">
                   <div>
-                    <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-black uppercase">
+                    <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-sky-400 text-xs font-black uppercase">
                       Panel del Organizador · {sesionOrganizador.nombre}
                     </span>
                     <h1 className="text-2xl sm:text-3xl font-black text-white mt-2">
                       Mis Torneos y Gestión de Plan
                     </h1>
                     <p className="text-xs text-slate-400 mt-1">
-                      Celular: {sesionOrganizador.celular} · Plan actual: <strong className="text-emerald-400">{planActual.nombre}</strong> (hasta {planActual.maxTorneos} torneos · {planActual.cupoEquipos} equipos)
+                      Celular: {sesionOrganizador.celular} · Plan actual: <strong className="text-sky-400">{planActual.nombre}</strong> (hasta {planActual.maxTorneos} torneos · {planActual.cupoEquipos} equipos)
                     </p>
                   </div>
                   <button
@@ -1202,7 +1211,7 @@ export default function LandingPortal({
               )}
             </div>
                   {sesionOrganizador.torneos.length === 0 ? (
-                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-6 text-sm text-slate-300 flex items-center justify-between gap-4">
+                    <div className="rounded-2xl bg-[#0C203D] border border-sky-500/20 p-6 text-sm text-slate-300 flex items-center justify-between gap-4">
                       <span>Aún no tienes torneos creados con este número.</span>
                       <button
                         type="button"
@@ -1215,10 +1224,10 @@ export default function LandingPortal({
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                       {sesionOrganizador.torneos.map((t) => (
-                        <div key={t.slug} className="rounded-2xl bg-slate-900 border border-slate-800 p-5 flex flex-col justify-between gap-4">
+                        <div key={t.slug} className="rounded-2xl bg-[#0C203D] border border-sky-500/20 p-5 flex flex-col justify-between gap-4">
                           <div>
                             <div className="flex items-center justify-between text-[11px] font-bold mb-2">
-                              <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 uppercase">
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-sky-400 uppercase">
                                 {t.suscripcion?.estado || "activo"}
                               </span>
                               <span className="text-slate-400">?torneo={t.slug}</span>
@@ -1231,7 +1240,7 @@ export default function LandingPortal({
                           <button
                             type="button"
                             onClick={() => onOpenTournament(t.slug)}
-                            className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition"
+                            className="w-full py-2.5 rounded-xl bg-[#EF4444] hover:bg-red-500 text-white font-black text-xs transition"
                           >
                             Administrar Torneo →
                           </button>
@@ -1241,7 +1250,7 @@ export default function LandingPortal({
                   )}
                 </div>
 
-                <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6 sm:p-8 space-y-6">
+                <div className="rounded-3xl bg-[#0C203D] border border-sky-500/20 p-6 sm:p-8 space-y-6">
                   <div>
                     <h2 className="text-xl font-black text-white">Solicitar Cambio de Plan o Complementos</h2>
                     <p className="text-xs text-slate-400 mt-1">
@@ -1270,7 +1279,7 @@ export default function LandingPortal({
                           <div className="text-[11px] text-slate-400 mt-0.5">
                             Hasta {p.maxTorneos} torneos · {p.cupoEquipos} eq.
                           </div>
-                          <div className="text-xs font-mono font-bold text-emerald-400 mt-2">
+                          <div className="text-xs font-mono font-bold text-sky-400 mt-2">
                             ${p.mensual.toLocaleString("es-CO")} / mes
                           </div>
                         </button>
@@ -1305,7 +1314,7 @@ export default function LandingPortal({
                               />
                               {addon.label}
                             </span>
-                            <span className="text-[11px] font-mono text-emerald-400">
+                            <span className="text-[11px] font-mono text-sky-400">
                               {incluidoEnPlan ? "Incluido" : `+$${addon.precio.toLocaleString("es-CO")}`}
                             </span>
                           </label>
@@ -1339,7 +1348,7 @@ export default function LandingPortal({
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                     <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 p-4">
-                      <div className="font-black text-emerald-400 mb-1.5">✅ Lo que adquieres al subir / activar</div>
+                      <div className="font-black text-sky-400 mb-1.5">✅ Lo que adquieres al subir / activar</div>
                       {ganados.length > 0 || planDestino.nivel > planActual.nivel ? (
                         <ul className="space-y-1 text-emerald-100 list-disc pl-4">
                           {planDestino.maxTorneos > planActual.maxTorneos && (
@@ -1396,13 +1405,13 @@ export default function LandingPortal({
 
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-slate-800">
                     <div className="text-sm font-black text-white">
-                      Total estimado: <span className="text-emerald-400 font-mono">${costoComboActual.toLocaleString("es-CO")} / mes</span>
+                      Total estimado: <span className="text-sky-400 font-mono">${costoComboActual.toLocaleString("es-CO")} / mes</span>
                     </div>
                     <button
                 type="button"
                 disabled={enviandoSolicitudPlan || esMismoPlanSinCambios || (hayDowngradeReal && !confirmarDowngradeOrg)}
                 onClick={handleEnviarSolicitudPlan}
-                className="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition disabled:opacity-40 disabled:cursor-not-allowed"
+                className="px-5 py-3 rounded-xl bg-[#EF4444] hover:bg-red-500 text-white font-black text-xs transition disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {enviandoSolicitudPlan
                   ? "Enviando solicitud..."
@@ -1416,7 +1425,7 @@ export default function LandingPortal({
 
                   {solicitudesEnviadasOrg.length > 0 && (
                     <div className="rounded-2xl bg-slate-950 border border-slate-800 p-4 text-xs space-y-1">
-                      <div className="font-black text-emerald-400">Solicitudes enviadas en esta sesión:</div>
+                      <div className="font-black text-sky-400">Solicitudes enviadas en esta sesión:</div>
                       {solicitudesEnviadasOrg.map((s, idx) => (
                         <div key={idx} className="text-slate-300">
                           • {s.planActual.toUpperCase()} → <strong>{s.planSolicitado.toUpperCase()}</strong> ({s.estado})
@@ -1433,35 +1442,96 @@ export default function LandingPortal({
 
       {!sesionOrganizador && vistaActual === "inicio" && (
         <>
-          <section className="relative overflow-hidden border-b border-slate-800/80 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950">
-            <div className="max-w-7xl mx-auto px-4 py-14 md:py-20 text-center">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold mb-6">
-                <Sparkles className="w-3.5 h-3.5" /> Plataforma SaaS para Banquitas, Futsal y Fútbol 5 a 11
-              </div>
-              <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight max-w-4xl mx-auto leading-tight">
-                Gestiona tu campeonato en tiempo real,{" "}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">
-                  sin cuadernos ni hojas de Excel.
-                </span>
-              </h1>
-              <p className="mt-4 text-slate-400 text-base sm:text-lg max-w-2xl mx-auto">
-                Tablas automáticas, programación inteligente, planillas blindadas con EPS, carné digital QR,
-                tesorería y enlaces listos para WhatsApp bajo tu propia marca.
-              </p>
+          <section className="relative overflow-hidden border-b border-sky-500/20 bg-gradient-to-br from-[#061021] via-[#0B1E3B] to-[#081426]">
+            <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-sky-500/15 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-24 right-0 w-[28rem] h-[28rem] rounded-full bg-red-500/15 blur-3xl" />
 
-              <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-                <button
-                  onClick={() => { if (torneosVivos.length >= planActual.maxTorneos) { alert(`Tu ${planActual.nombre} permite hasta ${planActual.maxTorneos} torneo(s) y ya tienes ${torneosVivos.length}. Solicita un cambio de plan para crear más torneos.`); return; } setShowPocModal(true); }}
-                  className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 transition shadow-xl shadow-emerald-500/20"
-                >
-              <span className="sm:hidden">Probar 30 dias</span><span className="hidden sm:inline">Probar Gratis 30 Días</span>
-            </button>
-                <button
-                  onClick={() => onChangeVista("planes")}
-                  className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-bold text-sm transition"
-                >
-                  Ver Planes Disponibles
-                </button>
+            <div className="relative max-w-7xl mx-auto px-4 py-12 md:py-16">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <div className="lg:col-span-7 text-center lg:text-left space-y-5">
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/10 border border-sky-400/30 text-sky-300 text-xs font-extrabold tracking-wide">
+                    <span className="w-2 h-2 rounded-full bg-[#EF4444] animate-ping" />
+                    <span>PLATAFORMA MULTIDEPORTE EN TIEMPO REAL</span>
+                  </div>
+
+                  <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-black text-white tracking-tight leading-[1.08] uppercase">
+                    ¡MÁS DEPORTES,{" "}
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-[#EF4444]">
+                      MÁS EMOCIÓN!
+                    </span>
+                  </h1>
+
+                  <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto lg:mx-0">
+                    El próximo nivel de <strong className="text-white">torneo<span className="text-[#EF4444]">.live</span></strong> ya está aquí. Gestiona tablas en vivo, fixture inteligente, carnés QR y resultados al instante.
+                  </p>
+
+                  <div className="inline-flex flex-wrap items-center justify-center lg:justify-start gap-2 px-4 py-2 rounded-2xl bg-[#061021]/80 border border-sky-500/25 text-xs font-bold text-sky-200">
+                    <span>⚽ Fútbol</span>
+                    <span className="text-sky-500">•</span>
+                    <span>🏀 Básquetbol</span>
+                    <span className="text-sky-500">•</span>
+                    <span>🎾 Tenis</span>
+                    <span className="text-sky-500">•</span>
+                    <span>🏐 Voleibol</span>
+                    <span className="text-sky-500">•</span>
+                    <span>🏁 Motor y más</span>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 pt-2">
+                    <a
+                      href="#torneos"
+                      className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-[#EF4444] to-[#DC2626] hover:from-[#F87171] hover:to-[#EF4444] text-white font-black text-sm uppercase tracking-wider shadow-lg shadow-red-600/35 transition inline-flex items-center justify-center gap-2"
+                    >
+                      EXPLORAR TORNEOS <span>▶</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => onChangeVista("planes")}
+                      className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#0F274A]/90 hover:bg-[#153563] border border-sky-400/30 text-sky-100 font-bold text-sm transition"
+                    >
+                      Ver Planes para Organizadores
+                    </button>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-5">
+                  <div className="relative rounded-3xl bg-gradient-to-b from-[#0E2647]/90 to-[#071326]/95 border border-sky-400/30 p-6 shadow-2xl shadow-sky-950/70">
+                    <div className="flex items-center justify-between border-b border-sky-500/20 pb-4 mb-4">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#EF4444] text-white text-[10px] font-black uppercase">
+                        • LIVE MATCH CENTER
+                      </span>
+                      <span className="text-[11px] font-bold text-sky-300">torneo.live</span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 text-left">
+                      <div className="p-3.5 rounded-2xl bg-[#071326]/90 border border-sky-500/20">
+                        <span className="text-[11px] font-bold text-sky-400 uppercase">Torneos Activos</span>
+                        <p className="text-2xl font-black text-white mt-0.5">{torneos.length || 1}+</p>
+                        <span className="text-[10px] text-slate-400">Sincronización en vivo</span>
+                      </div>
+                      <div className="p-3.5 rounded-2xl bg-[#071326]/90 border border-red-500/25">
+                        <span className="text-[11px] font-bold text-[#F87171] uppercase">Multideporte</span>
+                        <p className="text-2xl font-black text-white mt-0.5">4+ Ligas</p>
+                        <span className="text-[10px] text-slate-400">Fútbol, Basket, Voley, Tenis</span>
+                      </div>
+                      <div className="col-span-2 p-3.5 rounded-2xl bg-gradient-to-r from-sky-500/10 to-red-500/10 border border-sky-400/25 flex items-center justify-between">
+                        <div>
+                          <p className="text-xs font-black text-white">¿Organizas un campeonato?</p>
+                          <p className="text-[11px] text-slate-300">Activa tu torneo con tablas, QR y placas automáticas.</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowPocModal(true)}
+                          className="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs shrink-0 transition"
+                        >
+                          Probar Gratis
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                  </div>
+                </div>
               </div>
             </div>
           </section>
@@ -1472,7 +1542,7 @@ export default function LandingPortal({
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mt-6 mb-8">
               <div>
                 <h2 className="text-2xl font-black text-white flex items-center gap-2">
-                  <Trophy className="w-6 h-6 text-emerald-400" /> Torneos Activos e Inscripciones Abiertas
+                  <Trophy className="w-6 h-6 text-sky-400" /> Torneos Activos e Inscripciones Abiertas
                 </h2>
                 <p className="text-sm text-slate-400 mt-1">
                   Consulta resultados en tiempo real, tablas de posiciones o inscribe tu equipo directamente.
@@ -1487,13 +1557,13 @@ export default function LandingPortal({
                     value={busqueda}
                     onChange={(e) => setBusqueda(e.target.value)}
                     placeholder="Buscar torneo o ciudad..."
-                    className="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full pl-9 pr-4 py-2 rounded-xl bg-[#0C203D] border border-sky-500/20 text-sm text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <select
                   value={filtroModalidad}
                   onChange={(e) => setFiltroModalidad(e.target.value)}
-                  className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
+                  className="px-3 py-2 rounded-xl bg-[#0C203D] border border-sky-500/20 text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
                 >
                   <option value="todas">Todas las modalidades</option>
                   <option value="banquitas">Banquitas</option>
@@ -1511,7 +1581,7 @@ export default function LandingPortal({
               <div className="rounded-2xl bg-slate-900/90 border border-emerald-500/30 p-5 flex flex-col justify-between hover:border-emerald-400 transition">
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3">
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-sky-400">
                       Demo Oficial · Usuario: demo / PIN: 1234
                     </span>
                     <span className="text-xs text-slate-400 uppercase font-semibold">Banquitas</span>
@@ -1521,12 +1591,12 @@ export default function LandingPortal({
                     16 equipos base (Equipo 1 al Equipo 16) · Listo para probar desde cero · Acceso demo con usuario <strong>demo</strong> y PIN <strong>1234</strong>.
                   </p>
                   <div className="mt-4 flex items-center gap-2 text-xs text-slate-300">
-                    <MapPin className="w-3.5 h-3.5 text-emerald-400" /> Bogotá · Cancha Principal Demo
+                    <MapPin className="w-3.5 h-3.5 text-sky-400" /> Bogotá · Cancha Principal Demo
                   </div>
                 </div>
                 <button
                   onClick={() => onOpenTournament("cop")}
-                  className="mt-5 w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition"
+                  className="mt-5 w-full py-2.5 rounded-xl bg-[#EF4444] hover:bg-red-500 text-white font-extrabold text-xs transition"
                 >
                   Entrar al Torneo Demo →
                 </button>
@@ -1537,7 +1607,7 @@ export default function LandingPortal({
                 .map((t) => (
                   <div
                     key={t.slug}
-                    className="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 flex flex-col justify-between hover:border-slate-700 transition"
+                    className="rounded-2xl bg-[#0C203D]/85 border border-sky-500/20 p-5 flex flex-col justify-between hover:border-slate-700 transition"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
@@ -1569,7 +1639,7 @@ export default function LandingPortal({
                       </div>
                       <div className="mt-4 space-y-1 text-xs text-slate-300">
                         <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 shrink-0">
-                          <MapPin className="w-3.5 h-3.5 text-emerald-400" />
+                          <MapPin className="w-3.5 h-3.5 text-sky-400" />
                           <span>
                             {t.ciudad || "Colombia"} {t.sedes?.[0]?.nombre ? `· ${t.sedes[0].nombre}` : ""}
                           </span>
@@ -1597,7 +1667,7 @@ export default function LandingPortal({
                           )}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="px-3 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 font-bold text-xs inline-flex items-center gap-1"
+                          className="px-3 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-sky-400 font-bold text-xs inline-flex items-center gap-1"
                         >
                           <MessageCircle className="w-3.5 h-3.5" /> Inscribir
                         </a>
@@ -1616,7 +1686,7 @@ export default function LandingPortal({
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
           <div>
             <p className="text-slate-300 font-bold">
-              TorneosTS (<span className="text-emerald-400">torneo.live</span>) · Plataforma diseñada y desarrollada por{" "}
+              TorneosTS (<span className="text-sky-400">torneo.live</span>) · Plataforma diseñada y desarrollada por{" "}
               <span className="text-white font-black">TEKCELLCOM Solutions</span>.
             </p>
             <p className="text-[11px] text-slate-500 mt-1">
@@ -1624,13 +1694,13 @@ export default function LandingPortal({
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-bold">
-            <button onClick={() => onChangeVista("inicio")} className="hover:text-emerald-400 transition">
+            <button onClick={() => onChangeVista("inicio")} className="hover:text-sky-400 transition">
               Inicio
             </button>
-            <button onClick={() => onChangeVista("planes")} className="hover:text-emerald-400 transition">
+            <button onClick={() => onChangeVista("planes")} className="hover:text-sky-400 transition">
               Planes Disponibles
             </button>
-            <button onClick={() => onChangeVista("contacto")} className="hover:text-emerald-400 transition">
+            <button onClick={() => onChangeVista("contacto")} className="hover:text-sky-400 transition">
               Contáctenos
             </button>
           </div>
@@ -1677,14 +1747,14 @@ export default function LandingPortal({
                 </div>
                 <button
                   type="submit"
-                  className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm transition"
+                  className="w-full py-3 rounded-xl bg-[#EF4444] hover:bg-red-500 text-white font-black text-sm transition"
                 >
                   Ingresar a Mi Panel
                 </button>
               </form>
             ) : (
               <div className="space-y-2">
-                <p className="text-xs font-bold text-emerald-400">Selecciona el campeonato que deseas administrar:</p>
+                <p className="text-xs font-bold text-sky-400">Selecciona el campeonato que deseas administrar:</p>
                 {misTorneosLogin.map((t) => (
                   <button
                     key={t.slug}
@@ -1860,7 +1930,7 @@ export default function LandingPortal({
               <button
                 disabled={creando}
                 type="submit"
-                className="mt-4 w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm transition disabled:opacity-50"
+                className="mt-4 w-full py-3 rounded-xl bg-[#EF4444] hover:bg-red-500 text-white font-black text-sm transition disabled:opacity-50"
               >
                 {creando ? "Enviando solicitud..." : "Registrar PoC para Autorización →"}
               </button>
