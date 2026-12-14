@@ -527,7 +527,7 @@ export default function LandingPortal({
               <span className="hidden sm:inline">Soy Organizador</span>
             </button>
             <button
-              onClick={() => { if (torneosVivos.length >= planActual.maxTorneos) { alert(`Tu ${planActual.nombre} permite hasta ${planActual.maxTorneos} torneo(s) y ya tienes ${torneosVivos.length}. Solicita un cambio de plan para crear más torneos.`); return; } setShowPocModal(true); }}
+              onClick={() => { if (sesionOrganizador) { const celAct = String(sesionOrganizador.celular || "").replace(/\D/g, ""); const cantAct = (torneos || []).filter((t) => (sesionOrganizador.id && t.organizadorId === sesionOrganizador.id) || (celAct && String(t.identidad?.celularContacto || "").replace(/\D/g, "") === celAct)).length; const maxAct = Number(sesionOrganizador.maxTorneos || 1); if (cantAct >= maxAct) { alert(`Tu plan actual permite hasta ${maxAct} torneo(s) y ya tienes ${cantAct}. Solicita un cambio de plan para crear más torneos.`); return; } } setShowPocModal(true); }}
               className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold bg-[#EF4444] hover:bg-red-500 text-white transition shadow-lg shadow-emerald-500/20 whitespace-nowrap"
             >
               <span className="sm:hidden">Probar 30 dias</span><span className="hidden sm:inline">Probar Gratis 30 Días</span>
@@ -1231,7 +1231,7 @@ export default function LandingPortal({
                       <span>Aún no tienes torneos creados con este número.</span>
                       <button
                         type="button"
-                        onClick={() => { if (torneosVivos.length >= planActual.maxTorneos) { alert(`Tu ${planActual.nombre} permite hasta ${planActual.maxTorneos} torneo(s) y ya tienes ${torneosVivos.length}. Solicita un cambio de plan para crear más torneos.`); return; } setShowPocModal(true); }}
+                        onClick={() => { if (sesionOrganizador) { const celAct = String(sesionOrganizador.celular || "").replace(/\D/g, ""); const cantAct = (torneos || []).filter((t) => (sesionOrganizador.id && t.organizadorId === sesionOrganizador.id) || (celAct && String(t.identidad?.celularContacto || "").replace(/\D/g, "") === celAct)).length; const maxAct = Number(sesionOrganizador.maxTorneos || 1); if (cantAct >= maxAct) { alert(`Tu plan actual permite hasta ${maxAct} torneo(s) y ya tienes ${cantAct}. Solicita un cambio de plan para crear más torneos.`); return; } } setShowPocModal(true); }}
                         className="px-4 py-2 rounded-xl bg-[#0EA5E9] text-slate-950 font-black text-xs"
                       >
                         Solicitar PoC Inicial
@@ -1826,7 +1826,7 @@ export default function LandingPortal({
                   Límite de 1 PoC por organizador. El nombre del torneo no podrá modificarse luego de creado.
                 </p>
               </div>
-              <button onClick={() => { if (torneosVivos.length >= planActual.maxTorneos) { alert(`Tu ${planActual.nombre} permite hasta ${planActual.maxTorneos} torneo(s) y ya tienes ${torneosVivos.length}. Solicita un cambio de plan para crear más torneos.`); return; } setShowPocModal(true); }} className="text-slate-400 hover:text-white p-1">
+              <button type="button" onClick={() => setShowPocModal(false)} className="text-slate-400 hover:text-white p-1">
                 <X className="w-5 h-5" />
               </button>
             </div>
