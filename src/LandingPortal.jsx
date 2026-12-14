@@ -507,7 +507,7 @@ export default function LandingPortal({
               <span className="hidden sm:inline">Soy Organizador</span>
             </button>
             <button
-              onClick={() => setShowPocModal(true)}
+              onClick={() => { if (torneosVivos.length >= planActual.maxTorneos) { alert(`Tu ${planActual.nombre} permite hasta ${planActual.maxTorneos} torneo(s) y ya tienes ${torneosVivos.length}. Solicita un cambio de plan para crear más torneos.`); return; } setShowPocModal(true); }}
               className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow-lg shadow-emerald-500/20 whitespace-nowrap"
             >
               <span className="sm:hidden">Probar 30 dias</span><span className="hidden sm:inline">Probar Gratis 30 Días</span>
@@ -1121,9 +1121,25 @@ export default function LandingPortal({
               planDestino.cupoEquipos < planActual.cupoEquipos ||
               perdidos.length > 0;
 
+            const idsActualesSet = new Set(modulosActuales.map((m) => m.id));
+            const idsDestinoSet = new Set(addonsEfectivos.map((a) => a.id));
+            const sinCambiosAddons =
+              idsActualesSet.size === idsDestinoSet.size &&
+              Array.from(idsActualesSet).every((id) => idsDestinoSet.has(id));
+            const esMismoPlanSinCambios = planDestino.id === planActual.id && sinCambiosAddons;
+            const hayDowngradeReal =
+              planDestino.nivel < planActual.nivel ||
+              planDestino.maxTorneos < planActual.maxTorneos ||
+              planDestino.cupoEquipos < planActual.cupoEquipos ||
+              perdidos.length > 0;
+
             const handleEnviarSolicitudPlan = async () => {
-              if (esDowngrade && !confirmarDowngradeOrg) {
-                alert("Debes marcar la confirmación de que entiendes los módulos y capacidades que pierdes o congelas al bajar de plan.");
+              if (esMismoPlanSinCambios) {
+                alert("Ya tienes activo este mismo plan y estos mismos complementos. Selecciona otro plan o modifica tus complementos para enviar una solicitud.");
+                return;
+              }
+              if (hayDowngradeReal && !confirmarDowngradeOrg) {
+                alert("¡Atención! Estás bajando de plan o reduciendo complementos/capacidad. Debes marcar la casilla de confirmación sobre lo que pierdes o congelas antes de enviar.");
                 return;
               }
               setEnviandoSolicitudPlan(true);
@@ -1179,13 +1195,22 @@ export default function LandingPortal({
                 </div>
 
                 <div className="space-y-3">
-                  <h2 className="text-lg font-black text-white">Tus Torneos ({sesionOrganizador.torneos.length})</h2>
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-black text-white">
+                Tus Torneos ({torneosVivos.length} / {planActual.maxTorneos})
+              </h2>
+              {torneosVivos.length >= planActual.maxTorneos && (
+                <span className="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-black">
+                  Límite de {planActual.maxTorneos} torneo(s) alcanzado en {planActual.nombre} — cambia de plan para crear más
+                </span>
+              )}
+            </div>
                   {sesionOrganizador.torneos.length === 0 ? (
                     <div className="rounded-2xl bg-slate-900 border border-slate-800 p-6 text-sm text-slate-300 flex items-center justify-between gap-4">
                       <span>Aún no tienes torneos creados con este número.</span>
                       <button
                         type="button"
-                        onClick={() => setShowPocModal(true)}
+                        onClick={() => { if (torneosVivos.length >= planActual.maxTorneos) { alert(`Tu ${planActual.nombre} permite hasta ${planActual.maxTorneos} torneo(s) y ya tienes ${torneosVivos.length}. Solicita un cambio de plan para crear más torneos.`); return; } setShowPocModal(true); }}
                         className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs"
                       >
                         Solicitar PoC Inicial
@@ -1378,13 +1403,19 @@ export default function LandingPortal({
                       Total estimado: <span className="text-emerald-400 font-mono">${costoComboActual.toLocaleString("es-CO")} / mes</span>
                     </div>
                     <button
-                      type="button"
-                      disabled={enviandoSolicitudPlan}
-                      onClick={handleEnviarSolicitudPlan}
-                      className="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition disabled:opacity-50"
-                    >
-                      {enviandoSolicitudPlan ? "Enviando solicitud..." : "Enviar Solicitud de Cambio a Master Admin →"}
-                    </button>
+                type="button"
+                disabled={enviandoSolicitudPlan || esMismoPlanSinCambios || (hayDowngradeReal && !confirmarDowngradeOrg)}
+                onClick={handleEnviarSolicitudPlan}
+                className="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {enviandoSolicitudPlan
+                  ? "Enviando solicitud..."
+                  : esMismoPlanSinCambios
+                    ? "Plan Actual Seleccionado (Sin Cambios)"
+                    : hayDowngradeReal
+                      ? "Solicitar Reducción de Plan →"
+                      : "Enviar Solicitud de Cambio a Master Admin →"}
+              </button>
                   </div>
 
                   {solicitudesEnviadasOrg.length > 0 && (
@@ -1424,7 +1455,7 @@ export default function LandingPortal({
 
               <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
                 <button
-                  onClick={() => setShowPocModal(true)}
+                  onClick={() => { if (torneosVivos.length >= planActual.maxTorneos) { alert(`Tu ${planActual.nombre} permite hasta ${planActual.maxTorneos} torneo(s) y ya tienes ${torneosVivos.length}. Solicita un cambio de plan para crear más torneos.`); return; } setShowPocModal(true); }}
                   className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 transition shadow-xl shadow-emerald-500/20"
                 >
               <span className="sm:hidden">Probar 30 dias</span><span className="hidden sm:inline">Probar Gratis 30 Días</span>
@@ -1688,7 +1719,7 @@ export default function LandingPortal({
                   Límite de 1 PoC por organizador. El nombre del torneo no podrá modificarse luego de creado.
                 </p>
               </div>
-              <button onClick={() => setShowPocModal(false)} className="text-slate-400 hover:text-white p-1">
+              <button onClick={() => { if (torneosVivos.length >= planActual.maxTorneos) { alert(`Tu ${planActual.nombre} permite hasta ${planActual.maxTorneos} torneo(s) y ya tienes ${torneosVivos.length}. Solicita un cambio de plan para crear más torneos.`); return; } setShowPocModal(true); }} className="text-slate-400 hover:text-white p-1">
                 <X className="w-5 h-5" />
               </button>
             </div>
