@@ -1,3 +1,4 @@
+import { validarImagenPublicidad } from "../shared/validarImagenPublicidad";
 import React, { useEffect, useMemo, useState } from "react";
 import MasterTorneosPanel from "../master/MasterTorneosPanel";
 import NoticiasPanel from "../shared/NoticiasPanel";
@@ -1661,6 +1662,12 @@ export default function TorneosTS({
 
             <form onSubmit={handleGuardarAd} className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
               <h3 className="font-extrabold text-white text-base">Publicar Banner Segmentado (Tope ≤ 20%)</h3>
+                    <div className="rounded-xl bg-slate-950/90 border border-cyan-500/30 px-3 py-2 text-[11px] text-cyan-200 leading-relaxed">
+                      <strong className="text-cyan-300">Requerimientos exactos de imagen:</strong><br />
+                      • <strong>Banner Horizontal:</strong> exactamente <strong className="text-white">1920 × 220 px</strong>.<br />
+                      • <strong>Banner Vertical (Lateral):</strong> exactamente <strong className="text-white">400 × 600 px</strong>.<br />
+                      • <strong>Formatos aceptados:</strong> <strong className="text-white">JPG, PNG o WEBP</strong> (máx. 1 MB). El sistema bloqueará archivos con otras medidas.
+                    </div>
               <input
                 type="text"
                 required
@@ -1709,15 +1716,24 @@ export default function TorneosTS({
                   accept="image/*"
                   className="hidden"
                   onChange={async (e) => {
-                    if (!e.target.files?.[0]) return;
-                    setUploading(true);
-                    try {
-                      const url = await uploadMediaToCloudinary(e.target.files[0], "torneosts/publicidad", "banner");
-                      setAdForm({ ...adForm, imagenUrl: url });
-                    } finally {
-                      setUploading(false);
-                    }
-                  }}
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const tipoBanner = adForm.formato === "banner_vertical" ? "banner_vertical" : "banner_horizontal";
+                          const validacion = await validarImagenPublicidad(file, tipoBanner);
+                          if (!validacion.ok) {
+                            alert("⚠️ Imagen rechazada:\n\n" + validacion.error);
+                            e.target.value = "";
+                            return;
+                          }
+                          setUploading(true);
+                          try {
+                            const url = await uploadMediaToCloudinary(file, "torneosts/publicidad", "banner");
+                            setAdForm({ ...adForm, imagenUrl: url });
+                          } finally {
+                            setUploading(false);
+                            e.target.value = "";
+                          }
+                        }}
                 />
               </label>
               {adForm.imagenUrl && (
