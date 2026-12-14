@@ -78,10 +78,10 @@ export default function AdAndPopupEngine({
   const slides = [];
   let esModoEstatico = false;
 
-  if (!isTopBanner && currentPage === "torneo") {
+  if (!isTopBanner && currentPage === "torneo" && permitePublicidadPropia) {
     // Banner exclusivo del torneo: independiente de Master Admin
     const modoTorneo = torneo?.identidad?.modoBannerPatrocinadores || "auto";
-    if (permitePublicidadPropia && patrocinadoresTorneo.length > 0) {
+    if (patrocinadoresTorneo.length > 0) {
       const listaPats =
         modoTorneo === "estatico" ? [patrocinadoresTorneo[0]] : patrocinadoresTorneo;
       listaPats.forEach((pat, idx) => {
