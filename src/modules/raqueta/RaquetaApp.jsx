@@ -734,6 +734,24 @@ export default function RaquetaApp({ initialSlug, onBackToPortal }) {
           </div>
         </div>
       )}
+      <footer className="mt-auto border-t border-sky-500/20 bg-[#081426] py-8 px-4 text-xs text-slate-400">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+          <div>
+            <p className="text-slate-300 font-bold">
+              TorneosTS (<span className="text-sky-400">torneo.live</span>) · Plataforma diseñada y desarrollada por{" "}
+              <span className="text-white font-black">Tekcellcom Solutions</span>.
+            </p>
+            <p className="text-[11px] text-slate-500 mt-1">
+              © 2026 Tekcellcom Solutions. Todos los derechos reservados. Prohibida su reproducción total o parcial sin autorización.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-4 font-bold text-slate-300">
+            <a href="/" className="hover:text-sky-400 transition">Inicio</a>
+            <a href="/?vista=planes" className="hover:text-sky-400 transition">Planes Disponibles</a>
+            <a href="/?vista=contacto" className="hover:text-sky-400 transition">Contáctenos</a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
