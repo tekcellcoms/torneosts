@@ -1,3 +1,4 @@
+import { validarImagenPublicidad } from "./validarImagenPublicidad";
 import React, { useState } from "react";
 import { Megaphone, Radio, Share2, Upload, Trash2, ExternalLink } from "lucide-react";
 import { uploadMediaToCloudinary } from "../../firebase";
@@ -40,6 +41,12 @@ export default function MediosYPublicidadPanel({
   const handleSubirPatrocinador = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const validacion = await validarImagenPublicidad(file, "banner_horizontal");
+    if (!validacion.ok) {
+      alert("⚠️ Imagen rechazada:\n\n" + validacion.error);
+      e.target.value = "";
+      return;
+    }
     setSubiendoPat(true);
     try {
       const logoUrl = await uploadMediaToCloudinary(file, "torneosts/patrocinadores", "patrocinador");
@@ -104,8 +111,11 @@ export default function MediosYPublicidadPanel({
               <Megaphone className="w-4 h-4 text-emerald-400" /> Publicidad Propia y Patrocinadores del Torneo
             </h3>
             <p className="text-[11px] text-slate-400">
-              Sube los logos o banners de tus patrocinadores (PNG/JPG/WebP). Se mostrarán en el banner interno y en las placas del campeonato.
+              Administra tus patrocinadores propios del torneo (requiere complemento <strong className="text-emerald-300">Gestión de Publicidad y Patrocinadores Propios</strong> activo en tu plan; si no está habilitado, este espacio es administrado por Master).
             </p>
+            <div className="mt-2 rounded-xl bg-slate-950/90 border border-cyan-500/30 px-3 py-2 text-[11px] text-cyan-200">
+              <strong className="text-cyan-300">Requerimientos obligatorios de imagen:</strong> Medidas exactas <strong className="text-white">1920 × 220 px</strong> (formato panorámico), archivos <strong className="text-white">JPG, PNG o WEBP</strong> (máx. 1 MB). No se permiten imágenes con otras dimensiones.
+            </div>
           </div>
           {!tienePublicidadPropia && (
             <span className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-bold">
