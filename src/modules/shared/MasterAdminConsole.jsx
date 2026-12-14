@@ -31,6 +31,7 @@ import {
   ShieldCheck
 } from "lucide-react";
 
+const LETRAS_GRUPOS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"];
 const DEFAULT_CATALOGO_PLANES = {
   planes: {
     poc: { id: "poc", nombre: "PoC Prueba 30 Días", torneos: "1 torneo (16 eq.)", descripcion: "Prueba gratuita por 30 días con todas las herramientas activas.", nivel: 0, maxTorneos: 1, cupoEquipos: 16, mensual: 0, trimestral: 0, visible: true, incluidos: ["tesoreria", "juegoLimpio", "carneQR", "estadisticasPro", "publicidadPropia", "planilleroCancha", "placasGraficasPro"] },
