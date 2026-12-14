@@ -4,6 +4,7 @@ import { db, initAnonAuth } from "./firebase";
 import LandingPortal from "./LandingPortal";
 import AdAndPopupEngine from "./AdAndPopupEngine";
 
+const MasterAdminConsole = lazy(() => import("./modules/shared/MasterAdminConsole"));
 const FutbolTournamentApp = lazy(() => import("./modules/futbol/FutbolTournamentApp"));
 const BaloncestoApp = lazy(() => import("./modules/baloncesto/BaloncestoApp"));
 const VoleibolApp = lazy(() => import("./modules/voleibol/VoleibolApp"));
@@ -89,6 +90,9 @@ export default function App() {
   const isInsideTournament = Boolean(routeState.torneoSlug || routeState.isMasterAdmin);
 
   const renderSportModule = () => {
+    if (routeState.isMasterAdmin) {
+      return <MasterAdminConsole onBackToPortal={() => navigateTo("")} />;
+    }
     const commonProps = {
       initialSlug: routeState.torneoSlug || "cop",
       initialEquipoId: routeState.equipoId,

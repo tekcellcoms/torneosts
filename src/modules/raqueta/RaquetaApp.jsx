@@ -1,3 +1,4 @@
+import AdAndPopupEngine from "../../AdAndPopupEngine";
 import React, { useEffect, useMemo, useState } from "react";
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import {
@@ -383,6 +384,7 @@ export default function RaquetaApp({ initialSlug, onBackToPortal }) {
 
       {/* CONTENIDO PRINCIPAL */}
       <main className="max-w-6xl mx-auto px-4 py-6 space-y-6">
+        <AdAndPopupEngine currentPage="torneo" isTopBanner={false} mode="banner_horizontal" torneo={torneo} />
         {/* 1. TABLAS DE POSICIONES RAQUETA */}
         {tab === "tablas" && (
           <div className="space-y-5">
