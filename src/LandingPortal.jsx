@@ -432,8 +432,8 @@ export default function LandingPortal({
           <span className="inline-flex items-center gap-1.5 animate-pulse">
             <Radio className="w-4 h-4" /> EN VIVO AHORA:
           </span>
-          <button type="button" onClick={toggleModoCancha} title="Modo Cancha (Sol / Noche)" className="px-1.5 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 text-amber-400">{modoCancha ? "🌙" : "☀️"}</button>
-            <button type="button" onClick={handleInstalarApp} title="Instalar App PWA" className="px-1.5 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold bg-slate-900 border border-cyan-500/40 text-cyan-300">📲 <span className="hidden md:inline">App</span></button>
+          <button type="button" onClick={toggleModoCancha} title="Modo Cancha (Sol / Noche)" className="px-1.5 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold bg-[#0C203D] border border-sky-500/25 text-amber-400">{modoCancha ? "🌙" : "☀️"}</button>
+            <button type="button" onClick={handleInstalarApp} title="Instalar App PWA" className="px-1.5 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold bg-[#0C203D] border border-cyan-500/40 text-cyan-300">📲 <span className="hidden md:inline">App</span></button>
             <button
             onClick={() => onOpenTournament(torneosEnVivo[0].slug)}
             className="underline hover:text-slate-100 truncate"
@@ -498,14 +498,14 @@ export default function LandingPortal({
           </nav>
 
           <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 shrink-0">
-            <button type="button" onClick={toggleModoCancha} title="Modo Cancha (Sol / Noche)" className="px-1.5 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 text-amber-400">{modoCancha ? "🌙" : "☀️"}</button>
-            <button type="button" onClick={handleInstalarApp} title="Instalar App PWA" className="px-1.5 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold bg-slate-900 border border-cyan-500/40 text-cyan-300">📲 <span className="hidden md:inline">App</span></button>
+            <button type="button" onClick={toggleModoCancha} title="Modo Cancha (Sol / Noche)" className="px-1.5 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold bg-[#0C203D] border border-sky-500/25 text-amber-400">{modoCancha ? "🌙" : "☀️"}</button>
+            <button type="button" onClick={handleInstalarApp} title="Instalar App PWA" className="px-1.5 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold bg-[#0C203D] border border-cyan-500/40 text-cyan-300">📲 <span className="hidden md:inline">App</span></button>
             <button
               onClick={() => {
                 setMisTorneosLogin(null);
                 setShowLoginOrgModal(true);
               }}
-              className="px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 inline-flex items-center gap-1 sm:gap-1.5 transition"
+              className="px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold bg-[#0C203D] hover:bg-slate-800 border border-sky-500/25 text-slate-200 inline-flex items-center gap-1 sm:gap-1.5 transition"
             >
               <LogIn className="w-3.5 h-3.5 text-sky-400" />
               <span className="hidden sm:inline">Soy Organizador</span>
@@ -612,7 +612,7 @@ export default function LandingPortal({
             return (
               <div className="space-y-10">
                 <div className="text-center max-w-3xl mx-auto">
-                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-sky-400 text-xs font-black uppercase">
+                  <span className="px-3 py-1 rounded-full bg-sky-500/15 text-sky-400 text-xs font-black uppercase">
                     Planes 100% Modulares · Escala Sin Migrar Tus Datos
                   </span>
                   <h1 className="text-3xl sm:text-4xl font-black text-white mt-3">
@@ -625,10 +625,10 @@ export default function LandingPortal({
                 </div>
 
                 {/* Tarjeta Destacada Plan Esencial 1 Torneo */}
-                <div className="rounded-3xl bg-gradient-to-r from-slate-900 via-slate-900 to-emerald-950/30 border border-emerald-500/40 p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div className="rounded-3xl bg-gradient-to-r from-slate-900 via-slate-900 to-emerald-950/30 border border-sky-400/35 p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                   <div className="space-y-2.5 max-w-2xl">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-sky-400 text-[11px] font-black uppercase">
+                      <span className="px-3 py-1 rounded-full bg-sky-500/15 text-sky-400 text-[11px] font-black uppercase">
                         Plan Esencial · 1 Torneo
                       </span>
                       <span className="px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 text-[11px] font-bold">
@@ -659,24 +659,24 @@ export default function LandingPortal({
                 </div>
 
                 {/* CALCULADOR MODULAR INTERACTIVO */}
-                <div className="rounded-3xl bg-slate-900 border border-emerald-500/30 p-6 sm:p-8 space-y-6">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+                <div className="rounded-3xl bg-[#0C203D] border border-sky-400/30 p-6 sm:p-8 space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-sky-500/20 pb-4">
                     <div>
                       <span className="text-[11px] font-black uppercase text-sky-400">Cotizador Modular a la Medida</span>
                       <h2 className="text-2xl font-black text-white">Configura tu Plan + Complementos</h2>
                     </div>
-                    <div className="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800 text-xs font-bold">
+                    <div className="inline-flex rounded-xl bg-[#081426] p-1 border border-sky-500/20 text-xs font-bold">
                       <button
                         type="button"
                         onClick={() => setCalcPeriodo("mensual")}
-                        className={`px-3.5 py-1.5 rounded-lg transition ${calcPeriodo === "mensual" ? "bg-emerald-500 text-slate-950" : "text-slate-400"}`}
+                        className={`px-3.5 py-1.5 rounded-lg transition ${calcPeriodo === "mensual" ? "bg-[#0EA5E9] text-slate-950" : "text-slate-400"}`}
                       >
                         Pago Mensual
                       </button>
                       <button
                         type="button"
                         onClick={() => setCalcPeriodo("trimestral")}
-                        className={`px-3.5 py-1.5 rounded-lg transition ${calcPeriodo === "trimestral" ? "bg-emerald-500 text-slate-950" : "text-slate-400"}`}
+                        className={`px-3.5 py-1.5 rounded-lg transition ${calcPeriodo === "trimestral" ? "bg-[#0EA5E9] text-slate-950" : "text-slate-400"}`}
                       >
                         Trimestral (Ahorro ~15%)
                       </button>
@@ -693,7 +693,7 @@ export default function LandingPortal({
                               key={key}
                               type="button"
                               onClick={() => setCalcPlanBase(key)}
-                              className={`p-3 rounded-xl border text-left transition ${calcPlanBase === key ? "bg-emerald-500/15 border-emerald-500 text-white" : "bg-slate-950 border-slate-800 text-slate-300"}`}
+                              className={`p-3 rounded-xl border text-left transition ${calcPlanBase === key ? "bg-sky-500/15 border-sky-400 text-white" : "bg-[#081426] border-sky-500/20 text-slate-300"}`}
                             >
                               <span className="block font-black">{p.nombre}</span>
                               <span className="text-[11px] text-slate-400">
@@ -717,10 +717,10 @@ export default function LandingPortal({
                                 key={ad.id}
                                 className={`p-3 rounded-xl border flex items-start justify-between gap-2 transition ${
                                   yaIncluido
-                                    ? "bg-emerald-500/15 border-emerald-500/60 text-white cursor-not-allowed"
+                                    ? "bg-sky-500/15 border-sky-400/60 text-white cursor-not-allowed"
                                     : estaMarcado
                                     ? "bg-cyan-500/15 border-cyan-500 text-white cursor-pointer"
-                                    : "bg-slate-950 border-slate-800 text-slate-300 cursor-pointer"
+                                    : "bg-[#081426] border-sky-500/20 text-slate-300 cursor-pointer"
                                 }`}
                               >
                                 <div className="flex items-start gap-2">
@@ -758,7 +758,7 @@ export default function LandingPortal({
                         </div>
                       </div>
 
-                      <label className="p-3 rounded-xl bg-slate-950 border border-amber-500/30 flex items-start sm:items-center justify-between gap-2.5 cursor-pointer">
+                      <label className="p-3 rounded-xl bg-[#081426] border border-amber-500/30 flex items-start sm:items-center justify-between gap-2.5 cursor-pointer">
           <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
             <input
               type="checkbox"
@@ -775,7 +775,7 @@ export default function LandingPortal({
                       </label>
                     </div>
 
-                    <div className="rounded-2xl bg-slate-950 border border-slate-800 p-5 flex flex-col justify-between space-y-4">
+                    <div className="rounded-2xl bg-[#081426] border border-sky-500/20 p-5 flex flex-col justify-between space-y-4">
                       <div className="space-y-3 text-xs">
                         <div>
                           <span className="text-[10px] font-black uppercase text-slate-400">Resumen de tu Configuración</span>
@@ -783,13 +783,13 @@ export default function LandingPortal({
                           <p className="text-slate-400">{baseSel.torneos}</p>
                         </div>
 
-                        <div className="pt-3 border-t border-slate-800 space-y-2">
+                        <div className="pt-3 border-t border-sky-500/20 space-y-2">
                           <div className="flex justify-between items-center">
                             <span className="text-slate-300 font-bold">Plan Base ({calcPeriodo}):</span>
                             <span className="font-mono font-bold text-white">{formatCOP(costoBase)}</span>
                           </div>
 
-                          <div className="pt-2 border-t border-slate-800/70">
+                          <div className="pt-2 border-t border-sky-500/20/70">
                             <span className="block text-[10px] font-black uppercase text-slate-400 mb-1.5">
                               Detalle de Complementos:
                             </span>
@@ -834,7 +834,7 @@ export default function LandingPortal({
                                   })}
 
                                   {calcAddons.setupLlaveEnMano && (
-                                    <div className="flex items-start justify-between gap-2 text-[11px] pt-1 border-t border-slate-800/60">
+                                    <div className="flex items-start justify-between gap-2 text-[11px] pt-1 border-t border-sky-500/20/60">
                                       <span className="text-amber-300 leading-tight">+ Setup "Llave en Mano"</span>
                                       <span className="font-mono font-bold text-amber-300 shrink-0">
                                         {formatCOP(costoSetup)}
@@ -848,7 +848,7 @@ export default function LandingPortal({
                         </div>
                       </div>
 
-                      <div className="pt-4 border-t border-slate-800 space-y-3">
+                      <div className="pt-4 border-t border-sky-500/20 space-y-3">
                         <div>
                           <span className="block text-[11px] text-slate-400">Inversión Total Estimada:</span>
                           <span className="text-3xl font-black text-sky-400">{formatCOP(totalCalculado)}</span>
@@ -920,7 +920,7 @@ export default function LandingPortal({
                   href={waMasterLink("Hola TEKCELLCOM Solutions, quiero información sobre TorneosTS (torneo.live)")}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 transition"
+                  className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-sky-500/15 border border-sky-400/30 hover:bg-sky-500/20 transition"
                 >
                   <MessageCircle className="w-6 h-6 text-sky-400 shrink-0" />
                   <div>
@@ -930,7 +930,7 @@ export default function LandingPortal({
                 </a>
 
                 {contactoMaster.telefonoAlterno && (
-                  <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+                  <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#081426] border border-sky-500/20">
                     <Phone className="w-5 h-5 text-cyan-400 shrink-0" />
                     <div>
                       <span className="block text-xs text-slate-400">Teléfono Adicional</span>
@@ -941,7 +941,7 @@ export default function LandingPortal({
 
                 <a
                   href={`mailto:${contactoMaster.correo}`}
-                  className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-slate-950 border border-slate-800 hover:border-slate-700 transition"
+                  className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#081426] border border-sky-500/20 hover:border-sky-500/25 transition"
                 >
                   <Mail className="w-5 h-5 text-amber-400 shrink-0" />
                   <div>
@@ -950,7 +950,7 @@ export default function LandingPortal({
                   </div>
                 </a>
 
-                <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+                <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#081426] border border-sky-500/20">
                   <MapPin className="w-5 h-5 text-sky-400 shrink-0" />
                   <div>
                     <span className="block text-xs text-slate-400">Ubicación</span>
@@ -958,7 +958,7 @@ export default function LandingPortal({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+                <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#081426] border border-sky-500/20">
                   <Clock className="w-5 h-5 text-cyan-400 shrink-0" />
                   <div>
                     <span className="block text-xs text-slate-400">Horario de Atención</span>
@@ -968,7 +968,7 @@ export default function LandingPortal({
               </div>
 
               {redesMasterActivas.length > 0 && (
-                <div className="pt-2 border-t border-slate-800">
+                <div className="pt-2 border-t border-sky-500/20">
                   <p className="text-xs font-bold text-slate-400 mb-3 flex items-center gap-1.5">
                     <Globe className="w-3.5 h-3.5 text-sky-400" /> Síguenos en Nuestras Redes Sociales:
                   </p>
@@ -979,7 +979,7 @@ export default function LandingPortal({
                         href={r.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="px-3.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white transition"
+                        className="px-3.5 py-2 rounded-xl bg-[#081426] hover:bg-slate-800 border border-sky-500/25 text-xs font-bold text-white transition"
                       >
                         {r.nombre}
                       </a>
@@ -1011,7 +1011,7 @@ export default function LandingPortal({
                   placeholder="Tu nombre o nombre de la cancha"
                   value={contactForm.nombre}
                   onChange={(e) => setContactForm({ ...contactForm, nombre: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#081426] border border-sky-500/20 text-white"
                 />
               </div>
 
@@ -1024,7 +1024,7 @@ export default function LandingPortal({
                     placeholder="3001234567"
                     value={contactForm.celular}
                     onChange={(e) => setContactForm({ ...contactForm, celular: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#081426] border border-sky-500/20 text-white"
                   />
                 </div>
                 <div>
@@ -1032,7 +1032,7 @@ export default function LandingPortal({
                   <select
                     value={contactForm.asunto}
                     onChange={(e) => setContactForm({ ...contactForm, asunto: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#081426] border border-sky-500/20 text-white"
                   >
                     <option value="Información de Planes">Información de Planes</option>
                     <option value="Autorizar Prueba de Concepto">Autorizar Prueba de Concepto</option>
@@ -1051,7 +1051,7 @@ export default function LandingPortal({
                   placeholder="Cuéntanos sobre tu torneo, cantidad de equipos o consulta..."
                   value={contactForm.mensaje}
                   onChange={(e) => setContactForm({ ...contactForm, mensaje: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#081426] border border-sky-500/20 text-white"
                 />
               </div>
 
@@ -1178,9 +1178,9 @@ export default function LandingPortal({
 
             return (
               <>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-sky-500/20 pb-6">
                   <div>
-                    <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-sky-400 text-xs font-black uppercase">
+                    <span className="px-3 py-1 rounded-full bg-sky-500/15 text-sky-400 text-xs font-black uppercase">
                       Panel del Organizador · {sesionOrganizador.nombre}
                     </span>
                     <h1 className="text-2xl sm:text-3xl font-black text-white mt-2">
@@ -1193,7 +1193,7 @@ export default function LandingPortal({
                   <button
                     type="button"
                     onClick={() => setSesionOrganizador(null)}
-                    className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 self-start"
+                    className="px-4 py-2.5 rounded-xl bg-[#0C203D] hover:bg-slate-800 border border-sky-500/25 text-xs font-bold text-slate-200 self-start"
                   >
                     ← Volver al Portal
                   </button>
@@ -1216,7 +1216,7 @@ export default function LandingPortal({
                       <button
                         type="button"
                         onClick={() => { if (torneosVivos.length >= planActual.maxTorneos) { alert(`Tu ${planActual.nombre} permite hasta ${planActual.maxTorneos} torneo(s) y ya tienes ${torneosVivos.length}. Solicita un cambio de plan para crear más torneos.`); return; } setShowPocModal(true); }}
-                        className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs"
+                        className="px-4 py-2 rounded-xl bg-[#0EA5E9] text-slate-950 font-black text-xs"
                       >
                         Solicitar PoC Inicial
                       </button>
@@ -1227,7 +1227,7 @@ export default function LandingPortal({
                         <div key={t.slug} className="rounded-2xl bg-[#0C203D] border border-sky-500/20 p-5 flex flex-col justify-between gap-4">
                           <div>
                             <div className="flex items-center justify-between text-[11px] font-bold mb-2">
-                              <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-sky-400 uppercase">
+                              <span className="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 uppercase">
                                 {t.suscripcion?.estado || "activo"}
                               </span>
                               <span className="text-slate-400">?torneo={t.slug}</span>
@@ -1271,8 +1271,8 @@ export default function LandingPortal({
                           }}
                           className={`p-4 rounded-2xl border text-left transition ${
                             activo
-                              ? "bg-emerald-500/15 border-emerald-500 text-white"
-                              : "bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700"
+                              ? "bg-sky-500/15 border-sky-400 text-white"
+                              : "bg-[#081426] border-sky-500/20 text-slate-300 hover:border-sky-500/25"
                           }`}
                         >
                           <div className="font-black text-sm">{p.nombre}</div>
@@ -1298,8 +1298,8 @@ export default function LandingPortal({
                             key={addon.id}
                             className={`flex items-center justify-between gap-2 p-3 rounded-xl border text-xs cursor-pointer ${
                               marcado
-                                ? "bg-slate-950 border-emerald-500/40 text-white"
-                                : "bg-slate-950/60 border-slate-800 text-slate-400"
+                                ? "bg-[#081426] border-sky-400/35 text-white"
+                                : "bg-[#081426]/60 border-sky-500/20 text-slate-400"
                             }`}
                           >
                             <span className="inline-flex items-center gap-2 font-bold">
@@ -1347,7 +1347,7 @@ export default function LandingPortal({
                   )}
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                    <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 p-4">
+                    <div className="rounded-2xl bg-sky-500/15 border border-sky-400/30 p-4">
                       <div className="font-black text-sky-400 mb-1.5">✅ Lo que adquieres al subir / activar</div>
                       {ganados.length > 0 || planDestino.nivel > planActual.nivel ? (
                         <ul className="space-y-1 text-emerald-100 list-disc pl-4">
@@ -1367,7 +1367,7 @@ export default function LandingPortal({
                       className={`rounded-2xl p-4 border ${
                         esDowngrade
                           ? "bg-red-500/15 border-red-500/50 text-red-100"
-                          : "bg-slate-950 border-slate-800 text-slate-300"
+                          : "bg-[#081426] border-sky-500/20 text-slate-300"
                       }`}
                     >
                       <div className={`font-black mb-1.5 ${esDowngrade ? "text-red-400 text-sm" : "text-slate-200"}`}>
@@ -1403,7 +1403,7 @@ export default function LandingPortal({
                     </div>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-slate-800">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-sky-500/20">
                     <div className="text-sm font-black text-white">
                       Total estimado: <span className="text-sky-400 font-mono">${costoComboActual.toLocaleString("es-CO")} / mes</span>
                     </div>
@@ -1424,7 +1424,7 @@ export default function LandingPortal({
                   </div>
 
                   {solicitudesEnviadasOrg.length > 0 && (
-                    <div className="rounded-2xl bg-slate-950 border border-slate-800 p-4 text-xs space-y-1">
+                    <div className="rounded-2xl bg-[#081426] border border-sky-500/20 p-4 text-xs space-y-1">
                       <div className="font-black text-sky-400">Solicitudes enviadas en esta sesión:</div>
                       {solicitudesEnviadasOrg.map((s, idx) => (
                         <div key={idx} className="text-slate-300">
@@ -1532,6 +1532,8 @@ export default function LandingPortal({
                 </div>
                   </div>
                 </div>
+              </div>
+            </div>
           </section>
 
           <section id="torneos" className="max-w-7xl mx-auto w-full px-4 py-12 flex-1">
@@ -1555,13 +1557,13 @@ export default function LandingPortal({
                     value={busqueda}
                     onChange={(e) => setBusqueda(e.target.value)}
                     placeholder="Buscar torneo o ciudad..."
-                    className="w-full pl-9 pr-4 py-2 rounded-xl bg-[#0C203D] border border-sky-500/20 text-sm text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full pl-9 pr-4 py-2 rounded-xl bg-[#0C203D] border border-sky-500/20 text-sm text-white focus:outline-none focus:border-sky-400"
                   />
                 </div>
                 <select
                   value={filtroModalidad}
                   onChange={(e) => setFiltroModalidad(e.target.value)}
-                  className="px-3 py-2 rounded-xl bg-[#0C203D] border border-sky-500/20 text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
+                  className="px-3 py-2 rounded-xl bg-[#0C203D] border border-sky-500/20 text-sm text-slate-200 focus:outline-none focus:border-sky-400"
                 >
                   <option value="todas">Todas las modalidades</option>
                   <option value="banquitas">Banquitas</option>
@@ -1576,10 +1578,10 @@ export default function LandingPortal({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              <div className="rounded-2xl bg-slate-900/90 border border-emerald-500/30 p-5 flex flex-col justify-between hover:border-emerald-400 transition">
+              <div className="rounded-2xl bg-[#0C203D]/90 border border-sky-400/30 p-5 flex flex-col justify-between hover:border-sky-400 transition">
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3">
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-sky-400">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-400">
                       Demo Oficial · Usuario: demo / PIN: 1234
                     </span>
                     <span className="text-xs text-slate-400 uppercase font-semibold">Banquitas</span>
@@ -1605,7 +1607,7 @@ export default function LandingPortal({
                 .map((t) => (
                   <div
                     key={t.slug}
-                    className="rounded-2xl bg-[#0C203D]/85 border border-sky-500/20 p-5 flex flex-col justify-between hover:border-slate-700 transition"
+                    className="rounded-2xl bg-[#0C203D]/85 border border-sky-500/20 p-5 flex flex-col justify-between hover:border-sky-500/25 transition"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
@@ -1627,7 +1629,7 @@ export default function LandingPortal({
                           <img
                             src={t.identidad.logoUrl}
                             alt={t.identidad.nombreTorneo}
-                            className="w-11 h-11 rounded-xl object-cover border border-slate-700"
+                            className="w-11 h-11 rounded-xl object-cover border border-sky-500/25"
                           />
                         )}
                         <div>
@@ -1665,7 +1667,7 @@ export default function LandingPortal({
                           )}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="px-3 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-sky-400 font-bold text-xs inline-flex items-center gap-1"
+                          className="px-3 py-2.5 rounded-xl bg-sky-500/20 hover:bg-[#0EA5E9]/30 text-sky-400 font-bold text-xs inline-flex items-center gap-1"
                         >
                           <MessageCircle className="w-3.5 h-3.5" /> Inscribir
                         </a>
@@ -1680,7 +1682,7 @@ export default function LandingPortal({
 
       {/* PIE DE PÁGINA GLOBAL: TEKCELLCOM SOLUTIONS + COPYRIGHT 2026 */}
 
-      <footer className="mt-auto border-t border-slate-800/80 bg-slate-950 py-8 px-4 text-xs text-slate-400">
+      <footer className="mt-auto border-t border-sky-500/20 bg-[#081426] py-8 px-4 text-xs text-slate-400">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
           <div>
             <p className="text-slate-300 font-bold">
@@ -1707,8 +1709,8 @@ export default function LandingPortal({
 
       {/* Modal Portal de Autenticación de Organizador */}
       {showLoginOrgModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-[#081426]/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-[#0C203D] border border-sky-500/25 rounded-3xl p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-lg font-black text-white">Portal de Organizadores</h3>
@@ -1729,7 +1731,7 @@ export default function LandingPortal({
                     placeholder="Ej. 3001234567 o demo"
                     value={loginOrgForm.celular}
                     onChange={(e) => setLoginOrgForm({ ...loginOrgForm, celular: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#081426] border border-sky-500/20 text-white"
                   />
                 </div>
                 <div>
@@ -1740,7 +1742,7 @@ export default function LandingPortal({
                     placeholder="••••"
                     value={loginOrgForm.pin}
                     onChange={(e) => setLoginOrgForm({ ...loginOrgForm, pin: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono text-center text-lg"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#081426] border border-sky-500/20 text-white font-mono text-center text-lg"
                   />
                 </div>
                 <button
@@ -1760,7 +1762,7 @@ export default function LandingPortal({
                       setShowLoginOrgModal(false);
                       onOpenTournament(t.slug);
                     }}
-                    className="w-full text-left p-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs font-bold text-white"
+                    className="w-full text-left p-3 rounded-xl bg-[#081426] hover:bg-slate-800 border border-sky-500/20 text-xs font-bold text-white"
                   >
                     {t.identidad?.nombreTorneo}
                     <span className="block text-[11px] text-slate-400 font-normal">?torneo={t.slug}</span>
@@ -1774,8 +1776,8 @@ export default function LandingPortal({
 
       {/* Modal de Solicitud Prueba de Concepto (30 Días · Máx 1 por organizador) */}
       {showPocModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-[#081426]/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="w-full max-w-lg bg-[#0C203D] border border-sky-500/25 rounded-3xl p-6 shadow-2xl">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-lg font-black text-white">Solicitar Prueba Gratis (30 Días)</h3>
@@ -1799,7 +1801,7 @@ export default function LandingPortal({
                   placeholder="Ej. Copa Relámpago Barrio Modelo"
                   maxLength={45} value={formPoc.nombreTorneo}
                   onChange={(e) => setFormPoc({ ...formPoc, nombreTorneo: e.target.value.slice(0, 45) })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#081426] border border-sky-500/20 text-white"
                 />
               </div>
 
@@ -1812,7 +1814,7 @@ export default function LandingPortal({
                     placeholder="Tu nombre o club"
                     value={formPoc.organizador}
                     onChange={(e) => setFormPoc({ ...formPoc, organizador: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#081426] border border-sky-500/20 text-white"
                   />
                 </div>
                 <div>
@@ -1823,7 +1825,7 @@ export default function LandingPortal({
                     placeholder="3001234567"
                     value={formPoc.celular}
                     onChange={(e) => setFormPoc({ ...formPoc, celular: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#081426] border border-sky-500/20 text-white"
                   />
                 </div>
               </div>
@@ -1846,8 +1848,8 @@ export default function LandingPortal({
                         }
                         className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition ${
                           activo
-                            ? "bg-emerald-500/20 border-emerald-400 text-emerald-300"
-                            : "bg-slate-950 border-slate-800 text-slate-400 hover:text-white"
+                            ? "bg-sky-500/20 border-sky-400 text-sky-300"
+                            : "bg-[#081426] border-sky-500/20 text-slate-400 hover:text-white"
                         }`}
                       >
                         <span>{sp.icono}</span>
@@ -1864,7 +1866,7 @@ export default function LandingPortal({
                   <select
                     value={formPoc.modalidadFutbol}
                     onChange={(e) => setFormPoc({ ...formPoc, modalidadFutbol: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#081426] border border-sky-500/20 text-white text-xs"
                   >
                     {getSportMeta(formPoc.deporte || "futbol").modalidades.map((m) => (
                       <option key={m.id} value={m.id}>
@@ -1878,7 +1880,7 @@ export default function LandingPortal({
                   <select
                     value={formPoc.categoria}
                     onChange={(e) => setFormPoc({ ...formPoc, categoria: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#081426] border border-sky-500/20 text-white text-xs"
                   >
                     <option value="infantil">Infantil</option>
                     <option value="juvenil">Juvenil</option>
@@ -1898,7 +1900,7 @@ export default function LandingPortal({
                     type="text"
                     value={formPoc.pin}
                     onChange={(e) => setFormPoc({ ...formPoc, pin: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono text-xs"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#081426] border border-sky-500/20 text-white font-mono text-xs"
                   />
                 </div>
               </div>
@@ -1910,7 +1912,7 @@ export default function LandingPortal({
                     type="text"
                     value={formPoc.ciudad}
                     onChange={(e) => setFormPoc({ ...formPoc, ciudad: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#081426] border border-sky-500/20 text-white"
                   />
                 </div>
                 <div>
@@ -1920,7 +1922,7 @@ export default function LandingPortal({
                     placeholder="Ej. Sintética El Campín"
                     value={formPoc.cancha}
                     onChange={(e) => setFormPoc({ ...formPoc, cancha: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#081426] border border-sky-500/20 text-white"
                   />
                 </div>
               </div>
