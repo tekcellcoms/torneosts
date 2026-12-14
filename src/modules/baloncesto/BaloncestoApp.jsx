@@ -665,6 +665,13 @@ export default function BaloncestoApp({
                   tablasPorGrupo={tablasPorGrupo}
                   scoreKeys={["puntosLocal", "puntosVisitante"]}
                   isAdmin={isAdmin}
+                  onGenerarPartidosEliminatorios={(nuevosPartidos, tituloRonda) => {
+                    guardarTorneo({
+                      ...torneo,
+                      partidos: [...(torneo.partidos || []), ...nuevosPartidos]
+                    });
+                    alert(`✓ ${nuevosPartidos.length} partido(s) de ${tituloRonda} generados en Fechas y Resultados.`);
+                  }}
                   onGuardarCrucesProyectados={(crucesProyectados) =>
                     guardarTorneo({
                       ...torneo,
