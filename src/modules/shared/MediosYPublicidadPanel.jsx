@@ -88,20 +88,17 @@ export default function MediosYPublicidadPanel({
   return (
     <div className="space-y-6 text-xs">
       {/* 1. ESTUDIO PERSONALIZADOR DE PLACA GRÁFICA PRO COMPLETO (MULTI-DEPORTE) */}
-      <div className="space-y-2">
-        {!tienePlacasPro && (
-          <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-4 py-2 text-[11px] text-amber-300 font-bold">
-            ℹ️ El add-on "Placas Gráficas Pro" aparece desactivado en tu plan. Puedes previsualizar y configurar tu estudio aquí; actívalo desde Consola Master para habilitar la descarga directa en Jornadas.
-          </div>
-        )}
-        <EstudioPlacaGraficaPro
-          torneo={torneo}
-          partidosFiltrados={partidosFiltrados}
-          teamMap={teamMap}
-          slugActivo={slugActivo || torneo.slug || "torneo"}
-          guardarTorneo={guardarTorneo}
-        />
-      </div>
+      {tienePlacasPro && (
+        <div className="space-y-2">
+          <EstudioPlacaGraficaPro
+            torneo={torneo}
+            partidosFiltrados={partidosFiltrados}
+            teamMap={teamMap}
+            slugActivo={slugActivo || torneo.slug || "torneo"}
+            guardarTorneo={guardarTorneo}
+          />
+        </div>
+      )}
 
       {/* 2. PUBLICIDAD PROPIA Y PATROCINADORES DEL TORNEO */}
       <div className="rounded-2xl bg-slate-900 border border-emerald-500/30 p-5 space-y-4">
