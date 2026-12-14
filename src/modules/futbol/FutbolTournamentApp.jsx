@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import MasterTorneosPanel from "../master/MasterTorneosPanel";
+import NoticiasPanel from "../shared/NoticiasPanel";
+import MediosYPublicidadPanel from "../shared/MediosYPublicidadPanel";
 import { arrayUnion, collection, deleteDoc, doc, increment, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { db, uploadMediaToCloudinary } from "../../firebase";
 import {
@@ -5962,131 +5964,16 @@ export default function TorneosTS({
     })()}
 
       {/* PESTAÑA 4: CARTELERA INFORMATIVA CON IMÁGENES Y FLYERS */}
-            {!esVistaDelegadoAislada && tab === "noticias" && (
-              <div className="space-y-4">
-                {isAdmin && (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (!nuevoComunicado.titulo) return;
-                      const item = { id: `com_${Date.now()}`, ...nuevoComunicado, destacado: true };
-                      guardarTorneo({ ...torneo, comunicados: [item, ...(torneo.comunicados || [])] });
-                      setNuevoComunicado({
-                        categoria: "Fecha Especial",
-                        titulo: "",
-                        descripcion: "",
-                        fechaEvento: "",
-                        imagenUrl: ""
-                      });
-                    }}
-                    className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3"
-                  >
-                    <h3 className="text-xs font-black uppercase text-emerald-400">
-                      + Publicar Flyer, Imagen, Fecha Especial o Comunicado Oficial
-                    </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      <select
-                        value={nuevoComunicado.categoria}
-                        onChange={(e) => setNuevoComunicado({ ...nuevoComunicado, categoria: e.target.value })}
-                        className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                      >
-                        <option value="Flyer Oficial">Flyer / Afiche Oficial</option>
-                        <option value="Fecha Especial">Fecha Especial</option>
-                        <option value="Evento">Evento / Inauguración</option>
-                        <option value="Premiación">Premiación</option>
-                        <option value="Reglamento">Aviso / Reglamento</option>
-                      </select>
-                      <input
-                        type="text"
-                        required
-                        placeholder="Título del flyer o comunicado"
-                        value={nuevoComunicado.titulo}
-                        onChange={(e) => setNuevoComunicado({ ...nuevoComunicado, titulo: e.target.value.slice(0, 45) })}
-                        className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white sm:col-span-2"
-                      />
-                    </div>
-                    <textarea
-                      required
-                      placeholder="Detalles para los equipos e hinchas..."
-                      value={nuevoComunicado.descripcion}
-                      onChange={(e) => setNuevoComunicado({ ...nuevoComunicado, descripcion: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                    />
-                    <div className="flex flex-wrap items-center gap-3">
-                      <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-950 border border-dashed border-slate-700 text-xs text-slate-200 cursor-pointer hover:border-emerald-500">
-                        <Upload className="w-4 h-4 text-emerald-400"/>
-                        {uploading
-                          ? "Subiendo flyer..."
-                          : nuevoComunicado.imagenUrl
-                            ? "Flyer / Imagen cargada ✓"
-                            : "Adjuntar Imagen o Flyer"}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={async (e) => {
-                            if (!e.target.files?.[0]) return;
-                            setUploading(true);
-                            try {
-                              const url = await uploadMediaToCloudinary(
-                                e.target.files[0],
-                                `torneosts/${slugActivo}/flyers`,
-                                "banner"
-                              );
-                              setNuevoComunicado({ ...nuevoComunicado, imagenUrl: url });
-                            } finally {
-                              setUploading(false);
-                            }
-                          }}
-                        />
-                      </label>
-                      <button type="submit" className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs">
-                        Publicar en Cartelera
-                      </button>
-                    </div>
-                  </form>
-                )}
+        {!esVistaDelegadoAislada && tab === "noticias" && (
+          <NoticiasPanel
+            torneo={torneo}
+            isAdmin={isAdmin}
+            guardarTorneo={guardarTorneo}
+            slugActivo={slugActivo}
+          />
+        )}
 
-                {(torneo.comunicados || []).map((com) => (
-                  <div key={com.id} className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
-                    {com.imagenUrl && (
-                      <a href={com.imagenUrl} target="_blank" rel="noreferrer" className="block bg-slate-950">
-                        <img
-                          src={com.imagenUrl}
-                          alt={com.titulo}
-                          className="w-full max-h-[520px] object-contain mx-auto"
-                        />
-                      </a>
-                    )}
-                    <div className="p-5 flex items-start justify-between gap-3">
-                      <div>
-                        <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 text-[10px] font-black uppercase">
-                          {com.categoria} {com.fechaEvento ? `· ${com.fechaEvento}` : ""}
-                        </span>
-                        <h4 className="text-base font-extrabold text-white mt-2">{com.titulo}</h4>
-                        <p className="text-xs text-slate-300 mt-1 leading-relaxed whitespace-pre-line">{com.descripcion}</p>
-                      </div>
-                      {isAdmin && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            guardarTorneo({
-                              ...torneo,
-                              comunicados: (torneo.comunicados || []).filter((x) => x.id !== com.id)
-                            })
-                          }
-                          className="p-2 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 shrink-0"
-                        >
-                          <Trash2 className="w-4 h-4"/>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* PESTAÑA 5: TESORERÍA PRO */}
+        {/* PESTAÑA 5: TESORERÍA PRO */}
             {!esVistaDelegadoAislada && tab === "tesoreria" && isAdmin && (() => {
               const cobroTarjetas = torneo.reglasJuego?.cobroTarjetasHabilitado ?? true;
               const tarifas = {
@@ -7749,243 +7636,17 @@ export default function TorneosTS({
 
         {/* PESTAÑA: MEDIOS Y PUBLICIDAD (SOLO ORGANIZADOR) */}
         {isAdmin && tab === "medios" && (
-          <div className="space-y-6">
-            {/* MÓDULO COMPLEMENTARIO: ESTUDIO PERSONALIZADOR DE PLACA GRÁFICA PRO */}
-            {tieneModuloPlacasPro && (
-              <EstudioPlacaGraficaPro
-                torneo={torneo}
-                partidosFiltrados={partidosFiltrados}
-                teamMap={teamMap}
-                slugActivo={slugActivo}
-                guardarTorneo={guardarTorneo}
-              />
-            )}
-
-            {/* MÓDULO COMPLEMENTARIO: PUBLICIDAD Y PATROCINADORES PROPIOS DEL TORNEO */}
-            {(torneo.reglasJuego?.modulosActivos?.publicidadPropia === true ||
-              torneo.reglasJuego?.modulosActivos?.publicidadPropiaHabilitada === true) && (
-              <div className="rounded-2xl bg-slate-900 border border-emerald-500/40 p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="font-black text-emerald-300 text-sm uppercase tracking-wide">
-                      📢 Publicidad Propia y Patrocinadores del Torneo
-                    </h3>
-                    <p className="text-[11px] text-slate-400">
-                      Sube los logos o banners de tus patrocinadores (PNG/JPG/WebP, 500×500 px). Se mostrarán en el banner interno de tu campeonato.
-                    </p>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-black">
-                    Complemento Activo
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                  <input
-                    id="patNombreInput"
-                    type="text"
-                    placeholder="Nombre del Patrocinador *"
-                    className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
-                  />
-                  <input
-                    id="patEnlaceInput"
-                    type="text"
-                    placeholder="Enlace WhatsApp o Web (opcional)"
-                    className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
-                  />
-                  <label className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black cursor-pointer transition">
-                    <Upload className="w-4 h-4" />
-                    <span>Subir Logo / Banner</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        const nomEl = document.getElementById("patNombreInput");
-                        const urlEl = document.getElementById("patEnlaceInput");
-                        const nombrePat = (nomEl?.value || "").trim() || "Patrocinador Oficial";
-                        const enlacePat = (urlEl?.value || "").trim();
-                        if (!file) return;
-                        try {
-                          const logoUrl = await uploadMediaToCloudinary(file, "torneosts/patrocinadores", "patrocinador");
-                          const actuales = torneo.identidad?.patrocinadores || [];
-                          const nuevos = [...actuales, { nombre: nombrePat, logoUrl, enlaceUrl: enlacePat }];
-                          await setDoc(
-                            doc(db, "tournaments", slugActivo),
-                            { identidad: { ...torneo.identidad, patrocinadores: nuevos } },
-                            { merge: true }
-                          );
-                          if (nomEl) nomEl.value = "";
-                          if (urlEl) urlEl.value = "";
-                          alert("✓ Patrocinador publicado en el banner de tu campeonato.");
-                        } catch (err) {
-                          alert("Error al subir imagen: " + err.message);
-                        }
-                      }}
-                    />
-                  </label>
-                </div>
-
-                {(torneo.identidad?.patrocinadores || []).length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
-                    {(torneo.identidad?.patrocinadores || []).map((pat, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-slate-950 border border-slate-800"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          {pat.logoUrl ? (
-                            <img
-                              src={pat.logoUrl}
-                              alt={pat.nombre}
-                              className="w-11 h-11 rounded-lg object-contain bg-white/5 border border-slate-700 shrink-0"
-                            />
-                          ) : (
-                            <div className="w-11 h-11 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-300 text-[10px] font-black shrink-0">
-                              LOGO
-                            </div>
-                          )}
-                          <div className="min-w-0">
-                            <p className="text-xs font-bold text-white truncate">{pat.nombre}</p>
-                            <p className="text-[10px] text-slate-400 truncate">{pat.enlaceUrl || "Enlace directo a tu WhatsApp"}</p>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (!confirm(`¿Eliminar al patrocinador "${pat.nombre}"?`)) return;
-                            const filtrados = (torneo.identidad?.patrocinadores || []).filter((_, i) => i !== idx);
-                            await setDoc(
-                              doc(db, "tournaments", slugActivo),
-                              { identidad: { ...torneo.identidad, patrocinadores: filtrados } },
-                              { merge: true }
-                            );
-                          }}
-                          className="px-2 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-300 text-[10px] font-bold shrink-0"
-                        >
-                          Eliminar
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Transmisión en Vivo */}
-              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
-                <h3 className="font-black text-white text-sm">Transmisión en Vivo (YouTube / Facebook / Twitch / Kick)</h3>
-                <label className="flex items-center gap-2 text-xs font-bold text-slate-200">
-                  <input
-                    type="checkbox"
-                    checked={!!torneo.transmisionEnVivo?.activa}
-                    onChange={(e) =>
-                      editarBorradorTorneo({
-                        ...torneo,
-                        transmisionEnVivo: { ...torneo.transmisionEnVivo, activa: e.target.checked }
-                      })
-                    }
-                  />
-                  Activar reproductor EN VIVO en la página del torneo y portada
-                </label>
-                <input
-                  type="url"
-                  placeholder="Pega aquí el enlace del video en vivo (https://youtube.com/...)"
-                  value={torneo.transmisionEnVivo?.urlTransmision || ""}
-                  onChange={(e) =>
-                    editarBorradorTorneo({
-                      ...torneo,
-                      transmisionEnVivo: { ...torneo.transmisionEnVivo, urlTransmision: e.target.value }
-                    })
-                  }
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                />
-              </div>
-
-              {/* Redes Sociales del Organizador */}
-              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
-                <h3 className="font-black text-white text-sm">Redes Sociales del Organizador</h3>
-                <p className="text-xs text-slate-400">
-                  Habilita las redes sociales que deseas mostrar en el torneo y configura sus enlaces.
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {[
-                    { key: "instagram", label: "Instagram", placeholder: "https://instagram.com/tu_torneo" },
-                    { key: "facebook", label: "Facebook", placeholder: "https://facebook.com/tu_torneo" },
-                    { key: "tiktok", label: "TikTok", placeholder: "https://tiktok.com/@tu_torneo" },
-                    { key: "youtube", label: "YouTube", placeholder: "https://youtube.com/@tu_torneo" },
-                  ].map((red) => {
-                    const redActual = torneo?.identidad?.redesSociales?.[red.key] || { activa: false, url: "" };
-                    return (
-                      <div key={red.key} className="rounded-xl bg-slate-950 border border-slate-800 p-3 space-y-2">
-                        <label className="flex items-center justify-between text-xs font-bold text-slate-200 cursor-pointer">
-                          <span>{red.label}</span>
-                          <input
-                            type="checkbox"
-                            checked={Boolean(redActual.activa)}
-                            onChange={(e) =>
-                              editarBorradorTorneo({
-                                ...torneo,
-                                identidad: {
-                                  ...(torneo.identidad || {}),
-                                  redesSociales: {
-                                    ...(torneo.identidad?.redesSociales || {}),
-                                    [red.key]: {
-                                      ...(torneo.identidad?.redesSociales?.[red.key] || { url: "" }),
-                                      activa: e.target.checked,
-                                    },
-                                  },
-                                },
-                              })
-                            }
-                            className="accent-emerald-500 w-4 h-4"
-                          />
-                        </label>
-                        <input
-                          type="url"
-                          placeholder={red.placeholder}
-                          value={redActual.url || ""}
-                          onChange={(e) =>
-                            editarBorradorTorneo({
-                              ...torneo,
-                              identidad: {
-                                ...(torneo.identidad || {}),
-                                redesSociales: {
-                                  ...(torneo.identidad?.redesSociales || {}),
-                                  [red.key]: {
-                                    ...(torneo.identidad?.redesSociales?.[red.key] || { activa: false }),
-                                    url: e.target.value,
-                                  },
-                                },
-                              },
-                            })
-                          }
-                          className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white"
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-            {/* Botón Guardar Medios y Redes */}
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  guardarTorneo(torneo);
-                  alert("Medios, transmisión y redes guardados correctamente.");
-                }}
-                className="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg"
-              >
-                Guardar Medios y Redes
-              </button>
-            </div>
-          </div>
+          <MediosYPublicidadPanel
+            torneo={torneo}
+            guardarTorneo={guardarTorneo}
+            partidosFiltrados={partidosFiltrados}
+            teamMap={teamMap}
+            slugActivo={slugActivo}
+          />
         )}
-          </div>
-        </div>
-      </main>
+      </div>
+    </div>
+  </main>
 
       {/* Barra flotante de advertencia de cambios sin guardar */}
       {hayCambiosSinGuardar && isAdmin && (
