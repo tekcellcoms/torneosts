@@ -81,7 +81,41 @@
     html.modo-cancha .border-slate-700 {
       border-color: #cbd5e1 !important;
     }
-  </style>
+        /* Compatibilidad Modo Sol / Cancha con nueva paleta torneo.live (#081426 / #0C203D) */
+      .modo-cancha .bg-\[\#081426\],
+      .modo-cancha .bg-\[\#081426\]\/95,
+      .modo-cancha .bg-\[\#071326\]\/90 {
+        background-color: #f1f5f9 !important;
+      }
+      .modo-cancha .bg-\[\#0C203D\],
+      .modo-cancha .bg-\[\#0C203D\]\/95,
+      .modo-cancha .bg-\[\#0C203D\]\/90,
+      .modo-cancha .bg-\[\#0C203D\]\/85,
+      .modo-cancha .bg-\[\#0F274A\]\/90 {
+        background-color: #ffffff !important;
+        border-color: #cbd5e1 !important;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
+      }
+      .modo-cancha [data-keep-dark="true"],
+      .modo-cancha [data-keep-dark="true"] .bg-\[\#081426\]\/95,
+      .modo-cancha [data-keep-dark="true"] .bg-\[\#071326\]\/90,
+      .modo-cancha [data-keep-dark="true"] .bg-\[\#0F274A\]\/90 {
+        background-color: #081426 !important;
+      }
+      .modo-cancha [data-keep-dark="true"] .text-white,
+      .modo-cancha [data-keep-dark="true"] .text-slate-100,
+      .modo-cancha [data-keep-dark="true"] .text-sky-100,
+      .modo-cancha [data-keep-dark="true"] .text-sky-200 {
+        color: #ffffff !important;
+      }
+      .modo-cancha [data-keep-dark="true"] .text-slate-300 {
+        color: #cbd5e1 !important;
+      }
+      .modo-cancha [data-keep-dark="true"] .text-sky-300,
+      .modo-cancha [data-keep-dark="true"] .text-sky-400 {
+        color: #38bdf8 !important;
+      }
+    </style>
   </head>
   <body class="bg-slate-950 text-slate-100 overflow-x-hidden antialiased">
     <div id="root"></div>
