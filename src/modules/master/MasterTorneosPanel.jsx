@@ -363,7 +363,7 @@ export default function MasterTorneosPanel({
       const slug = generarSlug9Letras(
         nombreDemoBase,
         deporte,
-        (torneos || []).map((x) => x.slug)
+        (todosTorneos || []).map((x) => x.slug)
       );
       const payload = crearDatosSemilla(deporte, slug);
       await setDoc(doc(db, "tournaments", slug), payload);
@@ -387,7 +387,7 @@ export default function MasterTorneosPanel({
     const nuevoSlug = generarSlug9Letras(
       nuevoNombre,
       deporteClon,
-      (torneos || []).map((x) => x.slug)
+      (todosTorneos || []).map((x) => x.slug)
     );
 
     setClonandoId(t.slug);
