@@ -278,6 +278,7 @@ export default function MasterAdminConsole({ onBackToPortal }) {
       setEditTorneoMaster({
         esNuevo: true,
         slug: "",
+      deporte: "futbol",
         identidad: {
           nombreTorneo: "",
           nombreBloqueado: true,
@@ -2410,6 +2411,28 @@ export default function MasterAdminConsole({ onBackToPortal }) {
                       🎲
                     </button>
                   </div>
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1">Deporte Oficial *</label>
+                  <select
+                    value={editTorneoMaster.deporte || editTorneoMaster.configuracionDeportiva?.deporte || "futbol"}
+                    onChange={(e) =>
+                      setEditTorneoMaster({
+                        ...editTorneoMaster,
+                        deporte: e.target.value,
+                        configuracionDeportiva: {
+                          ...editTorneoMaster.configuracionDeportiva,
+                          deporte: e.target.value
+                        }
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-emerald-300 font-bold"
+                  >
+                    <option value="futbol">⚽ Fútbol / Microfútbol</option>
+                    <option value="baloncesto">🏀 Baloncesto</option>
+                    <option value="voleibol">🏐 Voleibol</option>
+                    <option value="raqueta">🎾 Raqueta (Pádel / Tenis)</option>
+                  </select>
                 </div>
                 <div>
                   <label className="block text-slate-400 mb-1">Categoría Oficial</label>
