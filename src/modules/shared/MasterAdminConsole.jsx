@@ -31,6 +31,36 @@ import {
   ShieldCheck
 } from "lucide-react";
 
+const generarSlug9Letras = (nombre, deporte = "futbol", existentes = []) => {
+  const limpiar = (txt) =>
+    (txt || "")
+      .trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]/g, "");
+
+  const prefijoDeporte = (limpiar(deporte) || "fut").slice(0, 3).padEnd(3, "x");
+  const palabras = (nombre || "")
+    .trim()
+    .split(/\s+/)
+    .map(limpiar)
+    .filter(Boolean);
+
+  let parteTorneo = "";
+  if (palabras.length >= 2) {
+    parteTorneo = (palabras[0].slice(0, 3) + palabras[1].slice(0, 3)).padEnd(6, "x");
+  } else if (palabras.length === 1) {
+    parteTorneo = palabras[0].slice(0, 6).padEnd(6, "x");
+  } else {
+    parteTorneo = "torxxx";
+  }
+
+  const base = `${prefijoDeporte}${parteTorneo}`;
+  if (!existentes.includes(base)) return base;
+  return `${base}-${Math.floor(10 + Math.random() * 89)}`;
+};
+
 const LETRAS_GRUPOS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"];
 const DEFAULT_CATALOGO_PLANES = {
   planes: {
@@ -391,10 +421,11 @@ export default function MasterAdminConsole({ onBackToPortal }) {
     const slugFinal = editTorneoMaster.esNuevo
       ? editTorneoMaster.slug.trim()
         ? editTorneoMaster.slug.trim().toLowerCase()
-        : generarSlug3Letras(
-            editTorneoMaster.identidad.nombreTorneo,
-            todosTorneos.map((x) => x.slug)
-          )
+        : generarSlug9Letras(
+          editTorneoMaster.identidad.nombreTorneo,
+          editTorneoMaster.deporte || editTorneoMaster.configuracionDeportiva?.deporte || "futbol",
+          todosTorneos.map((x) => x.slug)
+        )
       : editTorneoMaster.slug;
 
     const { esNuevo, slug, ...payload } = editTorneoMaster;
@@ -2291,7 +2322,7 @@ export default function MasterAdminConsole({ onBackToPortal }) {
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <h3 className="text-base font-black text-white">
                   {editTorneoMaster.esNuevo
-                    ? "Crear Nuevo Torneo (Enlace automático de 3 letras)"
+                    ? "Crear Nuevo Torneo (Enlace automático de 9 letras)"
                     : `Edición Total Master: ${editTorneoMaster.slug}`}
                 </h3>
                 <button
@@ -2315,7 +2346,11 @@ export default function MasterAdminConsole({ onBackToPortal }) {
                       setEditTorneoMaster({
                         ...editTorneoMaster,
                         slug: editTorneoMaster.esNuevo
-                          ? generarSlug3Letras(val, todosTorneos.map((x) => x.slug))
+                          ? generarSlug9Letras(
+                        val,
+                        editTorneoMaster.deporte || editTorneoMaster.configuracionDeportiva?.deporte || "futbol",
+                        todosTorneos.map((x) => x.slug)
+                      )
                           : editTorneoMaster.slug,
                         identidad: { ...editTorneoMaster.identidad, nombreTorneo: val }
                       });
@@ -2324,7 +2359,7 @@ export default function MasterAdminConsole({ onBackToPortal }) {
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-400 mb-1">Enlace (3 primeras letras)</label>
+                  <label className="block text-slate-400 mb-1">Enlace (9 letras: deporte + torneo)</label>
                   <input
                     type="text"
                     disabled={!editTorneoMaster.esNuevo}
@@ -2416,16 +2451,24 @@ export default function MasterAdminConsole({ onBackToPortal }) {
                   <label className="block text-slate-400 mb-1">Deporte Oficial *</label>
                   <select
                     value={editTorneoMaster.deporte || editTorneoMaster.configuracionDeportiva?.deporte || "futbol"}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const nuevoDep = e.target.value;
                       setEditTorneoMaster({
                         ...editTorneoMaster,
-                        deporte: e.target.value,
+                        deporte: nuevoDep,
+                        slug: editTorneoMaster.esNuevo
+                          ? generarSlug9Letras(
+                              editTorneoMaster.identidad?.nombreTorneo || "",
+                              nuevoDep,
+                              todosTorneos.map((x) => x.slug)
+                            )
+                          : editTorneoMaster.slug,
                         configuracionDeportiva: {
                           ...editTorneoMaster.configuracionDeportiva,
-                          deporte: e.target.value
+                          deporte: nuevoDep
                         }
-                      })
-                    }
+                      });
+                    }}
                     className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-emerald-300 font-bold"
                   >
                     <option value="futbol">⚽ Fútbol / Microfútbol</option>
