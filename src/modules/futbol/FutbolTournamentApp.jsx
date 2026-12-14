@@ -1713,7 +1713,7 @@ export default function TorneosTS({
                 {uploading ? "Subiendo a Cloudinary..." : "Subir Banner a Cloudinary"}
                 <input
                   type="file"
-                  accept="image/*"
+                  accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                   className="hidden"
                   onChange={async (e) => {
                           const file = e.target.files?.[0];
