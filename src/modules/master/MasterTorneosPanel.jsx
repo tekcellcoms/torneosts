@@ -1,3 +1,4 @@
+import { generarSlug9Letras } from "../../utils/slugGenerator";
 import React, { useMemo, useState } from "react";
 import { deleteDoc, doc, setDoc } from "firebase/firestore";
 import {
@@ -351,9 +352,19 @@ export default function MasterTorneosPanel({
   const handleCrearDemo = async (deporte) => {
     setCreandoDemo(deporte);
     try {
-      const sufijo = Math.floor(10 + Math.random() * 89);
-      const pref = deporte === "baloncesto" ? "bal" : deporte === "voleibol" ? "vol" : "raq";
-      const slug = `dem-${pref}-${sufijo}`;
+      const nombreDemoBase =
+        deporte === "baloncesto"
+          ? "Copa Demo Baloncesto Pro"
+          : deporte === "voleibol"
+          ? "Copa Demo Voleibol FIVB"
+          : deporte === "raqueta"
+          ? "Open Demo Padel Tenis"
+          : "Copa Demo Futbol";
+      const slug = generarSlug9Letras(
+        nombreDemoBase,
+        deporte,
+        (torneos || []).map((x) => x.slug)
+      );
       const payload = crearDatosSemilla(deporte, slug);
       await setDoc(doc(db, "tournaments", slug), payload);
       if (confirm(`✅ Torneo Demo creado: ?torneo=${slug} (PIN: 1234).\n\n¿Deseas abrirlo en una nueva pestaña?`)) {
@@ -372,14 +383,12 @@ export default function MasterTorneosPanel({
     const nuevoNombre = prompt(`Nombre para la nueva temporada clonada de "${nombreBase}":`, `${nombreBase} · Ed. 2`);
     if (!nuevoNombre || !nuevoNombre.trim()) return;
 
-    const pref =
-      nuevoNombre
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-zA-Z0-9]/g, "")
-        .toLowerCase()
-        .slice(0, 3) || "tor";
-    const nuevoSlug = `${pref}-${Math.floor(10 + Math.random() * 89)}`;
+    const deporteClon = t._deporte || t.deporte || t.configuracionDeportiva?.deporte || "futbol";
+    const nuevoSlug = generarSlug9Letras(
+      nuevoNombre,
+      deporteClon,
+      (torneos || []).map((x) => x.slug)
+    );
 
     setClonandoId(t.slug);
     try {
